@@ -14,8 +14,14 @@
 #'
 #' @export
 url.exists <- function(url) {
-  response <- tolower(httr::http_status(httr::HEAD(url))$category)
-  return(tolower(response) == "success")
+  stopifnot(is.character(url), length(url) == 1L)
+  # httr::HEAD raises an error when the host cannot be reached (e.g. offline);
+  # report the url as unavailable instead, like file.exists does
+  response <- tryCatch(
+    tolower(httr::http_status(httr::HEAD(url))$category),
+    error = function(e) "failure"
+  )
+  return(response == "success")
   
 } # url.exists
 #----------------------------------------------------------------------------------------------------
