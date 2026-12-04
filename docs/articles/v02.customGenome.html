@@ -20,7 +20,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -113,7 +113,7 @@ with the full range of parameters you can use if you have the data.</p>
 <h2 id="use-the-sars-cov-2-genome">Use the SARS-CoV-2 genome<a class="anchor" aria-label="anchor" href="#use-the-sars-cov-2-genome"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">base.url</span> <span class="op">&lt;-</span> <span class="st">"https://gladki.pl/igvR/testFiles/sarsGenome"</span></span>
+<code class="sourceCode R"><span><span class="va">base.url</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome"</span></span>
 <span><span class="va">fasta.file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s/%s"</span>, <span class="va">base.url</span>, <span class="st">"Sars_cov_2.ASM985889v3.dna.toplevel.fa"</span><span class="op">)</span></span>
 <span><span class="va">fastaIndex.file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s/%s"</span>, <span class="va">base.url</span>, <span class="st">"Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai"</span><span class="op">)</span></span>
 <span><span class="va">annotation.file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s/%s"</span>, <span class="va">base.url</span>, <span class="st">"Sars_cov_2.ASM985889v3.101.gff3"</span><span class="op">)</span></span>
