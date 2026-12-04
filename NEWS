@@ -1,3 +1,9 @@
+CHANGES IN VERSION 1.35.1
+-------------------------
+
+    o Fixed the UCSCBedGraphQuantitativeTrack example: it loaded hg38, but its
+      test.bedGraph data is in hg19 coordinates, past the end of hg38 chr19 (#21).
+
 CHANGES IN VERSION 1.33.3
 -------------------------
 
