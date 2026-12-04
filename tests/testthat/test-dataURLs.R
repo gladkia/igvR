@@ -1,5 +1,5 @@
 #----------------------------------------------------------------------------------------------------
-# issue #30: displayTrack(DataFrameQuantitativeTrack) failed on Windows with
+# issue #30: on Windows, displaying a quantitative track failed in the browser with
 # "Error creating track. Could not determine track type for file: .bedgraph"
 #
 # igvR serves local track data via URLs of the form "http://host:port?<filepath>".
