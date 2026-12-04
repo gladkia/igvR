@@ -691,7 +691,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       temp.filename
     ))
     writeVcf(track@vcf.obj, temp.filename)
-    dataURL <- sprintf("%s?%s", igv@uri, temp.filename)
+    dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
     indexURL <- ""
   } else {
     dataURL <- track@vcf.url$data
@@ -738,7 +738,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     temp.filename
   ))
   export(track@alignment, temp.filename, format = "BAM")
-  dataURL <- sprintf("%s?%s", igv@uri, temp.filename)
+  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   BrowserViz:::log(sprintf("bam url: %s", dataURL))
   indexURL <- sprintf("%s.bai", dataURL)
   BrowserViz:::log(sprintf("bam track height: %d", track@height))
@@ -853,7 +853,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     png(filename, width = 250, height = 250)
     seqLogo::seqLogo(pwm, xaxis = FALSE, yaxis = FALSE)
     dev.off()
-    new.url <- sprintf("%s?%s", igvApp.uri, filename)
+    new.url <- sprintf("%s?%s", igvApp.uri, conv_fpath_to_uri_fpath(filename))
     tbl$name[i] <- sprintf(new.url)
   } 
   
@@ -902,7 +902,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   ))
   BrowserViz:::log(sprintf("       file.exists? %s", file.exists(temp.filename)))
   
-  dataURL <- sprintf("%s?%s", igv@uri, temp.filename)
+  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
   
   
@@ -978,7 +978,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     )
   }
   
-  dataURL <- sprintf("%s?%s", igv@uri, temp.filename)
+  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
   BrowserViz:::log(sprintf("asking brower to display: %s", dataURL))
   
@@ -1035,7 +1035,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   BrowserViz:::log(sprintf("         temp.filename: %s", temp.filename))
   BrowserViz:::log(sprintf("       file.exists? %s", file.exists(temp.filename)))
   
-  dataURL <- sprintf("%s?%s", igv@uri, temp.filename)
+  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
   
   payload <- list(
@@ -1082,7 +1082,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   BrowserViz:::log(sprintf("         temp.filename: %s", temp.filename))
   BrowserViz:::log(sprintf("       file.exists? %s", file.exists(temp.filename)))
   
-  dataURL <- sprintf("%s?%s", igv@uri, temp.filename)
+  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
   
   payload <- list(
@@ -1192,7 +1192,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       sep = "\t",
       file = temp.filename
     )
-    payload$dataURL <- sprintf("%s?%s", igv@uri, temp.filename)
+    payload$dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
     payload$indexURL <- ""
   }
   
@@ -1540,6 +1540,26 @@ myQP <- function(queryString) {
   
   
 } # myQP
+#----------------------------------------------------------------------------------------------------
+# convert a local file path into a path suitable for the query-string portion of a
+# data URL.  igv.js getFilename() extracts the file name by looking for the last "/",
+# so on Windows (where tempfile() returns backslash-separated paths) the raw path
+# yields no usable file name, no file format, and the browser error
+# "Could not determine track type for file: ..." (issue #30).
+#' convert file path to URI-compatible file path
+#'
+#' On operating systems with a file separator other than "/" (i.e., Windows),
+#' convert the file separator to "/" so that igv.js can extract the file name
+#' (and infer the file format) from a data URL of the form "http://host:port?path".
+#'
+#' @param fpath character string, a local file path
+#'
+#' @return character string, a URI-compatible file path
+#'
+#' @keywords internal
+conv_fpath_to_uri_fpath <- function(fpath) {
+  gsub("\\", "/", fpath, fixed = TRUE)
+} # conv_fpath_to_uri_fpath
 #----------------------------------------------------------------------------------------------------
 .parseChromLocString <- function(chromLocString) {
   chromLocString.orig <- chromLocString

@@ -1,3 +1,10 @@
+CHANGES IN VERSION 1.35.2
+-------------------------
+
+    o Fixed tracks served from local temp files on Windows: their URLs carried backslash
+      paths, so igv.js could not tell the file format ("Could not determine track type",
+      #30). Supersedes the unmerged #36.
+
 CHANGES IN VERSION 1.35.1
 -------------------------
 
