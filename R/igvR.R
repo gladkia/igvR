@@ -180,32 +180,6 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 }) # ping
 
 #----------------------------------------------------------------------------------------------------
-#' url.exists
-#'
-#' @description a helper function for mostly internal use, tests for availability of a url,
-#'              modeled after file.exists
-#'
-#' @rdname url.exists
-#' @aliases url.exists
-#'
-#' @param url character the http address to test
-#'
-#' @return logical TRUE or FALSE
-#'
-#' @export
-#'
-#' @examples
-#'
-#' if (interactive()) {
-#'    igv <- igvR()
-#'    ping(igv)
-#'    }
-url.exists <- function(url) {
-  response <- tolower(httr::http_status(httr::HEAD(url))$category)
-  return(tolower(response) == "success")
-  
-} # url.exists
-#----------------------------------------------------------------------------------------------------
 #' Specify the reference genome, currently limited to hg38, hg19, mm10, tair10.
 #'
 #' @rdname setGenome

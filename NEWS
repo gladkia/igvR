@@ -1,3 +1,11 @@
+CHANGES IN VERSION 1.35.3
+-------------------------
+
+    o Fixed url.exists() failing with an error instead of returning FALSE when the host
+      cannot be reached, so the stock genome list now falls back to the built-in offerings
+      offline (parseAndValidateGenomeSpec, getSupportedGenomes). Removed its duplicate
+      definition in igvR.R.
+
 CHANGES IN VERSION 1.35.2
 -------------------------
 
