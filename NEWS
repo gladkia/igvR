@@ -1,3 +1,10 @@
+CHANGES IN VERSION 1.35.4
+-------------------------
+
+    o Removed unused tair10 and pfal3d7 genome definitions pointing at gladki.pl; tair10 is
+      loaded from the igv.org registry. The SARS-CoV-2 example data urls now point at the
+      copy in the igvR GitHub repository.
+
 CHANGES IN VERSION 1.35.3
 -------------------------
 
