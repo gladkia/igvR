@@ -27,13 +27,13 @@ capture_display_message <- function(simulated_path, track,
   stub_env <- new.env(parent = asNamespace("igvR"))
   stub_env$tempfile <- function(pattern = "file", tmpdir = tempdir(), fileext = "") simulated_path
   stub_env$send <- function(obj, msg) captured$msg <- msg
+  # no file I/O: the simulated path is only for the URL (a POSIX path is not writable on Windows)
+  stub_env$write.table <- function(...) invisible(NULL)
   rebound <- as.function(c(as.list(formals(f)), list(body(f))), envir = stub_env)
   igv <- new("igvR", uri = "http://localhost:15000", port = 15000,
              websocketConnection = new.env(parent = emptyenv()), quiet = TRUE)
   bv_state <- getFromNamespace("BrowserViz.state", "BrowserViz")
   bv_state$quiet <- TRUE
-  dir.create(dirname(simulated_path), recursive = TRUE, showWarnings = FALSE)
-  withr::local_dir(tempdir())
   invisible(rebound(igv, track))
   captured$msg
 }
