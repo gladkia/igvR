@@ -40,7 +40,7 @@
 #'
 #' if (interactive()) {
 #'    igv <- igvR()
-#'    setGenome(igv, "hg38")
+#'    setGenome(igv, "hg19") # test.bedGraph chr19 data lies beyond end of hg38 chr19
 #'    setBrowserWindowTitle(igv, "UCSC BedGraph demo")
 #'    displayTrack(igv, track)
 #'    Sys.sleep(1) # pause before zoomin
