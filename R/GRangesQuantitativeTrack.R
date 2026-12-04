@@ -72,10 +72,10 @@ GRangesQuantitativeTrack <- function(trackName,
     min = min,
     max = max
   )
-  
+
   stopifnot("GRanges" %in% is(quantitativeData))
   obj <- .GRangesQuantitativeTrack(base.obj, coreObject = quantitativeData)
-  
+
 } # GRangesQuantitativeTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the GRangesQuantitativeTrack

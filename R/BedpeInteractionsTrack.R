@@ -58,7 +58,7 @@ BedpeInteractionsTrack <- function(trackName,
                                    trackHeight = 50,
                                    displayMode = "EXPANDED",
                                    visibilityWindow = 100000) {
-  
+
   obj <- .BedpeInteractionsTrack(
     DataFrameAnnotationTrack(
       trackName,
@@ -69,13 +69,13 @@ BedpeInteractionsTrack <- function(trackName,
       visibilityWindow = visibilityWindow
     )
   )
-  
-  
+
+
   obj@trackType <- "pairedEndAnnotation"
   obj@fileFormat <- "bedpe"
-  
+
   obj
-  
+
 } # BedpeInteractionsTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the BedpeInteractionsTrack

@@ -24,14 +24,14 @@
 igvBrowserFile <- NULL
 
 .onLoad <- function(...) {
-  igvBrowserFile <<- system.file(package = "igvR", "browserCode", "dist", "igvApp.html")
+  igvBrowserFile <<- system.file(package = "igvR", "browserCode", "dist", "igvApp.html") #nolint
 }
 
 #----------------------------------------------------------------------------------------------------
 #nolint start
 setGeneric("ping", signature = "obj", function(obj, msecDelay = 0) standardGeneric("ping"))
 setGeneric("setGenome", signature = "obj", function(obj, genomeName) standardGeneric("setGenome"))
-setGeneric("setCustomGenome", signature = "obj", function(obj, 
+setGeneric("setCustomGenome", signature = "obj", function(obj,
                                                           id,
                                                           genomeName,
                                                           fastaURL,
@@ -43,7 +43,7 @@ setGeneric("setCustomGenome", signature = "obj", function(obj,
                                                           geneAnnotationTrackHeight = 200,
                                                           geneAnnotationTrackColor = "darkblue",
                                                           initialLocus = "all",
-                                                          visibilityWindow = 1000000) 
+                                                          visibilityWindow = 1000000)
            standardGeneric("setCustomGenome"))
 setGeneric("getSupportedGenomes", signature = "obj", function(obj)
   standardGeneric("getSupportedGenomes"))
@@ -75,7 +75,7 @@ setGeneric("enableMotifLogoPopups", signature = "obj", function(obj, status)
 #----------------------------------------------------------------------------------------------------
 setupMessageHandlers <- function() {
   addRMessageHandler("handleResponse", "handleResponse")
-  
+
 } # setupMessageHandlers
 #----------------------------------------------------------------------------------------------------
 #' Create an igvR object
@@ -129,7 +129,7 @@ igvR <- function(portRange = 15000:15100,
   if (!quiet) {
     message(sprintf("want to load %s", igvBrowserFile))
   }
-  
+
   obj <- .igvR(
     BrowserViz(
       host,
@@ -141,9 +141,9 @@ igvR <- function(portRange = 15000:15100,
     )
   )
   setBrowserWindowTitle(obj, title)
-  
+
   obj
-  
+
 } # igvR: constructor
 #----------------------------------------------------------------------------------------------------
 #' Test the connection between your R session and the webapp
@@ -201,7 +201,7 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 setMethod("setGenome", "igvR", function(obj, genomeName) {
   BrowserViz:::log("igvR::setGenome")
   stopifnot(genomeName %in% getSupportedGenomes(obj))
-  
+
   payload <- genomeName
   send(
     obj,
@@ -216,7 +216,7 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
     service(100)
   }
   invisible(getBrowserResponse(obj))
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -293,7 +293,7 @@ setMethod("setCustomGenome", "igvR", function(obj,
     initialLocus = initialLocus,
     visibilityWindow = visibilityWindow
   )
-  
+
   send(
     obj,
     list(
@@ -307,7 +307,7 @@ setMethod("setCustomGenome", "igvR", function(obj,
     service(100)
   }
   invisible(getBrowserResponse(obj))
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -390,19 +390,19 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
     service(100)
   }
   x <- getBrowserResponse(obj)
-  
+
   # x can be either the empty string or a "success" string on a prior call.
   # to be a legitimate chrom loc string, it must be >= 10 chararcters long
   # this is not a bulletproof check, but let it suffice for now (7 oct 2019)
   # the real solution lies in jim robinson adding the option to resolve a
   # track display promise only when the browser has finished rendering
-  
+
   plausible.chromLoc.string <- nchar(x) >= 10 &&
     grepl(":", x, fixed = TRUE) && grepl("-", x, fixed = TRUE)
-  
+
   if (!plausible.chromLoc.string)
     return("genomic region not available, please try again in a few moments")
-  
+
   return(.parseChromLocString(x))
 })
 
@@ -458,7 +458,7 @@ setMethod("showGenomicRegion", "igvR", function(obj, region) {
     service(100)
   }
   getBrowserResponse(obj)
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -487,7 +487,7 @@ setMethod("zoomOut", "igvR", function(obj) {
     service(100)
   }
   getBrowserResponse(obj)
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -514,7 +514,7 @@ setMethod("zoomIn", "igvR", function(obj) {
     service(100)
   }
   getBrowserResponse(obj)
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -545,7 +545,7 @@ setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
     service(100)
   }
   invisible(getBrowserResponse(obj))
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -581,20 +581,20 @@ setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
 #'    }
 setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = TRUE) {
   # branch and dispatch on the above 3 values
-  
+
   track.info <- trackInfo(track)
-  
+
   if (deleteTracksOfSameName) {
     removeTracksByName(obj, track@trackName)
-    
+
   }
-  
+
   track.info$trackType <- tolower(track.info$trackType)
-  
+
   BrowserViz:::log("--- igvR::displayTrack, track.info")
   BrowserViz:::log(track.info)
-  
-  
+
+
   with(
     track.info,
     if (trackType == "variant" && source == "file" && fileFormat == "vcf")
@@ -617,7 +617,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       .displayGFF3Track(obj, track)
     else if (trackType == "alignment" && source == "url" && fileFormat == "cram")
       .displayCramTrack(obj, track)
-    else 
+    else
       stop(
         sprintf(
           "unrecogized track type, trackType: %s, source: %s, fileFormat: %s",
@@ -627,19 +627,19 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
         )
       )
   ) # with track.info
-  
+
   while (!browserResponseReady(obj)) {
     service(100)
   }
-  
+
   invisible(getBrowserResponse(obj))
-  
-  
+
+
 }) # displayTrack
 #----------------------------------------------------------------------------------------------------
 .displayVariantTrack <- function(igv, track) {
   stopifnot("VariantTrack" %in% is(track))
-  
+
   # we support direct and indirect variant tracks here:
   #    direct: a bioconductor VCF object is included in the track
   #  indirect: a URL and an indexURL to a vcf file on a http server is specified
@@ -648,10 +648,10 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   # by the simple webserver built in to httpuv. since httpuv http requests do
   # not support range requests, the entire vcf file is by necessity loaded into
   # the browser.  we warn the user if they provide us with a big vcf object
-  
+
   direct.unhosted.vcf <- !(is.list(track@vcf.url) &&
                              all(c("data", "index") %in% names(track@vcf.url)))
-  
+
   if (direct.unhosted.vcf) {
     if (length(track@vcf.obj) > 10e5)
       BrowserViz:::log(sprintf(
@@ -671,7 +671,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     dataURL <- track@vcf.url$data
     indexURL <- track@vcf.url$index
   }
-  
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -684,7 +684,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     homrefColor = track@homrefColor,
     trackHeight = 200
   )
-  
+
   send(
     igv,
     list(
@@ -694,12 +694,12 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
+
 } # .displayVariantTrack
 #----------------------------------------------------------------------------------------------------
 .displayAlignmentTrack <- function(igv, track) {
   stopifnot("GenomicAlignmentTrack" %in% is(track))
-  
+
   if (length(track@alignment) > 10e5)
     BrowserViz:::log(sprintf(
       "alignment objects above %d rows may take a long time to render in igvR",
@@ -716,11 +716,11 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   BrowserViz:::log(sprintf("bam url: %s", dataURL))
   indexURL <- sprintf("%s.bai", dataURL)
   BrowserViz:::log(sprintf("bam track height: %d", track@height))
-  
+
   # this will fail if color is neither a recognized name nor an #RRBBGG hex string
-  
+
   hex.color <- rgb(t(col2rgb(track@color)) / 255)
-  
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -729,7 +729,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     visibilityWindow = track@visibilityWindow,
     trackHeight = track@height
   )
-  
+
   send(
     igv,
     list(
@@ -739,23 +739,23 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
+
 } # .displayAlignmentTrack
 #----------------------------------------------------------------------------------------------------
 .displayRemoteAlignmentTrack <- function(igv, track) {
   stopifnot("RemoteAlignmentTrack" %in% is(track))
-  
+
   dataURL <- track@bamUrl
   BrowserViz:::log(sprintf("bam url: %s", dataURL))
   indexURL <- track@bamIndex
   if (is.null(indexURL))
     indexURL <- sprintf("%s.bai", dataURL)
   BrowserViz:::log(sprintf("bam track height: %d", track@height))
-  
+
   # this will fail if color is neither a recognized name nor an #RRBBGG hex string
-  
+
   hex.color <- rgb(t(col2rgb(track@color)) / 255)
-  
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -764,7 +764,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     visibilityWindow = track@visibilityWindow,
     trackHeight = track@height
   )
-  
+
   send(
     igv,
     list(
@@ -774,21 +774,21 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
+
 } # .displayRemoteAlignmentTrack
 
 .displayCramTrack <- function(igv, track) {
   stopifnot("CramTrack" %in% is(track))
-  
+
   dataURL <- track@cramUrl
   indexURL <- track@indexUrl
-  
+
   # Color handling
   hex.color <- tryCatch(
     rgb(t(col2rgb(track@color)) / 255),
     error = function(e) "gray"
   )
-  
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -797,7 +797,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     visibilityWindow = track@visibilityWindow,
     trackHeight = track@height
   )
-  
+
   # Send to a NEW javascript handler
   send(
     igv,
@@ -813,34 +813,34 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 #----------------------------------------------------------------------------------------------------
 .writeMotifLogoImagesUpdateTrackNames <- function(tbl, igvApp.uri) {
   rows.with.motifdb <- grep("motifdb::", tbl$name, ignore.case = TRUE)
-  
+
   if (length(rows.with.motifdb) == 0)
     return(tbl)
-  
+
   for (i in rows.with.motifdb) {
     motif.id <- sub("motifdb::", "", tbl$name[i], ignore.case = TRUE)
     pwm <- MotifDb::MotifDb[[motif.id]]
     if (is.null(pwm))
       next
-    
+
     filename <- tempfile(fileext = ".png")
     png(filename, width = 250, height = 250)
     seqLogo::seqLogo(pwm, xaxis = FALSE, yaxis = FALSE)
     dev.off()
     new.url <- sprintf("%s?%s", igvApp.uri, conv_fpath_to_uri_fpath(filename))
     tbl$name[i] <- sprintf(new.url)
-  } 
-  
+  }
+
   tbl
-  
+
 } # .writeMotifLogoImagesUpdateTrackNames
 #----------------------------------------------------------------------------------------------------
 .displayAnnotationTrack <- function(igv, track) {
   stopifnot("igvAnnotationTrack" %in% is(track))
   track.info <- trackInfo(track)
-  
+
   temp.filename <- tempfile(fileext = ".bed")
-  
+
   if (track.info$class == "DataFrameAnnotationTrack") {
     tbl <- track@coreObject
     tbl <- tbl[order(tbl[, 1], tbl[, 2], decreasing = FALSE), ]
@@ -865,7 +865,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     stop("cannot display annotation track of class %s",
          track.info$class)
   }
-  
+
   BrowserViz:::log(sprintf(
     "-------- displayAnnotationTrack, trackName: %s",
     track@trackName
@@ -875,11 +875,11 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     temp.filename
   ))
   BrowserViz:::log(sprintf("       file.exists? %s", file.exists(temp.filename)))
-  
+
   dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
-  
-  
+
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -888,7 +888,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     color = track@color,
     trackHeight = track@height
   )
-  
+
   send(
     igv,
     list(
@@ -898,8 +898,8 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
-  
+
+
 } # .displayAnnotationTrack
 #----------------------------------------------------------------------------------------------------
 .displayQuantitativeTrack <- function(igv, track) {
@@ -912,9 +912,9 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       "GRangesQuantitativeTrack"
     )
   )
-  
+
   temp.filename <- tempfile(fileext = ".bedgraph")
-  
+
   if (track.info$class == "DataFrameQuantitativeTrack") {
     tbl <- track@coreObject
     tbl <- tbl[order(tbl[, 1], tbl[, 2], decreasing = FALSE), ]
@@ -933,13 +933,13 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   } else if (track.info$class == "GRangesQuantitativeTrack") {
     gr <- track@coreObject
     # identify score column.  we want just chrom, start, end, score
-    if (!ncol(mcols(gr)) == 1)
+    if (!NCOL(mcols(gr)) == 1)
       stop("must have exactly one numeric metadata column")
     tbl.tmp <- as.data.frame(gr) #nolint
-    scores <- tbl.tmp[, ncol(tbl.tmp)]
+    scores <- tbl.tmp[, NCOL(tbl.tmp)]
     if (!("numeric" %in% is(scores)))
       stop("single metadata column, interpreted as scores, must be numeric")
-    tbl.tmp <- tbl.tmp[, c(seq_len(3), ncol(tbl.tmp))]
+    tbl.tmp <- tbl.tmp[, c(seq_len(3), NCOL(tbl.tmp))]
     tbl.tmp.ordered <- tbl.tmp[order(tbl.tmp[, 1], tbl.tmp[, 2], decreasing = FALSE), ]
     BrowserViz:::log(sprintf("writing GRangesQuantitativeTrack to %s", temp.filename))
     write.table(
@@ -951,11 +951,11 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       file = temp.filename
     )
   }
-  
+
   dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
   BrowserViz:::log(sprintf("asking brower to display: %s", dataURL))
-  
+
   payload <- list(
     name = track@trackName,
     fileFormat = track.info$fileFormat,
@@ -967,7 +967,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     min = track@min,
     max = track@max
   )
-  
+
   BrowserViz:::log(sprintf("--- to igvApp.js: displayQuantitativeTrackFromUrl"))
   print(payload)
   send(
@@ -979,16 +979,16 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
-  
+
+
 } # .displayQuantitativeTrack
 #----------------------------------------------------------------------------------------------------
 .displayBedpeInteractionsTrack <- function(igv, track) {
   stopifnot("BedpeInteractionsTrack" %in% is(track))
   track.info <- trackInfo(track)
-  
+
   temp.filename <- tempfile(fileext = ".bedpe")
-  
+
   tbl <- track@coreObject
   tbl <- tbl[order(tbl[, 1], tbl[, 2], decreasing = FALSE), ]
   write.table(
@@ -999,7 +999,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     sep = "\t",
     file = temp.filename
   )
-  
+
   BrowserViz:::log(
     sprintf(
       "-------- .displayBedpeInteractionsTrack, trackName: %s",
@@ -1008,10 +1008,10 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   )
   BrowserViz:::log(sprintf("         temp.filename: %s", temp.filename))
   BrowserViz:::log(sprintf("       file.exists? %s", file.exists(temp.filename)))
-  
+
   dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
-  
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -1020,7 +1020,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     color = track@color,
     trackHeight = track@height
   )
-  
+
   send(
     igv,
     list(
@@ -1030,19 +1030,19 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
+
 } # .displayBedpeInteractionsTrack
 #----------------------------------------------------------------------------------------------------
 .displayGWASTrack <- function(igv, track) {
   BrowserViz:::log(sprintf("--- entering .displayGWASTrack"))
   stopifnot("GWASTrack" %in% is(track))
   track.info <- trackInfo(track)
-  
+
   temp.filename <- tempfile(fileext = ".GWAS")
   tbl <- track@coreObject
-  
+
   gwas.format <- "gwas"
-  
+
   write.table(
     tbl,
     row.names = FALSE,
@@ -1051,14 +1051,14 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     sep = "\t",
     file = temp.filename
   )
-  
+
   BrowserViz:::log(sprintf("-------- .displayGWASTrack, trackName: %s", track@trackName))
   BrowserViz:::log(sprintf("         temp.filename: %s", temp.filename))
   BrowserViz:::log(sprintf("       file.exists? %s", file.exists(temp.filename)))
-  
+
   dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
   indexURL <- ""
-  
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -1075,7 +1075,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     max = track@max,
     colorTable = track@colorTable
   )
-  
+
   BrowserViz:::log("--- about to request 'displayGWASTrackFromUrl'")
 
   send(
@@ -1087,23 +1087,23 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
+
 } # .displayGWASTrack
 #----------------------------------------------------------------------------------------------------
 .displayGWASUrlTrack <- function(igv, track) {
   BrowserViz:::log(sprintf("--- entering .displayGWASTrack"))
   stopifnot("GWASUrlTrack" %in% is(track))
   track.info <- trackInfo(track)
-  
+
   gwas.format <- "gwas"
-  
+
   BrowserViz:::log(sprintf(
     "-------- .displayGWASUrlTrack, trackName: %s",
     track@trackName
   ))
-  
+
   dataURL <- track@coreObject
-  
+
   payload <- list(
     name = track@trackName,
     dataURL = dataURL,
@@ -1121,10 +1121,10 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     color = track@color,
     colorTable = track@colorTable
   )
-  
+
   BrowserViz:::log("--- about to request 'displayGWASTrakFromUrl'")
   BrowserViz:::log(payload)
-  
+
   send(
     igv,
     list(
@@ -1134,14 +1134,14 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
+
 } # .displayGWASUrlTrack
 #----------------------------------------------------------------------------------------------------
 .displayGFF3Track <- function(igv, track) {
   BrowserViz:::log(sprintf("--- entering .displayGFF3Track"))
   stopifnot("GFF3Track" %in% is(track))
   track.info <- trackInfo(track)
-  
+
   payload <- list(
     name = track@trackName,
     displayMode = track@displayMode,
@@ -1150,13 +1150,13 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     colorTable = track@colorTable,
     colorBy = track@colorByAttribute
   )
-  
+
   if (!is.na(track@url) && grepl("^http", track@url)) {
     payload$dataURL <- track@url
     payload$indexURL <- track@indexURL
   }
-  
-  if (is.na(track@url) && nrow(track@tbl) > 0) {
+
+  if (is.na(track@url) && NROW(track@tbl) > 0) {
     temp.filename <- tempfile(fileext = ".GFF3")
     write.table(
       track@tbl,
@@ -1169,13 +1169,13 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     payload$dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
     payload$indexURL <- ""
   }
-  
+
   BrowserViz:::log("-------- .displayGFF3Track, trackName: %s", track@trackName)
   BrowserViz:::log("         temp.filename: %s", temp.filename)
   BrowserViz:::log(sprintf("       file.exists? %s", file.exists(temp.filename)))
   BrowserViz:::log("--- about to request 'displayGFF3TrakFromUrl'")
   BrowserViz:::log(payload)
-  
+
   send(
     igv,
     list(
@@ -1185,7 +1185,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       payload = payload
     )
   )
-  
+
 } # .displayGFF3Track
 #----------------------------------------------------------------------------------------------------
 #' Hide or show igv track labels
@@ -1215,7 +1215,7 @@ setMethod("showTrackLabels", "igvR", function(obj, newState) {
     service(100)
   }
   invisible(getBrowserResponse(obj))
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1251,7 +1251,7 @@ setMethod("getTrackNames", "igvR", function(obj) {
     service(100)
   }
   getBrowserResponse(obj)
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1311,7 +1311,7 @@ setMethod("removeTracksByName", "igvR", function(obj, trackNames) {
     service(100)
   }
   getBrowserResponse(obj)
-  
+
 })
 
 #' Remove named tracks
@@ -1336,7 +1336,7 @@ setMethod("setTrackHeight", "igvR", function(obj, trackName, newHeight) {
     newHeight
   ))
   payload <- list(trackName = trackName, newHeight = newHeight)
-  
+
   send(
     obj,
     list(
@@ -1350,7 +1350,7 @@ setMethod("setTrackHeight", "igvR", function(obj, trackName, newHeight) {
     service(100)
   }
   getBrowserResponse(obj)
-  
+
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1379,7 +1379,7 @@ setMethod("saveToSVG", "igvR", function(obj, filename) {
     service(100)
   }
   svgText <- getBrowserResponse(obj)
-  
+
   file <- file(filename)
   write(svgText, file)
   close(file)
@@ -1465,43 +1465,43 @@ myQP <- function(queryString) {
   #  "?sampleStyle.js&_=1443650062946" #nolint
   #
   # check for that, cleanup the string, then see if the file can be found
-  
+
   ampersand.loc <- as.integer(regexpr("&", queryString, fixed = TRUE))
 
   if (ampersand.loc > 0) {
     queryString <- substring(queryString, 1, ampersand.loc - 1)
-    
+
   }
-  
+
   questionMark.loc <- as.integer(regexpr("?", queryString, fixed = TRUE))
-  
+
   if (questionMark.loc == 1)
     queryString <- substring(queryString, 2, nchar(queryString))
-  
+
   filename <- queryString
-  
-  
+
+
   if (!file.exists(filename))
     return(list(
       contentType = "text/html",
       body = sprintf("file not found: %s", filename)
     ))
-  
+
   file.extension <- strsplit(basename(filename), ".", fixed = TRUE)[[1]][2]
-  
+
   if (file.extension == "png") {
     rawVector <- readBin(filename, raw(), n = file.size(filename))
     return(list(contentType = "image/png", body = rawVector))
   }
-  
+
   if (file.extension == "bam") {
     rawVector <- readBin(filename, raw(), n = file.size(filename))
     return(list(contentType = "application/octet-stream", body = rawVector))
   }
-  
+
   # reconstitute linefeeds though collapsing file into one string, so json
   # structure is intact, and any "//" comment tokens only affect one line
-  
+
   text <- paste(scan(
     filename,
     what = character(0),
@@ -1509,10 +1509,10 @@ myQP <- function(queryString) {
     quiet = TRUE
   ),
   collapse = "\n")
-  
+
   return(list(contentType = "text/html", body = text))
-  
-  
+
+
 } # myQP
 #----------------------------------------------------------------------------------------------------
 # convert a local file path into a path suitable for the query-string portion of a
@@ -1538,19 +1538,19 @@ conv_fpath_to_uri_fpath <- function(fpath) {
 .parseChromLocString <- function(chromLocString) {
   chromLocString.orig <- chromLocString
   chromLocString <- gsub(",", "", chromLocString)
-  
+
   tokens.0 <- strsplit(chromLocString, ":", fixed = TRUE)[[1]]
   stopifnot(length(tokens.0) == 2)
   chrom <- tokens.0[1]
   if (!grepl("chr", chrom))
     chrom <- sprintf("chr%s", chrom)
-  
+
   tokens.1 <- strsplit(tokens.0[2], "-")[[1]]
   stopifnot(length(tokens.1) == 2)
   start <- as.integer(tokens.1[1])
   end <- as.integer(tokens.1[2])
   width <- 1 + end - start
-  
+
   return(list(
     chrom = chrom,
     start = start,
@@ -1558,6 +1558,6 @@ conv_fpath_to_uri_fpath <- function(fpath) {
     width = width,
     string = chromLocString.orig
   ))
-  
+
 } # .parseChromLocString
 #-----------------------------------------------------------------------------------------------------------------------

@@ -62,8 +62,8 @@ RemoteAlignmentTrack <- function(trackName,
     bamUrl = bamUrl,
     bamIndex = bamIndex
   )
-  
+
   obj
-  
-  
+
+
 } # GenomicAlignmentTrack
