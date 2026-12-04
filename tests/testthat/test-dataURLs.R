@@ -33,8 +33,7 @@ capture_display_message <- function(simulated_path, track,
   bv_state <- getFromNamespace("BrowserViz.state", "BrowserViz")
   bv_state$quiet <- TRUE
   dir.create(dirname(simulated_path), recursive = TRUE, showWarnings = FALSE)
-  old_wd <- setwd(tempdir())
-  on.exit(setwd(old_wd))
+  withr::local_dir(tempdir())
   invisible(rebound(igv, track))
   captured$msg
 }
