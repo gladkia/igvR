@@ -18,7 +18,7 @@ Suggests:
     rmarkdown,
     MotifDb,
     seqLogo,
-    testthat (>= 3.1.5)
+    testthat (>= 3.1.7)
 Description: Access to igv.js, the Integrative Genomics Viewer running in a web browser.
 URL: https://gladkia.github.io/igvR/
 License: MIT + file LICENSE
