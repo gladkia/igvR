@@ -830,11 +830,12 @@ test_that("widget path: a request made while a polled send is pending keeps its 
   client <- openTestClient(tr)
   on.exit(try(client$close(), silent = TRUE), add = TRUE)
   # the page answers every igvR frame: "pong" for ping, page$title for
-  # anything else; page$pingDelay > 0 answers ping late. onMessage ADDS a
-  # handler, so there is exactly one, switched through `page`.
+  # anything else; with page$holdPing, the ping reply waits in
+  # page$replyPing until the test releases it. onMessage ADDS a handler,
+  # so there is exactly one, switched through `page`.
   page <- new.env(parent = emptyenv())
   page$title <- "title-1"
-  page$pingDelay <- 0
+  page$holdPing <- FALSE
   client$onMessage(function(event) {
     frame <- jsonlite::fromJSON(event$data)
     if (!identical(frame$type, "igvR"))
@@ -846,8 +847,8 @@ test_that("widget path: a request made while a polled send is pending keeps its 
     }
     if (!identical(frame$message$cmd, "ping"))
       reply(page$title)
-    else if (page$pingDelay > 0)
-      later::later(function() reply("pong"), page$pingDelay)
+    else if (page$holdPing)
+      page$replyPing <- function() reply("pong")
     else
       reply("pong")
   })
@@ -860,11 +861,22 @@ test_that("widget path: a request made while a polled send is pending keeps its 
 
   # r2 ordering: the polled reply is harvested WHILE ping waits, and
   # ping's own reply arrives after that
+  # ping's own reply is released only after the poll has harvested the
+  # title reply, so the order does not depend on timing
   page$title <- "title-2"
-  page$pingDelay <- 0.6
+  page$holdPing <- TRUE
+  page$replyPing <- NULL
   harvested <- NA
   send(obj, list(cmd = "setWindowTitle", payload = list(title = "t2")))
-  later::later(function() harvested <<- browserResponseReady(obj), 0.3)
+  harvestThenRelease <- function() {
+    if (browserResponseReady(obj) && !is.null(page$replyPing)) {
+      harvested <<- TRUE
+      page$replyPing()
+    } else {
+      later::later(harvestThenRelease, 0.05)
+    }
+  }
+  later::later(harvestThenRelease, 0.05)
   expect_identical(ping(obj), "pong")
   expect_true(harvested)
   expect_identical(getBrowserResponse(obj), "title-2")

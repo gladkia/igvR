@@ -77,8 +77,9 @@ igvBrowserFile <- NULL
 #----------------------------------------------------------------------------------------------------
 # widget-path replies: the shim answers a request by posting an input
 # named browserResponse.<id>. .waitForInput pumps httpuv (with a timeout,
-# R1) until it arrives; the value is cached as the current browser
-# response, so browserResponseReady()/getBrowserResponse() see it too.
+# R1) until it arrives and returns it. It is NOT stored as the current
+# browser response: env$response belongs to the polled send() /
+# browserResponseReady() path.
 .widgetRequest <- function(obj, cmd, payload) {
   tr <- .widgetTransportOpen(obj)
   if (is.null(tr))
