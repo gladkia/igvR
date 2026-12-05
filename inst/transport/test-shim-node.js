@@ -24,6 +24,8 @@ FakeWebSocket.prototype.send = function(text) { this.sent.push(text); };
 const sandbox = {
   WebSocket: FakeWebSocket,
   window: { location: { href: "http://127.0.0.1:9999/tok123/" } },
+  document: { title: "orig" },
+  setTimeout: function(fn, ms) { setTimeout(fn, ms); },
   console: { warn: function() {}, log: function() {} },
   JSON: JSON
 };
@@ -70,4 +72,37 @@ if (socket.sent.length !== 1) fail("setInputValue did not send");
 const frame = JSON.parse(socket.sent[0]);
 if (frame.name !== "ready" || frame.value !== true) fail("bad input frame");
 
-console.log("SHIM TEST PASS");
+// 7. the igvR handler answers ping with a browserResponse input frame
+socket.onmessage({ data: JSON.stringify({ type: "igvR",
+  message: { cmd: "ping", id: "p1", payload: 0 } }) });
+if (socket.sent.length !== 2) fail("ping did not reply");
+const pong = JSON.parse(socket.sent[1]);
+if (pong.name !== "browserResponse.p1" || pong.value !== "pong")
+  fail("bad ping reply: " + socket.sent[1]);
+
+// 8. setWindowTitle sets document.title and replies
+socket.onmessage({ data: JSON.stringify({ type: "igvR",
+  message: { cmd: "setWindowTitle", id: "t1", payload: { title: "new title" } } }) });
+if (sandbox.document.title !== "new title") fail("document.title not set");
+const titleReply = JSON.parse(socket.sent[2]);
+if (titleReply.name !== "browserResponse.t1") fail("bad title reply");
+
+// 9. an unknown command gets an explicit error reply, not silence
+socket.onmessage({ data: JSON.stringify({ type: "igvR",
+  message: { cmd: "bogus", id: "b1", payload: "" } }) });
+const bogusReply = JSON.parse(socket.sent[3]);
+if (bogusReply.name !== "browserResponse.b1" ||
+    !/unsupported igvR command/.test(bogusReply.value))
+  fail("unknown command not answered");
+
+// 10. a delayed ping replies only after the delay (async)
+socket.onmessage({ data: JSON.stringify({ type: "igvR",
+  message: { cmd: "ping", id: "p2", payload: 30 } }) });
+if (socket.sent.length !== 4) fail("delayed ping replied immediately");
+setTimeout(function() {
+  if (socket.sent.length !== 5) fail("delayed ping never replied");
+  const late = JSON.parse(socket.sent[4]);
+  if (late.name !== "browserResponse.p2" || late.value !== "pong")
+    fail("bad delayed ping reply");
+  console.log("SHIM TEST PASS");
+}, 80);

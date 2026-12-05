@@ -193,6 +193,38 @@
 } # .transportRelocateFiles
 
 #----------------------------------------------------------------------------------------------------
+# genome files for a custom localFiles genome: igvShiny::igvShiny(), with
+# no Shiny session, COPIES fasta, fasta index and annotation into the
+# shared tracks root (igvShiny::get_tracks_dir()) and rewrites the widget
+# spec to "tracks/<basename>". The transport serves /tracks/ only from
+# its own subdirectory, so those copies must move there before the page
+# is written -- same relocation .transportRelocateFiles() performs for
+# track messages, applied to the widget's x (the genome options) here.
+# The originals named in genomeOptions are never touched. A missing or
+# unmoved copy would 404 in the browser ("Error accessing resource").
+.transportRelocateGenomeFiles <- function(widget, tracksRoot, tracksDir) {
+    payload <- widget$x
+    if (isTRUE(payload$stockGenome) ||
+        !identical(payload$dataMode, "localFiles"))
+        return(widget)
+    for (nm in c("fasta", "fastaIndex", "annotation")) {
+        v <- payload[[nm]]
+        if (!is.character(v) || length(v) != 1L || !grepl("^tracks/", v))
+            next
+        fname <- basename(v)
+        src <- file.path(tracksRoot, fname)
+        dst <- file.path(tracksDir, fname)
+        if (!file.exists(src))
+            stop(sprintf("genome file '%s' not found in the tracks root '%s'",
+                         fname, tracksRoot))
+        if (!file.exists(dst) && !file.rename(src, dst))
+            stop(sprintf("cannot move genome file '%s' into '%s'",
+                         src, tracksDir))
+    }
+    widget
+} # .transportRelocateGenomeFiles
+
+#----------------------------------------------------------------------------------------------------
 # httpuv app callbacks. Built in their OWN function so their closure
 # environment contains only leaf values (conn, site, tracksDir, port,
 # token) -- never the transport handle `self`. R closures capture their
@@ -367,6 +399,17 @@
     started <- FALSE
     on.exit(if (!started) unlink(c(site, self$tracksDir), recursive = TRUE),
             add = TRUE)
+    # cryptographic RNG: R's sample() would make the token reproducible
+    # after a user's set.seed() and would advance the user's RNG stream
+    self$token <- paste(as.character(openssl::rand_bytes(20L)), collapse = "")
+    self$tracksRoot <- igvShiny::get_tracks_dir()
+    self$tracksDir <- file.path(self$tracksRoot, self$token)
+    dir.create(self$tracksDir, recursive = TRUE)
+    # igvShiny() copied the custom localFiles genome into the shared
+    # tracks root; move those copies into this object's own directory
+    # BEFORE saveWidget writes the spec, or the page would 404 on them.
+    widget <- .transportRelocateGenomeFiles(widget, self$tracksRoot,
+                                            self$tracksDir)
     page <- file.path(site, "index.html")
     htmlwidgets::saveWidget(widget, page, selfcontained = FALSE,
                             libdir = "lib", title = title)
@@ -379,12 +422,6 @@
 
     self$id <- id
     self$site <- site
-    # cryptographic RNG: R's sample() would make the token reproducible
-    # after a user's set.seed() and would advance the user's RNG stream
-    self$token <- paste(as.character(openssl::rand_bytes(20L)), collapse = "")
-    self$tracksRoot <- igvShiny::get_tracks_dir()
-    self$tracksDir <- file.path(self$tracksRoot, self$token)
-    dir.create(self$tracksDir, recursive = TRUE)
     self$closed <- FALSE
     self$port <- httpuv::randomPort()
 

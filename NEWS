@@ -1,3 +1,18 @@
+CHANGES IN VERSION 1.35.7
+-------------------------
+
+    o New igvShiny-widget transport available behind the internal option
+      igvR.transport = "widget" (M2 stage 2; default remains "browserviz", which is
+      unchanged). With "widget", igvR() serves the igvShiny htmlwidget over httpuv and
+      one WebSocket and opens it in the RStudio/Positron Viewer (getOption("viewer"))
+      or the default browser; ping(), setBrowserWindowTitle() and closeWebSocket()
+      work on that path, with timeouts on blocking waits. Navigation and track
+      methods still use the BrowserViz path (later stages).
+    o Fixed custom localFiles genomes failing to render on the widget transport
+      ("Error accessing resource"): igvShiny copies the fasta, index and annotation
+      into the shared tracks directory; the transport now moves them into the
+      object's own tracks directory before serving the page.
+
 CHANGES IN VERSION 1.35.6
 -------------------------
 
