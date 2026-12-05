@@ -392,7 +392,9 @@ test_that("failed track-file relocation errors and names the file", {
   dir.create(dst)
   on.exit(unlink(c(root, dst), recursive = TRUE))
   writeLines("data", file.path(root, "t.bed"))
-  # real cross-device failure: /dev/shm is a different filesystem
+  # real cross-device failure: /dev/shm is a different filesystem (Linux only;
+  # on macOS/Windows dir.create() would warn, and CI fails on test warnings)
+  skip_if_not(dir.exists("/dev/shm"), "no /dev/shm on this OS")
   xdevRoot <- tempfile("hermes-xdev-", tmpdir = "/dev/shm")
   skip_if(!dir.create(xdevRoot), "cannot create dir on /dev/shm")
   on.exit(unlink(xdevRoot, recursive = TRUE), add = TRUE)
