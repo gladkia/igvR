@@ -163,15 +163,26 @@ test_that("requests without (or with a wrong) token get 403", {
   expect_identical(curlStatus(sprintf("%s/?token=%s", base, wrong)), "403")
 })
 
+# When onHeaders rejects an upgrade, httpuv's close callback on Windows
+# tries to rm() a ws connection it never registered and warns
+# "object '<address>' not found". Muffle exactly that warning, nothing else.
+muffleHttpuvRejectedWs <- function(expr) {
+  withCallingHandlers(expr, warning = function(w) {
+    if (grepl("^object '[0-9a-f]+' not found$", conditionMessage(w)))
+      invokeRestart("muffleWarning")
+  })
+}
+
 test_that("WebSocket upgrade requires a valid Origin", {
   tr <- startTestTransport()
   on.exit(closeTestTransport(tr))
   goodOrigin <- sprintf("http://127.0.0.1:%d", tr$port)
-  expect_identical(curlStatus(tr$url, wsUpgradeArgs("http://evil.example")), "403")
+  wsStatus <- function(...) muffleHttpuvRejectedWs(curlStatus(...))
+  expect_identical(wsStatus(tr$url, wsUpgradeArgs("http://evil.example")), "403")
   # missing Origin header entirely
-  expect_identical(curlStatus(tr$url, wsUpgradeArgs()), "403")
+  expect_identical(wsStatus(tr$url, wsUpgradeArgs()), "403")
   # wrong port in an otherwise local origin
-  expect_identical(curlStatus(tr$url,
+  expect_identical(wsStatus(tr$url,
       wsUpgradeArgs(sprintf("http://127.0.0.1:%d", tr$port + 1L))), "403")
   # correct origin: upgrade succeeds (101). --max-time makes curl exit
   # after the switch so %{http_code} is written.
