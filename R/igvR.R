@@ -126,6 +126,7 @@ igvR <- function(portRange = 15000:15100,
                  title = "igvR",
                  browserFile = igvBrowserFile,
                  quiet = TRUE) {
+  .igvR.logState$quiet <- quiet
   if (!quiet) {
     message(sprintf("want to load %s", igvBrowserFile))
   }
