@@ -1,3 +1,13 @@
+CHANGES IN VERSION 1.35.5
+-------------------------
+
+    o Added an internal transport that serves the igvShiny widget over httpuv and a
+      WebSocket (M2 stage 1, not used by igvR() yet): Host, Origin and per-session
+      token checks, per-object tracks directory, path traversal rejected, timeouts
+      on blocking waits. igvShiny, htmlwidgets, jsonlite and openssl are now imported.
+    o Replaced BrowserViz's internal log() and test guard with igvR's own .log() and
+      .browserAvailableForTesting(). No user-visible change.
+
 CHANGES IN VERSION 1.35.4
 -------------------------
 

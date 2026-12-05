@@ -70,8 +70,8 @@ test_displayQuantitativeTrack.windowsTempPath <- function()
 {
    message(sprintf("--- test_displayQuantitativeTrack.windowsTempPath"))
 
-   bv.state <- getFromNamespace("BrowserViz.state", "BrowserViz")   # silence BrowserViz:::log
-   bv.state$quiet <- TRUE
+   logState <- getFromNamespace(".igvR.logState", "igvR")   # silence igvR internal .log
+   logState$quiet <- TRUE
    igv <- new("igvR", uri = "http://localhost:15000", port = 15000,
               websocketConnection = new.env(parent = emptyenv()), quiet = TRUE)
 
@@ -100,8 +100,8 @@ test_displayQuantitativeTrack.posixTempPath <- function()
 {
    message(sprintf("--- test_displayQuantitativeTrack.posixTempPath"))
 
-   bv.state <- getFromNamespace("BrowserViz.state", "BrowserViz")
-   bv.state$quiet <- TRUE
+   logState <- getFromNamespace(".igvR.logState", "igvR")
+   logState$quiet <- TRUE
    igv <- new("igvR", uri = "http://localhost:15000", port = 15000,
               websocketConnection = new.env(parent = emptyenv()), quiet = TRUE)
 
@@ -122,8 +122,8 @@ test_displayAnnotationTrack.windowsTempPath <- function()
 {
    message(sprintf("--- test_displayAnnotationTrack.windowsTempPath"))
 
-   bv.state <- getFromNamespace("BrowserViz.state", "BrowserViz")
-   bv.state$quiet <- TRUE
+   logState <- getFromNamespace(".igvR.logState", "igvR")
+   logState$quiet <- TRUE
    igv <- new("igvR", uri = "http://localhost:15000", port = 15000,
               websocketConnection = new.env(parent = emptyenv()), quiet = TRUE)
 

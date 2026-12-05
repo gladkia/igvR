@@ -1,8 +1,8 @@
 Package: igvR
 Type: Package
 Title: igvR: integrative genomics viewer
-Version: 1.35.4
-Date: 2026-12-04
+Version: 1.35.5
+Date: 2026-12-05
 Authors@R: c(
     person("Paul", "Shannon", role = "aut"),
     person("Arkadiusz", "Gladki", email = "gladki.arkadiusz@gmail.com",
@@ -10,7 +10,7 @@ Authors@R: c(
     person("Dariusz", "Scigocki", role = "aut")
   )
 Depends: R (>= 3.5.0), GenomicRanges,  GenomicAlignments, BrowserViz (>= 2.17.1)
-Imports: methods, BiocGenerics, httpuv, utils, rtracklayer, VariantAnnotation, RColorBrewer, httr
+Imports: methods, BiocGenerics, httpuv, igvShiny (>= 1.9.52), htmlwidgets, jsonlite, openssl, utils, rtracklayer, VariantAnnotation, RColorBrewer, httr
 Suggests: 
     RUnit,
     BiocStyle,
@@ -18,7 +18,8 @@ Suggests:
     rmarkdown,
     MotifDb,
     seqLogo,
-    testthat (>= 3.1.7)
+    testthat (>= 3.1.7),
+    websocket
 Description: Access to igv.js, the Integrative Genomics Viewer running in a web browser.
 URL: https://gladkia.github.io/igvR/
 License: MIT + file LICENSE
@@ -42,6 +43,7 @@ Collate:
    'GWASUrlTrack.R'
    'GFF3Track.R'
    'genomeSpec.R'
+   'transport.R'
    'igvR.R'
    'CramTrack.R'
 NeedsCompilation: no
