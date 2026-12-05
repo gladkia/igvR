@@ -170,10 +170,11 @@ test_that("custom localFiles genome is served from the object's own tracks dir",
   expect_true(grepl(paste0("tracks/", fastaName), page, fixed = TRUE))
 
   # all three rewritten files live in THIS object's tracks dir, and the
-  # copies igvShiny() made are gone from the shared root
+  # copies igvShiny() made stay in the shared root (an igvShiny app in the
+  # same session may serve them)
   for (nm in c(fastaName, basename(go$fastaIndex), basename(go$annotation))) {
     expect_true(file.exists(file.path(tr$tracksDir, nm)), info = nm)
-    expect_false(file.exists(file.path(igvShiny::get_tracks_dir(), nm)), info = nm)
+    expect_true(file.exists(file.path(igvShiny::get_tracks_dir(), nm)), info = nm)
   }
   # the user's original files are untouched
   expect_true(file.exists(go$fasta))
@@ -201,6 +202,23 @@ test_that("custom localFiles genome is served from the object's own tracks dir",
   base2 <- sprintf("http://127.0.0.1:%d", tr2$port)
   expect_identical(curlStatus(sprintf("%s/%s/tracks/%s", base2, tr$token, fastaName)),
                    "403")
+})
+
+test_that("custom genome renders when TRACKS_DIR has another basename", {
+  root <- file.path(tempfile("igvR-tracksdir-"), "custom-prefix")
+  dir.create(root, recursive = TRUE)
+  old <- Sys.getenv("TRACKS_DIR", unset = NA)
+  Sys.setenv(TRACKS_DIR = root)
+  on.exit(if (is.na(old)) Sys.unsetenv("TRACKS_DIR") else Sys.setenv(TRACKS_DIR = old))
+  on.exit(unlink(dirname(root), recursive = TRUE), add = TRUE)
+  go <- sarsGenomeOptions()
+  tr <- igvR:::.startTransport(go)
+  on.exit(closeTestTransport(tr), add = TRUE)
+  fastaName <- basename(go$fasta)
+  page <- curlTransport(tr$url)
+  expect_true(grepl(paste0("tracks/", fastaName), page, fixed = TRUE))
+  expect_false(grepl(paste0("custom-prefix/", fastaName), page, fixed = TRUE))
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", fastaName)), "200")
 })
 
 test_that("two custom-genome transports do not share genome files", {
@@ -787,6 +805,41 @@ test_that("widget path: setBrowserWindowTitle sends setWindowTitle to the page",
   })
   setBrowserWindowTitle(obj, "hermes new title")
   expect_identical(got$title, "hermes new title")
+})
+
+test_that("widget path: a request made while a polled send is pending keeps its reply", {
+  skip_if_not_installed("websocket")
+  w <- startWidgetIgvR()
+  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
+  on.exit(w$restore(), add = TRUE)
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- openTestClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  # the page answers every igvR frame: "title-done" for setWindowTitle,
+  # "pong" for ping
+  client$onMessage(function(event) {
+    frame <- jsonlite::fromJSON(event$data)
+    if (!identical(frame$type, "igvR"))
+      return()
+    value <- if (identical(frame$message$cmd, "ping")) "pong" else "title-done"
+    client$send(as.character(jsonlite::toJSON(
+        list(name = paste0("browserResponse.", frame$message$id), value = value),
+        auto_unbox = TRUE)))
+  })
+  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t")))
+  expect_identical(ping(obj), "pong")
+  while (!browserResponseReady(obj)) service(100)
+  expect_identical(getBrowserResponse(obj), "title-done")
+})
+
+test_that("widget path: closing with a polled reply outstanding errors, never spins", {
+  w <- startWidgetIgvR()
+  on.exit(w$restore())
+  obj <- w$obj
+  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t")))
+  closeWebSocket(obj)
+  expect_error(browserResponseReady(obj), "closed")
 })
 
 test_that("widget path: closeWebSocket stops the server and removes the dirs", {

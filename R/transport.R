@@ -196,10 +196,10 @@
 # genome files for a custom localFiles genome: igvShiny::igvShiny(), with
 # no Shiny session, COPIES fasta, fasta index and annotation into the
 # shared tracks root (igvShiny::get_tracks_dir()) and rewrites the widget
-# spec to "tracks/<basename>". The transport serves /tracks/ only from
-# its own subdirectory, so those copies must move there before the page
-# is written -- same relocation .transportRelocateFiles() performs for
-# track messages, applied to the widget's x (the genome options) here.
+# spec to "<tracks dir basename>/<file>". The transport serves /tracks/
+# only from its own subdirectory, so those files are copied there (not
+# moved: an igvShiny app may still use the shared copy) and the spec is
+# pointed at tracks/<file> before the page is written.
 # The originals named in genomeOptions are never touched. A missing or
 # unmoved copy would 404 in the browser ("Error accessing resource").
 .transportRelocateGenomeFiles <- function(widget, tracksRoot, tracksDir) {
@@ -207,9 +207,13 @@
     if (isTRUE(payload$stockGenome) ||
         !identical(payload$dataMode, "localFiles"))
         return(widget)
+    # igvShiny names the copies "<basename of its tracks dir>/<file>":
+    # "tracks/" by default, something else when TRACKS_DIR is set
+    prefixes <- unique(c("tracks/", paste0(basename(tracksRoot), "/")))
     for (nm in c("fasta", "fastaIndex", "annotation")) {
         v <- payload[[nm]]
-        if (!is.character(v) || length(v) != 1L || !grepl("^tracks/", v))
+        if (!is.character(v) || length(v) != 1L ||
+            !any(startsWith(v, prefixes)))
             next
         fname <- basename(v)
         src <- file.path(tracksRoot, fname)
@@ -217,10 +221,15 @@
         if (!file.exists(src))
             stop(sprintf("genome file '%s' not found in the tracks root '%s'",
                          fname, tracksRoot))
-        if (!file.exists(dst) && !file.rename(src, dst))
-            stop(sprintf("cannot move genome file '%s' into '%s'",
+        # COPY, never move: the shared copy may belong to an igvShiny app
+        # running in the same R session with the same genome
+        if (!file.exists(dst) && !file.copy(src, dst))
+            stop(sprintf("cannot copy genome file '%s' into '%s'",
                          src, tracksDir))
+        # the transport serves this object's files under /<token>/tracks/
+        payload[[nm]] <- paste0("tracks/", fname)
     }
+    widget$x <- payload
     widget
 } # .transportRelocateGenomeFiles
 
@@ -406,7 +415,7 @@
     self$tracksDir <- file.path(self$tracksRoot, self$token)
     dir.create(self$tracksDir, recursive = TRUE)
     # igvShiny() copied the custom localFiles genome into the shared
-    # tracks root; move those copies into this object's own directory
+    # tracks root; copy them into this object's own directory
     # BEFORE saveWidget writes the spec, or the page would 404 on them.
     widget <- .transportRelocateGenomeFiles(widget, self$tracksRoot,
                                             self$tracksDir)

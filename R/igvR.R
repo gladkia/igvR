@@ -86,13 +86,19 @@ igvBrowserFile <- NULL
   env <- obj@widgetTransport
   env$counter <- env$counter + 1L
   id <- as.character(env$counter)
-  env$response <- NULL
-  env$pendingId <- id
+  # waits on its OWN id and leaves env$pendingId / env$response alone:
+  # a send() issued from a callback while this request pumps httpuv keeps
+  # its pending reply for the browserResponseReady() polling loop
   tr$session$sendCustomMessage("igvR",
                                list(cmd = cmd, id = id, payload = payload))
-  env$response <- .waitForInput(tr, paste0("browserResponse.", id))
-  env$pendingId <- NULL
-  invisible(env$response)
+  name <- paste0("browserResponse.", id)
+  value <- .waitForInput(tr, name)
+  rm(list = name, envir = tr$inputs)
+  # like the BrowserViz path, the reply is also the current browser
+  # response -- unless a polled request is outstanding, which owns it
+  if (is.null(env$pendingId))
+    env$response <- value
+  value
 } # .widgetRequest
 
 #----------------------------------------------------------------------------------------------------
@@ -252,9 +258,14 @@ setMethod("browserResponseReady", "igvR", function(obj) {
   # unchanged on the widget path
   if (is.null(env$response) && !is.null(env$pendingId)) {
     tr <- .widgetTransportOpen(obj)
+    # closed while a reply was outstanding: the reply can never arrive,
+    # so the polling loop must stop instead of spinning forever
+    if (is.null(tr))
+      stop("the widget transport is closed")
     name <- paste0("browserResponse.", env$pendingId)
-    if (!is.null(tr) && exists(name, envir = tr$inputs, inherits = FALSE)) {
+    if (exists(name, envir = tr$inputs, inherits = FALSE)) {
       env$response <- get(name, envir = tr$inputs)
+      rm(list = name, envir = tr$inputs)
       env$pendingId <- NULL
     }
   }
@@ -267,35 +278,6 @@ setMethod("getBrowserResponse", "igvR", function(obj) {
   obj@widgetTransport$response
 }) # getBrowserResponse
 
-# service(): BrowserViz re-exports httpuv::service (an ordinary function,
-# not an S4 generic), so the default path's service(100) calls are plain
-# httpuv pumping. igvR defines a generic of the same name whose DEFAULT
-# method is httpuv::service itself -- bare service(ms) calls behave
-# exactly as today -- plus an igvR method that also harvests widget-path
-# replies (browserResponse.<id> inputs posted by the shim).
-setGeneric("service", signature = "obj",
-           function(obj, timeoutMs = 100) standardGeneric("service"),
-           useAsDefault = function(obj, timeoutMs = 100) {
-             if (missing(obj))
-               return(httpuv::service(timeoutMs))
-             # non-igvR first argument: keep httpuv::service semantics
-             # (its first argument is the timeout)
-             httpuv::service(obj)
-           })
-
-setMethod("service", "igvR", function(obj, timeoutMs = 100) {
-  httpuv::service(timeoutMs)
-  env <- obj@widgetTransport
-  if (!is.null(env$pendingId)) {
-    tr <- .widgetTransportOpen(obj)
-    name <- paste0("browserResponse.", env$pendingId)
-    if (!is.null(tr) && exists(name, envir = tr$inputs, inherits = FALSE)) {
-      env$response <- get(name, envir = tr$inputs)
-      env$pendingId <- NULL
-    }
-  }
-  invisible(TRUE)
-}) # service
 
 #----------------------------------------------------------------------------------------------------
 #' Set the browser window (page) title
