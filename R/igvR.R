@@ -87,17 +87,16 @@ igvBrowserFile <- NULL
   env$counter <- env$counter + 1L
   id <- as.character(env$counter)
   # waits on its OWN id and leaves env$pendingId / env$response alone:
-  # a send() issued from a callback while this request pumps httpuv keeps
-  # its pending reply for the browserResponseReady() polling loop
+  # a send() pending (or harvested) while this request pumps httpuv keeps
+  # its reply for the browserResponseReady() polling loop
   tr$session$sendCustomMessage("igvR",
                                list(cmd = cmd, id = id, payload = payload))
   name <- paste0("browserResponse.", id)
   value <- .waitForInput(tr, name)
   rm(list = name, envir = tr$inputs)
-  # like the BrowserViz path, the reply is also the current browser
-  # response -- unless a polled request is outstanding, which owns it
-  if (is.null(env$pendingId))
-    env$response <- value
+  # the reply is returned, never stored: env$response belongs to the
+  # polled send() path, and a reply harvested there while this request
+  # waited must not be overwritten
   value
 } # .widgetRequest
 

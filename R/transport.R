@@ -212,7 +212,7 @@
     prefixes <- unique(c("tracks/", paste0(basename(tracksRoot), "/")))
     for (nm in c("fasta", "fastaIndex", "annotation")) {
         v <- payload[[nm]]
-        if (!is.character(v) || length(v) != 1L ||
+        if (!is.character(v) || length(v) != 1L || is.na(v) ||
             !any(startsWith(v, prefixes)))
             next
         fname <- basename(v)

@@ -221,6 +221,20 @@ test_that("custom genome renders when TRACKS_DIR has another basename", {
   expect_identical(curlStatus(paste0(tr$url, "tracks/", fastaName)), "200")
 })
 
+test_that("custom genome without an annotation (NA) starts and serves the fasta", {
+  ex <- system.file("extdata", "sarsGenome", package = "igvShiny")
+  skip_if(!nzchar(ex), "igvShiny sarsGenome example data not installed")
+  pick <- function(pattern) file.path(ex, list.files(ex, pattern = pattern)[1])
+  go <- igvShiny::parseAndValidateGenomeSpec(
+      genomeName = "sars", initialLocus = "NC_045512.2:1-2000",
+      stockGenome = FALSE, dataMode = "localFiles",
+      fasta = pick("\\.fa$"), fastaIndex = pick("\\.fai$"),
+      genomeAnnotation = NA_character_)
+  tr <- igvR:::.startTransport(go)
+  on.exit(closeTestTransport(tr))
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", basename(go$fasta))), "200")
+})
+
 test_that("two custom-genome transports do not share genome files", {
   go <- sarsGenomeOptions()
   tr1 <- igvR:::.startTransport(go)
@@ -778,8 +792,6 @@ test_that("widget path: ping is answered by the shim", {
                value = "pong"), auto_unbox = TRUE)))
   })
   expect_identical(ping(obj), "pong")
-  expect_true(browserResponseReady(obj))
-  expect_identical(getBrowserResponse(obj), "pong")
 })
 
 test_that("widget path: setBrowserWindowTitle sends setWindowTitle to the page", {
@@ -809,6 +821,7 @@ test_that("widget path: setBrowserWindowTitle sends setWindowTitle to the page",
 
 test_that("widget path: a request made while a polled send is pending keeps its reply", {
   skip_if_not_installed("websocket")
+  skip_if_not_installed("later")
   w <- startWidgetIgvR()
   on.exit(try(closeWebSocket(w$obj), silent = TRUE))
   on.exit(w$restore(), add = TRUE)
@@ -816,21 +829,45 @@ test_that("widget path: a request made while a polled send is pending keeps its 
   tr <- igvR:::.widgetTransport(obj)
   client <- openTestClient(tr)
   on.exit(try(client$close(), silent = TRUE), add = TRUE)
-  # the page answers every igvR frame: "title-done" for setWindowTitle,
-  # "pong" for ping
+  # the page answers every igvR frame: "pong" for ping, page$title for
+  # anything else; page$pingDelay > 0 answers ping late. onMessage ADDS a
+  # handler, so there is exactly one, switched through `page`.
+  page <- new.env(parent = emptyenv())
+  page$title <- "title-1"
+  page$pingDelay <- 0
   client$onMessage(function(event) {
     frame <- jsonlite::fromJSON(event$data)
     if (!identical(frame$type, "igvR"))
       return()
-    value <- if (identical(frame$message$cmd, "ping")) "pong" else "title-done"
-    client$send(as.character(jsonlite::toJSON(
-        list(name = paste0("browserResponse.", frame$message$id), value = value),
-        auto_unbox = TRUE)))
+    reply <- function(value) {
+      client$send(as.character(jsonlite::toJSON(
+          list(name = paste0("browserResponse.", frame$message$id), value = value),
+          auto_unbox = TRUE)))
+    }
+    if (!identical(frame$message$cmd, "ping"))
+      reply(page$title)
+    else if (page$pingDelay > 0)
+      later::later(function() reply("pong"), page$pingDelay)
+    else
+      reply("pong")
   })
+
+  # r1 ordering: the polled reply is read after ping returns
   send(obj, list(cmd = "setWindowTitle", payload = list(title = "t")))
   expect_identical(ping(obj), "pong")
   while (!browserResponseReady(obj)) service(100)
-  expect_identical(getBrowserResponse(obj), "title-done")
+  expect_identical(getBrowserResponse(obj), "title-1")
+
+  # r2 ordering: the polled reply is harvested WHILE ping waits, and
+  # ping's own reply arrives after that
+  page$title <- "title-2"
+  page$pingDelay <- 0.6
+  harvested <- NA
+  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t2")))
+  later::later(function() harvested <<- browserResponseReady(obj), 0.3)
+  expect_identical(ping(obj), "pong")
+  expect_true(harvested)
+  expect_identical(getBrowserResponse(obj), "title-2")
 })
 
 test_that("widget path: closing with a polled reply outstanding errors, never spins", {
