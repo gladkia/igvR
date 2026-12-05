@@ -6,6 +6,7 @@
 // the WebSocket URL is the page URL with the scheme swapped to ws(s).
 (function() {
   var handlers = {};
+  var pending = {};
   var outbox = [];
   var href = window.location.href.split("#")[0];
   var query = "";
@@ -24,11 +25,24 @@
   ws.onmessage = function(event) {
     var frame = JSON.parse(event.data);
     var handler = handlers[frame.type];
-    if (handler) handler(frame.message);
-    else console.warn("igvR shim: no handler for " + frame.type);
+    if (handler) {
+      handler(frame.message);
+    } else {
+      // igvShiny.js registers handlers after this script runs; frames
+      // that arrive first are queued per type, delivered on registration
+      if (!pending[frame.type]) pending[frame.type] = [];
+      pending[frame.type].push(frame.message);
+    }
   };
   window.Shiny = {
-    addCustomMessageHandler: function(type, handler) { handlers[type] = handler; },
+    addCustomMessageHandler: function(type, handler) {
+      handlers[type] = handler;
+      var queued = pending[type];
+      if (queued) {
+        delete pending[type];
+        queued.forEach(function(message) { handler(message); });
+      }
+    },
     setInputValue: function(name, value, opts) { post({name: name, value: value}); }
   };
 })();

@@ -17,6 +17,8 @@
 #     (http://127.0.0.1:<port>/<token>/) and therefore of the WebSocket
 #     URL. HTTP/ws requests must carry it either as the first path
 #     segment or as a ?token=<token> query parameter; otherwise 403.
+#     Page requests are redirected (302) to the canonical /<token>/ URL
+#     so relative resource URLs carry the token too.
 #   * Each transport serves tracks only from its own subdirectory
 #     igvShiny::get_tracks_dir()/<token>/, removed on close.
 #   * Request paths are percent-decoded to a fixed point and rejected
@@ -161,15 +163,27 @@
 # move files an igvShiny track builder wrote into the shared tracks root
 # into this transport's own subdirectory, so one object can never serve
 # another object's files. Payload values look like "tracks/<basename>".
+# igv.js derives sidecar URLs from the named file (e.g. <bam URL>.bai for
+# an in-memory BAM track), so a "<name>.bai" sidecar moves with the BAM
+# even though the payload never mentions it. A failed rename is an error:
+# sending the unchanged payload would 404 on the private /tracks/ route.
 .transportRelocateFiles <- function(message, tracksRoot, tracksDir) {
     if (is.list(message)) {
         for (nm in names(message)) {
             v <- message[[nm]]
             if (is.character(v) && length(v) == 1L && grepl("^tracks/", v)) {
-                src <- file.path(tracksRoot, basename(v))
-                dst <- file.path(tracksDir, basename(v))
-                if (file.exists(src) && !file.exists(dst))
-                    file.rename(src, dst)
+                targets <- basename(v)
+                baiSrc <- file.path(tracksRoot, paste0(basename(v), ".bai"))
+                if (file.exists(baiSrc))
+                    targets <- c(targets, paste0(basename(v), ".bai"))
+                for (fname in targets) {
+                    src <- file.path(tracksRoot, fname)
+                    dst <- file.path(tracksDir, fname)
+                    if (file.exists(src) && !file.exists(dst) &&
+                        !file.rename(src, dst))
+                        stop(sprintf("cannot move track file '%s' into '%s'",
+                                     src, tracksDir))
+                }
             } else if (is.list(v)) {
                 message[[nm]] <- .transportRelocateFiles(v, tracksRoot, tracksDir)
             }
@@ -177,6 +191,153 @@
     }
     message
 } # .transportRelocateFiles
+
+#----------------------------------------------------------------------------------------------------
+# httpuv app callbacks. Built in their OWN function so their closure
+# environment contains only leaf values (conn, site, tracksDir, port,
+# token) -- never the transport handle `self`. R closures capture their
+# whole defining frame, so defining these inside .startTransport would
+# keep `self` alive for as long as httpuv retains the callbacks, and the
+# GC finalizer could never collect a running transport.
+.transportApp <- function(conn, site, tracksDir, port, token) {
+    force(conn)
+    force(site)
+    force(tracksDir)
+    force(port)
+    force(token)
+    forbidden <- function() .transportTextResponse(403L, "forbidden")
+
+    # request routing after the token check: the token may be the first
+    # path segment (page URL form) or a query parameter (bare-route form).
+    routePath <- function(req) {
+        p <- req$PATH_INFO
+        prefix <- paste0("/", token)
+        if (identical(p, prefix) || startsWith(p, paste0(prefix, "/")))
+            substring(p, nchar(prefix) + 1L)
+        else
+            p
+    }
+
+    serveFile <- function(baseDir, rawPath) {
+        segments <- .transportSafeSegments(rawPath)
+        if (is.null(segments))
+            return(.transportTextResponse(400L, "bad path"))
+        target <- .transportResolveFile(baseDir, segments)
+        if (is.null(target))
+            return(.transportTextResponse(404L, "not found"))
+        .transportFileResponse(target)
+    }
+
+    list(
+        # no staticPaths: every request goes through call/onHeaders so
+        # the Host check cannot be bypassed.
+        onHeaders = function(req) {
+            upgrade <- req$HTTP_UPGRADE
+            if (!is.null(upgrade) && identical(tolower(upgrade), "websocket")) {
+                if (!.transportHostOk(req$HTTP_HOST, port) ||
+                    !.transportOriginOk(req$HTTP_ORIGIN, port) ||
+                    !.transportTokenOk(req, token))
+                    return(forbidden())
+            }
+            NULL
+        },
+        call = function(req) {
+            if (!.transportHostOk(req$HTTP_HOST, port))
+                return(forbidden())
+            if (!.transportTokenOk(req, token))
+                return(forbidden())
+            if (!req$REQUEST_METHOD %in% c("GET", "HEAD"))
+                return(.transportTextResponse(405L, "method not allowed"))
+            path <- routePath(req)
+            if (path %in% c("", "/")) {
+                # page requests must end at the canonical /<token>/ URL:
+                # relative resource URLs ("shim.js", "lib/...") only carry
+                # the token from there. Query-token stays valid for the
+                # resources themselves.
+                canonical <- sprintf("/%s/", token)
+                if (!identical(req$PATH_INFO, canonical))
+                    return(list(status = 302L,
+                                headers = list(Location = canonical),
+                                body = ""))
+                return(.transportFileResponse(file.path(site, "index.html")))
+            }
+            if (path == "/shim.js") {
+                return(.transportFileResponse(file.path(site, "shim.js")))
+            }
+            if (path == "/favicon.ico") {
+                return(.transportTextResponse(404L, "not found"))
+            }
+            if (startsWith(path, "/lib/")) {
+                return(serveFile(file.path(site, "lib"), substring(path, 5L)))
+            }
+            if (startsWith(path, "/tracks/")) {
+                return(serveFile(tracksDir, substring(path, 8L)))
+            }
+            if (startsWith(path, "/dataobj/")) {
+                name <- substring(path, 10L)
+                if (!exists(name, envir = conn$dataObjs, inherits = FALSE))
+                    return(.transportTextResponse(404L, "not found"))
+                obj <- get(name, envir = conn$dataObjs)
+                response <- obj$filterFunc(obj$data, req)
+                # normalise shiny::httpResponse-style lists for httpuv
+                if (is.null(response$body) && !is.null(response$content))
+                    response$body <- response$content
+                if (!is.null(response$content_type) &&
+                    is.null(response$headers[["Content-Type"]]))
+                    response$headers[["Content-Type"]] <- response$content_type
+                response$content <- NULL
+                response$content_type <- NULL
+                return(response)
+            }
+            .transportTextResponse(404L, "not found")
+        },
+        onWSOpen = function(ws) {
+            # httpuv may still open the R-side socket after onHeaders
+            # rejected the upgrade; re-check and drop invalid sockets.
+            req <- ws$request
+            if (!.transportHostOk(req$HTTP_HOST, port) ||
+                !.transportOriginOk(req$HTTP_ORIGIN, port) ||
+                !.transportTokenOk(req, token)) {
+                ws$close()
+                return(invisible(NULL))
+            }
+            conn$ws <- ws
+            for (frame in conn$outbox) ws$send(frame)
+            conn$outbox <- list()
+            ws$onMessage(function(binary, text) {
+                msg <- jsonlite::fromJSON(text, simplifyVector = TRUE)
+                assign(msg$name, msg$value, envir = conn$inputs)
+            })
+            # a replaced socket's close callback can run AFTER its
+            # successor connected: clear only if we are still current
+            ws$onClose(function() {
+                if (identical(conn$ws, ws))
+                    conn$ws <- NULL
+            })
+        }
+    )
+} # .transportApp
+
+#----------------------------------------------------------------------------------------------------
+# GC safety-net finalizer. Built in its OWN function for the same reason
+# as .transportApp: R's finalizer registry is a GC root, so a finalizer
+# closure defined inside .startTransport would capture that frame (which
+# contains `self`) and keep the handle alive forever -- the finalizer
+# could never fire. This closure sees only leaf values.
+.transportFinalizer <- function(conn, srv, site, tracksDir) {
+    force(conn)
+    force(srv)
+    force(site)
+    force(tracksDir)
+    function(e) {
+        if (!isTRUE(conn$closed)) {
+            conn$closed <- TRUE
+            try(httpuv::stopServer(srv), silent = TRUE)
+            unlink(site, recursive = TRUE)
+            unlink(tracksDir, recursive = TRUE)
+        }
+    }
+} # .transportFinalizer
 
 #----------------------------------------------------------------------------------------------------
 # Start a widget transport. Internal; not wired into igvR() in this stage.
@@ -224,12 +385,21 @@
     self$tracksRoot <- igvShiny::get_tracks_dir()
     self$tracksDir <- file.path(self$tracksRoot, self$token)
     dir.create(self$tracksDir, recursive = TRUE)
-    self$ws <- NULL
-    self$outbox <- list()
-    self$inputs <- new.env(parent = emptyenv())
-    self$dataObjs <- new.env(parent = emptyenv())
-    self$sessionEndCallbacks <- list()
     self$closed <- FALSE
+    self$port <- httpuv::randomPort()
+
+    # live connection state, shared by the session stand-in and the
+    # httpuv callbacks (which must never capture `self` -- see
+    # .transportApp above for why).
+    conn <- new.env(parent = emptyenv())
+    conn$ws <- NULL
+    conn$outbox <- list()
+    conn$tracksRoot <- self$tracksRoot
+    conn$tracksDir <- self$tracksDir
+    conn$dataObjs <- new.env(parent = emptyenv())
+    conn$inputs <- new.env(parent = emptyenv())
+    conn$sessionEndCallbacks <- list()
+    conn$closed <- FALSE
 
     # the stand-in for a Shiny session: igvShiny senders and loadTrack()
     # use sendCustomMessage, .trackFile (which skips the onSessionEnded
@@ -239,138 +409,47 @@
     session$userData <- new.env(parent = emptyenv())
     session$ns <- function(x) x
     session$sendCustomMessage <- function(type, message) {
-        message <- .transportRelocateFiles(message, self$tracksRoot, self$tracksDir)
+        message <- .transportRelocateFiles(message, conn$tracksRoot, conn$tracksDir)
         frame <- as.character(jsonlite::toJSON(
             list(type = type, message = message), auto_unbox = TRUE,
             null = "null", na = "null", dataframe = "columns", digits = NA,
             force = TRUE, rownames = FALSE))
-        if (is.null(self$ws)) {
-            self$outbox[[length(self$outbox) + 1L]] <- frame
+        if (is.null(conn$ws)) {
+            conn$outbox[[length(conn$outbox) + 1L]] <- frame
         } else {
-            self$ws$send(frame)
+            conn$ws$send(frame)
         }
         invisible(NULL)
     }
     session$registerDataObj <- function(name, data, filterFunc) {
         assign(name, list(data = data, filterFunc = filterFunc),
-               envir = self$dataObjs)
+               envir = conn$dataObjs)
         sprintf("/%s/dataobj/%s", self$token, name)
     }
     session$onSessionEnded <- function(callback) {
-        self$sessionEndCallbacks[[length(self$sessionEndCallbacks) + 1L]] <- callback
+        conn$sessionEndCallbacks[[length(conn$sessionEndCallbacks) + 1L]] <- callback
         invisible(NULL)
     }
     self$session <- session
+    # read-side aliases: inputs / dataObjs are environments shared with conn
+    self$inputs <- conn$inputs
+    self$dataObjs <- conn$dataObjs
+    # read-only accessors for the live connection state (tests use these;
+    # plain fields would go stale -- the callbacks only update `conn`)
+    self$getWs <- function() conn$ws
+    self$getOutbox <- function() conn$outbox
 
-    self$port <- httpuv::randomPort()
-    port <- self$port
-    token <- self$token
+    self$server <- httpuv::startServer("127.0.0.1", self$port,
+        .transportApp(conn, site, self$tracksDir, self$port, self$token))
 
-    forbidden <- function() .transportTextResponse(403L, "forbidden")
-
-    # request routing after the token check: the token may be the first
-    # path segment (page URL form) or a query parameter (bare-route form).
-    routePath <- function(req) {
-        p <- req$PATH_INFO
-        prefix <- paste0("/", token)
-        if (identical(p, prefix) || startsWith(p, paste0(prefix, "/")))
-            substring(p, nchar(prefix) + 1L)
-        else
-            p
-    }
-
-    serveFile <- function(baseDir, rawPath) {
-        segments <- .transportSafeSegments(rawPath)
-        if (is.null(segments))
-            return(.transportTextResponse(400L, "bad path"))
-        target <- .transportResolveFile(baseDir, segments)
-        if (is.null(target))
-            return(.transportTextResponse(404L, "not found"))
-        .transportFileResponse(target)
-    }
-
-    self$server <- httpuv::startServer("127.0.0.1", port, list(
-        # no staticPaths: every request goes through call/onHeaders so
-        # the Host check cannot be bypassed.
-        onHeaders = function(req) {
-            upgrade <- req$HTTP_UPGRADE
-            if (!is.null(upgrade) && identical(tolower(upgrade), "websocket")) {
-                if (!.transportHostOk(req$HTTP_HOST, port) ||
-                    !.transportOriginOk(req$HTTP_ORIGIN, port) ||
-                    !.transportTokenOk(req, token))
-                    return(forbidden())
-            }
-            NULL
-        },
-        call = function(req) {
-            if (!.transportHostOk(req$HTTP_HOST, port))
-                return(forbidden())
-            if (!.transportTokenOk(req, token))
-                return(forbidden())
-            if (!req$REQUEST_METHOD %in% c("GET", "HEAD"))
-                return(.transportTextResponse(405L, "method not allowed"))
-            path <- routePath(req)
-            if (path %in% c("", "/")) {
-                return(.transportFileResponse(file.path(site, "index.html")))
-            }
-            if (path == "/shim.js") {
-                return(.transportFileResponse(file.path(site, "shim.js")))
-            }
-            if (path == "/favicon.ico") {
-                return(.transportTextResponse(404L, "not found"))
-            }
-            if (startsWith(path, "/lib/")) {
-                return(serveFile(file.path(site, "lib"), substring(path, 5L)))
-            }
-            if (startsWith(path, "/tracks/")) {
-                return(serveFile(self$tracksDir, substring(path, 8L)))
-            }
-            if (startsWith(path, "/dataobj/")) {
-                name <- substring(path, 10L)
-                if (!exists(name, envir = self$dataObjs, inherits = FALSE))
-                    return(.transportTextResponse(404L, "not found"))
-                obj <- get(name, envir = self$dataObjs)
-                response <- obj$filterFunc(obj$data, req)
-                # normalise shiny::httpResponse-style lists for httpuv
-                if (is.null(response$body) && !is.null(response$content))
-                    response$body <- response$content
-                if (!is.null(response$content_type) &&
-                    is.null(response$headers[["Content-Type"]]))
-                    response$headers[["Content-Type"]] <- response$content_type
-                response$content <- NULL
-                response$content_type <- NULL
-                return(response)
-            }
-            .transportTextResponse(404L, "not found")
-        },
-        onWSOpen = function(ws) {
-            # httpuv may still open the R-side socket after onHeaders
-            # rejected the upgrade; re-check and drop invalid sockets.
-            req <- ws$request
-            if (!.transportHostOk(req$HTTP_HOST, port) ||
-                !.transportOriginOk(req$HTTP_ORIGIN, port) ||
-                !.transportTokenOk(req, token)) {
-                ws$close()
-                return(invisible(NULL))
-            }
-            self$ws <- ws
-            for (frame in self$outbox) ws$send(frame)
-            self$outbox <- list()
-            ws$onMessage(function(binary, text) {
-                msg <- jsonlite::fromJSON(text, simplifyVector = TRUE)
-                assign(msg$name, msg$value, envir = self$inputs)
-            })
-            ws$onClose(function() self$ws <- NULL)
-        }
-    ))
-
-    self$url <- sprintf("http://127.0.0.1:%d/%s/", port, token)
+    self$url <- sprintf("http://127.0.0.1:%d/%s/", self$port, self$token)
 
     self$close <- function() {
-        if (self$closed)
+        if (conn$closed)
             return(invisible(NULL))
+        conn$closed <- TRUE
         self$closed <- TRUE
-        for (cb in self$sessionEndCallbacks)
+        for (cb in conn$sessionEndCallbacks)
             try(cb(), silent = TRUE)
         try(httpuv::stopServer(self$server), silent = TRUE)
         unlink(self$site, recursive = TRUE)
@@ -380,21 +459,22 @@
 
     # safety net: stop the server and remove the per-object directories
     # if the transport is garbage-collected or R exits without close().
-    srv <- self$server
-    site <- self$site
-    tracksDir <- self$tracksDir
-    reg.finalizer(self, function(e) {
-        if (!isTRUE(e$closed)) {
-            try(httpuv::stopServer(srv), silent = TRUE)
-            unlink(site, recursive = TRUE)
-            unlink(tracksDir, recursive = TRUE)
-        }
-    }, onexit = TRUE)
+    # Works because nothing retained by httpuv or by the finalizer
+    # registry points back at `self` (see .transportApp/.transportFinalizer,
+    # which force() their arguments: an unforced `self$...` promise would
+    # keep this frame, and so `self`, alive for as long as the server runs).
+    reg.finalizer(self,
+                  .transportFinalizer(conn, self$server, site, self$tracksDir),
+                  onexit = TRUE)
 
     started <- TRUE
     if (open) {
         viewer <- getOption("viewer", utils::browseURL)
-        viewer(self$url)
+        # a throwing viewer must not leak a running server with no handle
+        tryCatch(viewer(self$url), error = function(e) {
+            self$close()
+            stop(e)
+        })
     }
     self
 } # .startTransport
@@ -404,6 +484,9 @@
 # httpuv::service() so the server keeps running while the console waits.
 # Never an infinite loop: errors after `timeout` seconds.
 .waitForInput <- function(tr, name, timeout = getOption("igvR.timeout", 30)) {
+    if (!is.numeric(timeout) || length(timeout) != 1L || is.na(timeout) ||
+        !is.finite(timeout) || timeout < 0)
+        stop("'timeout' must be a finite, non-negative numeric scalar")
     deadline <- Sys.time() + timeout
     while (!exists(name, envir = tr$inputs, inherits = FALSE)) {
         if (Sys.time() > deadline)

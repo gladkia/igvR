@@ -1,0 +1,73 @@
+// Node harness for inst/transport/shim.js (review finding 9).
+// Loads the shim with a fake WebSocket + window, feeds frames BEFORE
+// handlers are registered, then registers handlers and checks delivery.
+// Usage: node test-shim-node.js /path/to/shim.js
+// Prints "SHIM TEST PASS" and exits 0 on success; FAIL + exit 1 otherwise.
+"use strict";
+const fs = require("fs");
+const vm = require("vm");
+
+const shimPath = process.argv[2];
+if (!shimPath) { console.error("usage: node test-shim-node.js <shim.js>"); process.exit(1); }
+
+function fail(msg) { console.log("SHIM TEST FAIL: " + msg); process.exit(1); }
+
+let socket = null;
+function FakeWebSocket(url) {
+  socket = this;
+  this.url = url;
+  this.readyState = 1;
+  this.sent = [];
+}
+FakeWebSocket.prototype.send = function(text) { this.sent.push(text); };
+
+const sandbox = {
+  WebSocket: FakeWebSocket,
+  window: { location: { href: "http://127.0.0.1:9999/tok123/" } },
+  console: { warn: function() {}, log: function() {} },
+  JSON: JSON
+};
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(shimPath, "utf8"), sandbox, { filename: shimPath });
+
+if (!socket) fail("shim did not open a WebSocket");
+if (socket.url !== "ws://127.0.0.1:9999/tok123/") fail("bad ws URL: " + socket.url);
+if (typeof socket.onmessage !== "function") fail("onmessage not attached on load");
+if (!sandbox.window.Shiny) fail("window.Shiny not defined");
+
+const delivered = { early: [], late: [], other: [] };
+
+// 1. frames arrive BEFORE any handler is registered (two types, order kept)
+socket.onmessage({ data: JSON.stringify({ type: "early", message: { n: 1 } }) });
+socket.onmessage({ data: JSON.stringify({ type: "other", message: { n: 9 } }) });
+socket.onmessage({ data: JSON.stringify({ type: "early", message: { n: 2 } }) });
+if (delivered.early.length !== 0) fail("handler ran before registration");
+
+// 2. registering the handler delivers the queued frames, in order
+sandbox.window.Shiny.addCustomMessageHandler("early", function(m) { delivered.early.push(m.n); });
+if (JSON.stringify(delivered.early) !== "[1,2]")
+  fail("queued frames not delivered in order: " + JSON.stringify(delivered.early));
+if (delivered.other.length !== 0) fail("wrong type delivered");
+
+// 3. frames after registration go straight to the handler
+socket.onmessage({ data: JSON.stringify({ type: "early", message: { n: 3 } }) });
+if (JSON.stringify(delivered.early) !== "[1,2,3]")
+  fail("post-registration frame lost: " + JSON.stringify(delivered.early));
+
+// 4. the other type is still queued and flushes on its own registration
+sandbox.window.Shiny.addCustomMessageHandler("other", function(m) { delivered.other.push(m.n); });
+if (JSON.stringify(delivered.other) !== "[9]") fail("second type queue broken");
+
+// 5. re-registering a handler must not replay already-delivered frames
+sandbox.window.Shiny.addCustomMessageHandler("early", function(m) { delivered.late.push(m.n); });
+if (delivered.late.length !== 0) fail("frames replayed on re-registration");
+socket.onmessage({ data: JSON.stringify({ type: "early", message: { n: 4 } }) });
+if (JSON.stringify(delivered.late) !== "[4]") fail("replacement handler not used");
+
+// 6. setInputValue posts a frame over the socket
+sandbox.window.Shiny.setInputValue("ready", true);
+if (socket.sent.length !== 1) fail("setInputValue did not send");
+const frame = JSON.parse(socket.sent[0]);
+if (frame.name !== "ready" || frame.value !== true) fail("bad input frame");
+
+console.log("SHIM TEST PASS");

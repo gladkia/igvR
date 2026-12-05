@@ -48,6 +48,16 @@ curlStatus <- function(url, extraArgs = character()) {
   curlTransport(url, c(extraArgs, "-o", nullfile(), "-w", "%{http_code}"))
 }
 
+# htmlwidgets lib path as written into the generated page: the directory
+# name embeds the installed htmlwidgets version, so never hardcode it
+libScriptPath <- function(html, pkg = "htmlwidgets") {
+  pattern <- sprintf('src="(lib/%s-[^"]+/[^"]+\\.js)"', pkg)
+  m <- regmatches(html, regexec(pattern, html))[[1]]
+  if (length(m) != 2L)
+    stop(sprintf("no %s script tag found in page HTML", pkg))
+  m[2]
+}
+
 wsUpgradeArgs <- function(origin = NULL) {
   args <- c("-H", shQuote("Connection: Upgrade"),
             "-H", shQuote("Upgrade: websocket"),
@@ -91,9 +101,10 @@ test_that("GET / with token serves the page: shim + widget spec, fully offline",
   shimPos <- regexpr('src="shim.js"', body, fixed = TRUE)
   igvPos <- regexpr("igvShiny.js", body, fixed = TRUE)
   expect_true(shimPos > 0 && igvPos > 0 && shimPos < igvPos)
-  # a lib dependency is served through /lib
-  expect_identical(curlStatus(paste0(tr$url, "lib/htmlwidgets-1.6.4/htmlwidgets.js")),
-                   "200")
+  # a lib dependency is served through /lib; the directory name carries
+  # the installed htmlwidgets version, read it from the page (finding 8)
+  libPath <- libScriptPath(body)
+  expect_identical(curlStatus(paste0(tr$url, libPath)), "200")
 })
 
 test_that("/tracks serves only this object's files", {
@@ -145,7 +156,7 @@ test_that("Host header must be 127.0.0.1:<port> or localhost:<port>", {
   writeLines("x", file.path(tr$tracksDir, fname))
   expect_identical(curlStatus(paste0(tr$url, "tracks/", fname),
       c("-H", shQuote("Host: evil.example"))), "403")
-  expect_identical(curlStatus(paste0(tr$url, "lib/htmlwidgets-1.6.4/htmlwidgets.js"),
+  expect_identical(curlStatus(paste0(tr$url, libScriptPath(curlTransport(tr$url))),
       c("-H", shQuote("Host: evil.example"))), "403")
 })
 
@@ -156,8 +167,8 @@ test_that("requests without (or with a wrong) token get 403", {
   expect_identical(curlStatus(paste0(base, "/")), "403")
   expect_identical(curlStatus(file.path(base, "tracks", "x")), "403")
   expect_identical(curlStatus(file.path(base, "shim.js")), "403")
-  expect_identical(curlStatus(file.path(base, "lib", "htmlwidgets-1.6.4", "htmlwidgets.js")),
-                   "403")
+  expect_identical(curlStatus(file.path(base,
+      libScriptPath(curlTransport(tr$url)))), "403")
   wrong <- strrep("0", 40)
   expect_identical(curlStatus(sprintf("%s/%s/", base, wrong)), "403")
   expect_identical(curlStatus(sprintf("%s/?token=%s", base, wrong)), "403")
@@ -316,4 +327,271 @@ test_that("igvR(quiet = FALSE) turns on .log output", {
   expect_false(st$quiet)
   expect_error(igvR(quiet = TRUE), "constructor stub")
   expect_true(st$quiet)
+})
+
+#----------------------------------------------------------------------------------------------------
+# Review-fix tests (PR #53 findings 1-9). All run without a browser.
+
+# pump httpuv AND the websocket client's later loop until cond() or timeout
+pumpUntil <- function(cond, seconds = 10) {
+  deadline <- Sys.time() + seconds
+  while (!isTRUE(cond()) && Sys.time() < deadline) {
+    httpuv::service(20)
+    later::run_now(0.02)
+  }
+  isTRUE(cond())
+}
+
+openTestClient <- function(tr) {
+  client <- websocket::WebSocket$new(sub("^http", "ws", tr$url),
+      headers = c(Origin = sprintf("http://127.0.0.1:%d", tr$port)))
+  opened <- new.env(parent = emptyenv())
+  opened$flag <- FALSE
+  client$onOpen(function(event) opened$flag <- TRUE)
+  ok <- pumpUntil(function() opened$flag)
+  if (!ok) stop("test websocket client did not open")
+  client
+}
+
+# finding 1: the in-memory BAM builder writes <f>.bam + <f>.bam.bai into
+# the shared root but the payload names only the BAM; igv.js then fetches
+# <bam URL>.bai from the private /tracks/ route. Both files must move.
+test_that("BAM track relocation moves the .bai sidecar with the BAM", {
+  skip_if_not_installed("Rsamtools")
+  skip_if_not_installed("rtracklayer")
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  gal <- GenomicAlignments::GAlignments(
+      seqnames = S4Vectors::Rle(c("chr1", "chr1")), pos = c(100L, 500L),
+      cigar = c("10M", "10M"),
+      strand = S4Vectors::Rle(BiocGenerics::strand(c("+", "+"))),
+      seqinfo = GenomeInfoDb::Seqinfo("chr1", seqlengths = 20000L))
+  igvShiny::loadBamTrackFromLocalData(tr$session, tr$id, "hermesBam", gal,
+      validateReference = FALSE)
+  files <- list.files(tr$tracksDir)
+  bams <- files[grepl("\\.bam$", files)]
+  expect_length(bams, 1L)
+  bam <- bams[1]
+  bai <- paste0(bam, ".bai")
+  root <- igvShiny::get_tracks_dir()
+  # neither file may remain in the shared root
+  expect_false(file.exists(file.path(root, bam)))
+  expect_false(file.exists(file.path(root, bai)))
+  expect_true(file.exists(file.path(tr$tracksDir, bai)))
+  # igv.js requests <bam URL>.bai from the private route: must be 200
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", bam)), "200")
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", bai)), "200")
+})
+
+# finding 2: file.rename() can return FALSE (e.g. cross-device); the
+# unchanged payload must NOT be sent -- error naming the file instead.
+test_that("failed track-file relocation errors and names the file", {
+  root <- tempfile("hermes-root-")
+  dst <- tempfile("hermes-dst-")
+  dir.create(root)
+  dir.create(dst)
+  on.exit(unlink(c(root, dst), recursive = TRUE))
+  writeLines("data", file.path(root, "t.bed"))
+  # real cross-device failure: /dev/shm is a different filesystem
+  xdevRoot <- tempfile("hermes-xdev-", tmpdir = "/dev/shm")
+  skip_if(!dir.create(xdevRoot), "cannot create dir on /dev/shm")
+  on.exit(unlink(xdevRoot, recursive = TRUE), add = TRUE)
+  writeLines("data", file.path(xdevRoot, "t.bed"))
+  expect_error(
+      suppressWarnings(igvR:::.transportRelocateFiles(
+          list(url = "tracks/t.bed"), xdevRoot, dst)),
+      "t\\.bed")
+  expect_true(file.exists(file.path(xdevRoot, "t.bed")))
+  expect_false(file.exists(file.path(dst, "t.bed")))
+  # generic FALSE (mocked): same contract, no filesystem tricks needed
+  expect_error(
+      with_mocked_bindings(
+          igvR:::.transportRelocateFiles(list(url = "tracks/t.bed"), root, dst),
+          file.rename = function(from, to) FALSE,
+          .package = "base"),
+      "t\\.bed")
+  expect_false(file.exists(file.path(dst, "t.bed")))
+})
+
+# finding 3: page requests at /<token> or /?token= must redirect to the
+# canonical /<token>/ so relative resource URLs carry the token.
+test_that("page requests redirect to the canonical /<token>/ URL", {
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  base <- sprintf("http://127.0.0.1:%d", tr$port)
+  canonicalPath <- sprintf("/%s/", tr$token)
+  for (pageUrl in c(file.path(base, tr$token),
+                    sprintf("%s/?token=%s", base, tr$token))) {
+    out <- curlTransport(pageUrl, c("-o", nullfile(), "-D", "-",
+                                    "-w", "%{http_code}"))
+    expect_match(out, "302$")
+    expect_true(grepl(paste0("Location: ", canonicalPath), out, fixed = TRUE),
+                info = out)
+  }
+  # canonical URL still serves the page itself
+  expect_identical(curlStatus(tr$url), "200")
+  # following the redirect from /<token> makes shim.js resolvable: the
+  # browser resolves src="shim.js" against the FINAL URL /<token>/
+  expect_identical(curlStatus(file.path(base, tr$token), "-L"), "200")
+  shim <- curlTransport(file.path(base, tr$token), "-L")
+  expect_true(grepl('src="shim.js"', shim, fixed = TRUE))
+  expect_identical(curlStatus(paste0(tr$url, "shim.js")), "200")
+  # query-token form remains valid for resources (no redirect there)
+  expect_identical(curlStatus(sprintf("%s/shim.js?token=%s", base, tr$token)),
+                   "200")
+})
+
+# finding 4: page B connects before page A's close callback runs; A's
+# callback must not clear B, or the next message strands in the outbox.
+test_that("a replaced socket's close callback does not clear its successor", {
+  skip_if_not_installed("websocket")
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  wsSeen <- new.env(parent = emptyenv())
+  wsSeen$a <- NULL
+  clientA <- openTestClient(tr)
+  on.exit(try(clientA$close(), silent = TRUE), add = TRUE)
+  wsSeen$a <- tr$getWs()
+  expect_false(is.null(wsSeen$a))
+  clientB <- openTestClient(tr)
+  on.exit(try(clientB$close(), silent = TRUE), add = TRUE)
+  wsSeen$b <- tr$getWs()
+  expect_false(identical(wsSeen$a, wsSeen$b))
+  received <- new.env(parent = emptyenv())
+  received$frames <- character(0)
+  clientB$onMessage(function(event) {
+    received$frames <- c(received$frames, event$data)
+  })
+  # now let A's close run: its callback fires AFTER B replaced it
+  clientA$close()
+  pump(0.5)
+  # the current socket must still be B's, not cleared by A's callback
+  expect_identical(tr$getWs(), wsSeen$b)
+  tr$session$sendCustomMessage("afterReplace", list(payload = "for-B"))
+  ok <- pumpUntil(function() length(received$frames) > 0L)
+  expect_true(ok, info = "message stranded in outbox after A closed")
+  frame <- jsonlite::fromJSON(received$frames[1])
+  expect_identical(frame$type, "afterReplace")
+  expect_identical(frame$message$payload, "for-B")
+  expect_length(tr$getOutbox(), 0L)
+})
+
+# finding 5: dropping the handle must not keep the server alive forever.
+# httpuv keeps the app callbacks alive while the server runs, so they must
+# not reach `self`: an unforced factory argument (`self$port`) is a promise
+# whose environment is the .startTransport frame, and it alone kept the
+# handle alive. The factories force() every argument; this test fails
+# (server still 200, directories left) without that.
+test_that("garbage-collecting the handle stops the server and cleans up", {
+  tr <- startTestTransport()
+  url <- tr$url
+  site <- tr$site
+  tracksDir <- tr$tracksDir
+  expect_identical(curlStatus(url), "200")
+  rm(tr)
+  invisible(gc())
+  pump(0.2)
+  later::run_now(0.1)
+  invisible(gc())
+  expect_false(dir.exists(site))
+  expect_false(dir.exists(tracksDir))
+  expect_identical(curlStatus(url), "000")
+})
+
+# finding 6: a throwing viewer must not leak a running, handle-less server
+test_that("viewer error closes the transport and re-raises", {
+  go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")
+  probe <- new.env(parent = emptyenv())
+  probe$url <- NULL
+  # capture the would-be URL through the viewer before it throws
+  old <- options(viewer = function(url) {
+    probe$url <- url
+    stop("hermes viewer boom")
+  })
+  on.exit(options(old))
+  siteBefore <- list.files(tempdir(), pattern = "^igvR-transport-")
+  expect_error(igvR:::.startTransport(go, open = TRUE), "hermes viewer boom")
+  expect_false(is.null(probe$url))
+  # server must be down and per-object dirs gone
+  expect_identical(curlStatus(probe$url), "000")
+  token <- regmatches(probe$url, regexec("/([0-9a-f]{40})/", probe$url))[[1]][2]
+  expect_false(dir.exists(file.path(igvShiny::get_tracks_dir(), token)))
+  siteAfter <- list.files(tempdir(), pattern = "^igvR-transport-")
+  expect_identical(siteAfter, siteBefore)
+})
+
+# finding 7: timeout must be a finite non-negative numeric scalar
+test_that(".waitForInput rejects invalid timeouts before waiting", {
+  skip_on_os("windows") # parallel::mcparallel needs fork()
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  # Inf/NA/negative would hang or misbehave with the validation reverted;
+  # run each probe in a forked child with a hard wall-clock alarm so this
+  # test can never hang, even on the unfixed code.
+  probe <- function(b, useOption = FALSE) {
+    parallel::mcparallel({
+      setTimeLimit(elapsed = 5, transient = TRUE)
+      tryCatch({
+        if (useOption) {
+          options(igvR.timeout = b)
+          igvR:::.waitForInput(tr, "neverArrives")
+        } else {
+          igvR:::.waitForInput(tr, "neverArrives", timeout = b)
+        }
+        "NO-ERROR"
+      }, error = function(e) conditionMessage(e))
+    })
+    res <- parallel::mccollect(wait = TRUE, timeout = 8)[[1]]
+    if (is.null(res)) return("HUNG")
+    if (inherits(res, "try-error")) {
+      cnd <- attr(res, "condition")
+      return(if (is.null(cnd)) "UNKNOWN-ERROR" else conditionMessage(cnd))
+    }
+    as.character(res)
+  }
+  bad <- list(Inf, -1, NA_real_, "30", c(1, 2), numeric(0))
+  for (b in bad) {
+    msg <- probe(b)
+    expect_match(msg, "finite, non-negative numeric scalar",
+                 info = sprintf("timeout=%s gave: %s", paste(format(b), collapse = ","), msg))
+  }
+  msg <- probe(Inf, useOption = TRUE)
+  expect_match(msg, "finite, non-negative numeric scalar", info = msg)
+  # NULL cannot be stored in an option (it removes it); pass directly
+  expect_error(igvR:::.waitForInput(tr, "neverArrives", timeout = NULL),
+               "finite, non-negative numeric scalar")
+  # zero is valid: immediate timeout, not a validation error
+  expect_error(igvR:::.waitForInput(tr, "neverArrives", timeout = 0), "timed out")
+})
+
+# finding 8: the lib path helper must follow whatever version the
+# installed htmlwidgets writes, not a hardcoded directory name
+test_that("libScriptPath reads the versioned lib dir from the page HTML", {
+  fake <- paste0('<script src="lib/htmlwidgets-9.9.9/htmlwidgets.js"></script>',
+                 '<script src="lib/igvShiny-1.11.2/igvShiny.js"></script>')
+  expect_identical(libScriptPath(fake), "lib/htmlwidgets-9.9.9/htmlwidgets.js")
+  expect_identical(libScriptPath(fake, pkg = "igvShiny"),
+                   "lib/igvShiny-1.11.2/igvShiny.js")
+  expect_error(libScriptPath("<html>no scripts</html>"), "no htmlwidgets script")
+  # and on a real generated page
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  p <- libScriptPath(curlTransport(tr$url))
+  expect_match(p, "^lib/htmlwidgets-[0-9.]+/htmlwidgets\\.js$")
+  expect_identical(curlStatus(paste0(tr$url, p)), "200")
+})
+
+# finding 9: shim.js queues frames per type until the handler registers
+test_that("shim.js queues early frames per message type (node, no browser)", {
+  skip_if(!nzchar(Sys.which("node")), "node not on PATH")
+  harness <- system.file(package = "igvR", "transport", "test-shim-node.js")
+  skip_if(!nzchar(harness), "node harness not installed")
+  shim <- system.file(package = "igvR", "transport", "shim.js")
+  out <- system2("node", c(shQuote(harness), shQuote(shim)),
+                 stdout = TRUE, stderr = TRUE)
+  status <- attr(out, "status")
+  expect_true(is.null(status) || identical(status, 0L),
+              info = paste(out, collapse = "\n"))
+  expect_true(any(grepl("^SHIM TEST PASS", out)),
+              info = paste(out, collapse = "\n"))
 })

@@ -1,3 +1,14 @@
+CHANGES IN VERSION 1.35.6
+-------------------------
+
+    o Fixed review findings on the internal transport (M2 stage 1): BAM index moves with
+      its BAM, a failed track move is an error, the page URL without a trailing slash
+      redirects, a stale WebSocket close no longer drops the live one, a throwing viewer
+      closes the server, timeouts are validated, the htmlwidgets script path is read
+      from the page, and shim.js queues frames that arrive before their handler.
+    o Fixed the garbage-collection safety net: factory arguments are forced, so an
+      unforced promise no longer keeps the transport alive while its server runs.
+
 CHANGES IN VERSION 1.35.5
 -------------------------
 
