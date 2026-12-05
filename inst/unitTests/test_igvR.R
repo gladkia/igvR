@@ -9,7 +9,7 @@ printf <- function (...) print(noquote(sprintf(...)))
 #------------------------------------------------------------------------------------------------------------------------
 #interactive <- function() TRUE;
 #------------------------------------------------------------------------------------------------------------------------
-if(BrowserViz::webBrowserAvailableForTesting()){
+if(igvR:::.browserAvailableForTesting()){
    if(!exists("igv")){
       igv <- igvR(host=Sys.info()["nodename"], quiet=TRUE, portRange=12000:12020)
       setBrowserWindowTitle(igv, "igvR unit tests")
@@ -66,7 +66,7 @@ test_ping <- function()
 {
    message(sprintf("--- test_ping"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
       checkEquals(ping(igv), "pong")
       }
@@ -90,7 +90,7 @@ test_quick <- function()
 {
    message(sprintf("--- test_quick"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
       setGenome(igv, "hg38")
       showGenomicRegion(igv, "trem2")
@@ -111,7 +111,7 @@ test_setGenome <- function()
 {
    message(sprintf("--- test_setGenome"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
 
       supported <- getSupportedGenomes(igv)
@@ -153,7 +153,7 @@ test_setGenome <- function()
          Sys.sleep(2)
          }
 
-      } # if webBrowserAvailableForTesting
+      } # if .browserAvailableForTesting
 
 } # test_setGenome
 #------------------------------------------------------------------------------------------------------------------------
@@ -200,7 +200,7 @@ test_setCustomGenome <- function()
 {
    message(sprintf("--- test_setCustomGenome"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
 
           #----------------------------------------
           # first, arabidopsis at the isb
@@ -235,7 +235,7 @@ test_setCustomGenome <- function()
                       cytobandURL=NA,
                       geneAnnotationURL="https://s3.msi.umn.edu/zhoup-igv-data/Zmays-B73/10.gff.gz")
 
-      } # if webBrowserAvailableForTesting
+      } # if .browserAvailableForTesting
 
 
 } # test_setCustomGenome
@@ -244,7 +244,7 @@ test_getShowGenomicRegion <- function()
 {
    message(sprintf("--- test_getShowGenomicRegion"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
 
       setGenome(igv, "hg38")
@@ -295,7 +295,7 @@ test_displaySimpleBedTrackDirect <- function()
 {
    message(sprintf("--- test_displaySimpleBedTrackDirect"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
       new.region <- "chr5:88,882,214-88,884,364"
       showGenomicRegion(igv, new.region)
@@ -328,7 +328,7 @@ test_displaySimpleBedTrackDirect.withRowColors <- function()
 {
    message(sprintf("--- test_displaySimpleBedTrackDirect.withRowColors"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
       new.region <- "chr5:88,882,214-88,884,364"
       showGenomicRegion(igv, new.region)
@@ -365,7 +365,7 @@ test_displaySimpleBedTrackDirect.withRowColors <- function()
 test_displayVcfObject <- function()
 {
    message(sprintf("--- test_displayVcfObject"))
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       f <- system.file("extdata", "chr22.vcf.gz", package="VariantAnnotation")
       file.exists(f) # [1] TRUE
       vcf <- readVcf(f, "hg19")
@@ -489,7 +489,7 @@ test_displayVcfUrl <- function()
    checkEquals(dim(mtx.geno.local), c(46, 1894))
 
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       setGenome(igv, "hg38")
       showGenomicRegion(igv, roi.string)
       url.1 <- list(data=url.1kg.data, index=url.1kg.index)
@@ -523,7 +523,7 @@ test_displayDataFrameAnnotationTrack <- function()
 {
    message(sprintf("--- test_displayDataFrameAnnotationTrack"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
          # first, the full 12-column form
       bed.filepath <- system.file(package = "rtracklayer", "tests", "test.bed")
       checkTrue(file.exists(bed.filepath))
@@ -580,7 +580,7 @@ test_displayUCSCBedAnnotationTrack <- function()
 {
    message(sprintf("--- test_displayUCSCBedAnnotationTrack"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       bed.filepath <- system.file(package = "rtracklayer", "tests", "test.bed")
       checkTrue(file.exists(bed.filepath))
       gr.bed <- import(bed.filepath)
@@ -601,7 +601,7 @@ test_displayGRangesAnnotationTrack <- function()
 {
    message(sprintf("--- test_displayGRangesAnnotationTrack"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       bed.filepath <- system.file(package = "rtracklayer", "tests", "test.bed")
       checkTrue(file.exists(bed.filepath))
       tbl.bed <- read.table(bed.filepath, sep="\t", as.is=TRUE, skip=2)
@@ -638,7 +638,7 @@ test_displayDataFrameQuantitativeTrack <- function()
 {
    message(sprintf("--- test_displayDataFrameQuantitativeTrack"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       base.start <- 58982201
       starts <- c(base.start, base.start+50, base.start+800)
       ends <- starts + c(40, 10, 80)
@@ -665,7 +665,7 @@ test_displayDataFrameQuantitativeTrack_autoAndExplicitScale <- function()
 {
    message(sprintf("--- test_displayDataFrameQuantitativeTrack_autoAndExplicitScale"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       tbl <- data.frame(chr=rep("chr2", 3),
                         start=c(16102928, 16101906, 16102475),
                         end=  c(16102941, 16101917, 16102484),
@@ -688,7 +688,7 @@ test_displayUCSCBedGraphQuantitativeTrack <- function()
 {
    message(sprintf("--- test_displayUCSCBedGraphQuantitativeTrack"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       bedGraph.filepath <- system.file(package = "rtracklayer", "tests", "test.bedGraph")
       checkTrue(file.exists(bedGraph.filepath))
 
@@ -1086,7 +1086,7 @@ demo_addTrackClickFunction_proofOfConcept <- function()
 {
    message(sprintf("--- demo_addTrackClickFunction_proofOfConcept"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
       setGenome(igv, "hg38")
       new.region <- "chr5:88,882,214-88,884,364"
@@ -1116,7 +1116,7 @@ demo_addTrackClickFunction_displayMotifLogo <- function()
 {
    message(sprintf("--- demo_addTrackClickFunction_displayMotifLogo"))
 
-   if(BrowserViz::webBrowserAvailableForTesting()){
+   if(igvR:::.browserAvailableForTesting()){
       checkTrue(ready(igv))
       setGenome(igv, "hg38")
          # enableMotifLogoPopups(igv, TRUE)  # no longer necesssary: always on
@@ -1133,7 +1133,7 @@ demo_addTrackClickFunction_displayMotifLogo <- function()
                         stringsAsFactors=FALSE)
       track <- DataFrameAnnotationTrack("dataframeTest", tbl, color="darkGreen", displayMode="EXPANDED")
       displayTrack(igv, track)
-      } # if webBrowserAvailableForTesting
+      } # if .browserAvailableForTesting
 
 } # demo_displaySimpleBedTrackDirect_displayMotifLogo
 #------------------------------------------------------------------------------------------------------------------------
@@ -1168,5 +1168,5 @@ create.gwas.test.datasets <- function()
 
 } # create.gwas.test.datasets
 #------------------------------------------------------------------------------------------------------------------------
-# if(BrowserViz::webBrowserAvailableForTesting())
+# if(igvR:::.browserAvailableForTesting())
 #   runTests()

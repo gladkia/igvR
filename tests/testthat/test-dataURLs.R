@@ -32,8 +32,8 @@ capture_display_message <- function(simulated_path, track,
   rebound <- as.function(c(as.list(formals(f)), list(body(f))), envir = stub_env)
   igv <- new("igvR", uri = "http://localhost:15000", port = 15000,
              websocketConnection = new.env(parent = emptyenv()), quiet = TRUE)
-  bv_state <- getFromNamespace("BrowserViz.state", "BrowserViz")
-  bv_state$quiet <- TRUE
+  logState <- igvR:::.igvR.logState
+  logState$quiet <- TRUE
   invisible(rebound(igv, track))
   captured$msg
 }
