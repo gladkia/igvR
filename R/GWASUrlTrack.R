@@ -92,11 +92,11 @@ GWASUrlTrack <- function(trackName,
     pval.col = pval.col,
     colorTable = colorTable
   )
-  
+
   obj@trackType <- "gwas"
   obj@fileFormat <- "gwas"
   obj
-  
+
 } # GWASUrlTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the GWASUrlTrack

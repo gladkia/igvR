@@ -79,13 +79,13 @@ DataFrameQuantitativeTrack <- function(trackName,
                                        min = NA_real_,
                                        max = NA_real_,
                                        visibilityWindow = 100000) {
-  stopifnot(ncol(quantitativeData) >= 4)
-  
+  stopifnot(NCOL(quantitativeData) >= 4)
+
   stopifnot(is.character(quantitativeData[, 1]))
   stopifnot(is.numeric(quantitativeData[, 2]))
   stopifnot(is.numeric(quantitativeData[, 3]))
   stopifnot(is.numeric(quantitativeData[, 4]))
-  
+
   base.obj <- .QuantitativeTrack(
     Track(
       trackType = "quantitative",
@@ -104,11 +104,11 @@ DataFrameQuantitativeTrack <- function(trackName,
     min = min,
     max = max
   )
-  
+
   stopifnot("data.frame" %in% is(quantitativeData))
   obj <- .DataFrameQuantitativeTrack(base.obj, coreObject = quantitativeData)
-  
-  
+
+
 } # DataFrameQuantitativeTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the DataFrameQuantitativeTrack
@@ -120,7 +120,7 @@ DataFrameQuantitativeTrack <- function(trackName,
 #' @export
 #'
 setMethod("trackSize", "DataFrameQuantitativeTrack", function(obj) {
-  return(nrow(obj@coreObject))
+  return(NROW(obj@coreObject))
 })
 
 #----------------------------------------------------------------------------------------------------

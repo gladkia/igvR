@@ -82,7 +82,7 @@ GFF3Track <- function(trackName,
                       visibilityWindow) {
   # first figure out if the track is defined by immediate data (tbl.track not NA_character_)
   # or remote web-server provided data (url not NA_character_, indexURL optional)
-  
+
   if (length(colorTable) > 0) {
     sufficient.info <- TRUE
     if (is.na(colorByAttribute)) {
@@ -98,14 +98,14 @@ GFF3Track <- function(trackName,
       stop(msg)
     } # end of !sufficient.info
   } # colorTable
-  
+
   if (length(colorTable) > 0) {
     # igv.js expects "*" for unspecified track element types
     colorTable.default.entry <- grep("default", names(colorTable))
     if (colorTable.default.entry > 0)
       names(colorTable)[colorTable.default.entry] <- "*"
   }
-  
+
   base.obj <- .igvAnnotationTrack(
     Track(
       trackType = "annotation",
@@ -126,7 +126,7 @@ GFF3Track <- function(trackName,
     maxRows = 500,
     searchable = FALSE
   )
-  
+
   obj <- .GFF3Track(
     base.obj,
     tbl = tbl.track,
@@ -135,8 +135,8 @@ GFF3Track <- function(trackName,
     colorByAttribute = colorByAttribute,
     colorTable = colorTable
   )
-  
-  
+
+
 } # GFF3Track
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the GFF3Track
@@ -148,7 +148,7 @@ GFF3Track <- function(trackName,
 #'
 setMethod("trackSize", "GFF3Track", function(obj) {
   if (is.data.frame(obj@tbl))
-    return(nrow(obj@tbl))
+    return(NROW(obj@tbl))
   return(NA_integer_) # we don't know the length of a remote url gff3 table
 })
 

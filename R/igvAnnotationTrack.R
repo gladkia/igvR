@@ -55,10 +55,10 @@ igvAnnotationTrack <- function(trackName,
   # trackType: annotation, wig, alignment, variant, ga4gh.alignment, alignment.filter, variant.ga4gh
   # sourceType: "file", "gcs" for Google Cloud Storage, and "ga4gh" for the Global Alliance API
   # format: bed, gff, gff3, gtf, bedGraph, wig, vcf, ...
-  
+
   annotation.obj.class <- class(annotation)
   stopifnot(annotation.obj.class %in% c("data.frame", "UCSCData"))
-  
+
   obj <- .igvAnnotationTrack(
     Track(
       trackType = "annotation",
@@ -81,7 +81,7 @@ igvAnnotationTrack <- function(trackName,
     classTypeOfSuppliedObject = annotation.obj.class
   )
   obj
-  
-  
+
+
 } # igvAnnotationTrack
 #----------------------------------------------------------------------------------------------------

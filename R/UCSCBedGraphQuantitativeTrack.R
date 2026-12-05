@@ -78,10 +78,10 @@ UCSCBedGraphQuantitativeTrack <- function(trackName,
     min = min,
     max = max
   )
-  
+
   stopifnot(is(quantitativeData, "UCSCData"))
   obj <- .UCSCBedGraphQuantitativeTrack(base.obj, coreObject = quantitativeData)
-  
+
 } # UCSCBedGraphQuantitativeTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the UCSCBedGraphQuantitativeTrack

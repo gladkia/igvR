@@ -22,7 +22,7 @@ url.exists <- function(url) {
     error = function(e) "failure"
   )
   return(response == "success")
-  
+
 } # url.exists
 #----------------------------------------------------------------------------------------------------
 #' @title currently.supported.stock.genomes
@@ -47,16 +47,16 @@ currently.supported.stock.genomes <- function(test = FALSE) {
                        "sacCer3")
   if (test)
     return(basic.offerings)
-  
+
   current.genomes.file <- "https://igv.org/genomes/genomes.json"
-  
+
   if (!url.exists(current.genomes.file))
     return(basic.offerings)
-  
+
   current.genomes.raw <- readLines(current.genomes.file, warn = FALSE, skipNul = TRUE)
   tbl.genomes <- fromJSON(current.genomes.raw)
   tbl.genomes$id
-  
+
 } # currently.supported.stock.genomes
 #----------------------------------------------------------------------------------------------------
 #' @title parseAndValidateGenomeSpec
@@ -110,12 +110,12 @@ parseAndValidateGenomeSpec <- function(genomeName,
   options[["stockGenome"]] <- stockGenome
   options[["dataMode"]] <- dataMode
   options[["validated"]] <- FALSE
-  
+
   #--------------------------------------------------
   # first: is this a stock genome?  if so, we need
   # only check if the genomeName is recognized
   #--------------------------------------------------
-  
+
   if (stockGenome) {
     supported.stock.genomes <- currently.supported.stock.genomes()
     if (!genomeName %in% supported.stock.genomes) {
@@ -132,13 +132,13 @@ parseAndValidateGenomeSpec <- function(genomeName,
     options[["annotation"]] <- NA
     options[["validated"]] <- TRUE
   } # stockGenome requested
-  
+
   if (!stockGenome) {
     stopifnot(!is.na(dataMode))
     stopifnot(!is.na(fasta))
     stopifnot(!is.na(fastaIndex))
     # genomeAnnotation is optional
-    
+
     recognized.modes <- c("localFiles", "http") # "direct" for an in-memory R data structure, deferred
     if (!dataMode %in% recognized.modes) {
       msg <- sprintf(
@@ -151,13 +151,13 @@ parseAndValidateGenomeSpec <- function(genomeName,
     #---------------------------------------------------------------------
     # dataMode determines how to check for the existence of each resource
     #---------------------------------------------------------------------
-    
+
     exists.function <- switch(dataMode, "localFiles" = file.exists, "http" = url.exists)
     stopifnot(exists.function(fasta))
     stopifnot(exists.function(fastaIndex))
     if (!is.na(genomeAnnotation))
       stopifnot(exists.function(genomeAnnotation))
-    
+
     options[["genomeName"]] <- genomeName
     options[["fasta"]] <- fasta
     options[["fastaIndex"]] <- fastaIndex
@@ -165,8 +165,8 @@ parseAndValidateGenomeSpec <- function(genomeName,
     options[["annotation"]] <- genomeAnnotation
     options[["validated"]] <- TRUE
   } # if !stockGenome
-  
+
   return(options)
-  
+
 } # parseAndValidateGenomeSpec
 #----------------------------------------------------------------------------------------------------

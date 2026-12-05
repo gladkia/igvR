@@ -62,7 +62,7 @@ UCSCBedAnnotationTrack <- function(trackName,
   # trackType: annotation, wig, alignment, variant, ga4gh.alignment, alignment.filter, variant.ga4gh
   # sourceType: "file", "gcs" for Google Cloud Storage, and "ga4gh" for the Global Alliance API
   # format: bed, gff, gff3, gtf, bedGraph, wig, vcf, ...
-  
+
   base.obj <- .igvAnnotationTrack(
     Track(
       trackType = "annotation",
@@ -83,12 +83,12 @@ UCSCBedAnnotationTrack <- function(trackName,
     maxRows = maxRows,
     searchable = searchable
   )
-  
+
   stopifnot("UCSCData" %in% is(annotation))
   annotation@trackLine@name <- trackName
   obj <- .UCSCBedAnnotationTrack(base.obj, coreObject = annotation)
-  
-  
+
+
 } # UCSCBedAnnotationTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of theUCSCBedAnnotationTrack

@@ -76,12 +76,12 @@ Track <- function(trackType = c("annotation", "quantitative", "alignment", "vari
                   visibilityWindow) {
   # see https://github.com/igvteam/igv.js/wiki/Tracks
   stopifnot(is.character(trackName) && nchar(trackName) > 0)
-  
+
   if (length(color) == 1) {
     if (color == "random")
       color <- brewer.pal(8, "Dark2")[sample(1:8, 1)]
   }
-  
+
   obj <- .Track(
     trackType = trackType,
     sourceType = sourceType,
@@ -95,7 +95,7 @@ Track <- function(trackType = c("annotation", "quantitative", "alignment", "vari
     maxTrackHeight = maxTrackHeight,
     visibilityWindow = visibilityWindow
   )
-  
+
 } # Track
 #----------------------------------------------------------------------------------------------------
 #' Get basic info about a track: its type, file format, source and S4 class name

@@ -67,10 +67,10 @@ GenomicAlignmentTrack <- function(trackName,
     ),
     alignment = alignment
   )
-  
+
   obj
-  
-  
+
+
 } # GenomicAlignmentTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the GenomicAlignmentTrack

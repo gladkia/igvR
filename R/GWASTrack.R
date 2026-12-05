@@ -78,12 +78,12 @@ GWASTrack <- function(trackName,
     if (length(unassigned.chroms) > 0) {
       msg <- sprintf(
         "one or more chromsomes missing from colorTable: %s",
-        paste(unassigned.chroms, collapse = ", ")
+        toString(unassigned.chroms)
       )
       stop(msg)
     } # if unassigned
   } # if colorTable
-  
+
   obj <- .GWASTrack(
     QuantitativeTrack(
       trackName,
@@ -102,12 +102,12 @@ GWASTrack <- function(trackName,
     pval.col = pval.col,
     colorTable = colorTable
   )
-  
+
   obj@trackType <- "gwas"
   obj@fileFormat <- "gwas"
-  
+
   obj
-  
+
 } # GWASTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the GWASTrack

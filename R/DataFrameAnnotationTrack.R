@@ -72,7 +72,7 @@ DataFrameAnnotationTrack <- function(trackName,
   # trackType: annotation, wig, alignment, variant, ga4gh.alignment, alignment.filter, variant.ga4gh
   # sourceType: "file", "gcs" for Google Cloud Storage, and "ga4gh" for the Global Alliance API
   # format: bed, gff, gff3, gtf, bedGraph, wig, vcf, ...
-  
+
   base.obj <- .igvAnnotationTrack(
     Track(
       trackType = "annotation",
@@ -93,10 +93,10 @@ DataFrameAnnotationTrack <- function(trackName,
     maxRows = maxRows,
     searchable = searchable
   )
-  
+
   stopifnot("data.frame" %in% is(annotation))
   # if data.frame is bed9 format, with itemRgb column, then if strand is "*", much is lost
-  if (ncol(annotation) >= 9 &&
+  if (NCOL(annotation) >= 9 &&
         "itemRgb" %in% colnames(annotation)) {
     if ("strand" %in% colnames(annotation)) {
       if (!all(annotation$strand %in% c("+", "-")))
@@ -104,7 +104,7 @@ DataFrameAnnotationTrack <- function(trackName,
     } # bed9 with strand
   } # "bed9+ format
   obj <- .DataFrameAnnotationTrack(base.obj, coreObject = annotation)
-  
+
 } # DataFrameAnnotationTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the DataFrameAnnotationTrack
@@ -128,7 +128,7 @@ DataFrameAnnotationTrack <- function(trackName,
 #' @export
 #'
 setMethod("trackSize", "DataFrameAnnotationTrack", function(obj) {
-  return(nrow(obj@coreObject))
+  return(NROW(obj@coreObject))
 })
 
 #----------------------------------------------------------------------------------------------------

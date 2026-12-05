@@ -77,11 +77,11 @@ GRangesAnnotationTrack <- function(trackName,
     maxRows = maxRows,
     searchable = searchable
   )
-  
+
   stopifnot("GRanges" %in% is(annotationData))
-  
+
   obj <- .GRangesAnnotationTrack(base.obj, coreObject = annotationData)
-  
+
 } # GRangesAnnotationTrack
 #----------------------------------------------------------------------------------------------------
 #' Retrieve the size of the GRangesAnnotationTrack
