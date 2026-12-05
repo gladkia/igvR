@@ -227,7 +227,7 @@
             stop(sprintf("cannot copy genome file '%s' into '%s'",
                          src, tracksDir))
         # the transport serves this object's files under /<token>/tracks/
-        payload[[nm]] <- paste0("tracks/", fname)
+        payload[[nm]] <- file.path("tracks", fname)
     }
     widget$x <- payload
     widget

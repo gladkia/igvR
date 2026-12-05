@@ -167,7 +167,7 @@ test_that("custom localFiles genome is served from the object's own tracks dir",
   # the widget spec on the page carries the rewritten tracks/<basename> URLs
   page <- curlTransport(tr$url)
   fastaName <- basename(go$fasta)
-  expect_true(grepl(paste0("tracks/", fastaName), page, fixed = TRUE))
+  expect_true(grepl(file.path("tracks", fastaName), page, fixed = TRUE))
 
   # all three rewritten files live in THIS object's tracks dir, and the
   # copies igvShiny() made stay in the shared root (an igvShiny app in the
@@ -216,8 +216,8 @@ test_that("custom genome renders when TRACKS_DIR has another basename", {
   on.exit(closeTestTransport(tr), add = TRUE)
   fastaName <- basename(go$fasta)
   page <- curlTransport(tr$url)
-  expect_true(grepl(paste0("tracks/", fastaName), page, fixed = TRUE))
-  expect_false(grepl(paste0("custom-prefix/", fastaName), page, fixed = TRUE))
+  expect_true(grepl(file.path("tracks", fastaName), page, fixed = TRUE))
+  expect_false(grepl(file.path("custom-prefix", fastaName), page, fixed = TRUE))
   expect_identical(curlStatus(paste0(tr$url, "tracks/", fastaName)), "200")
 })
 
