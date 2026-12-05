@@ -45,4 +45,23 @@
     },
     setInputValue: function(name, value, opts) { post({name: name, value: value}); }
   };
+  // BrowserViz-protocol requests the widget transport answers here, in
+  // the page (M2 stage 2): ping and setWindowTitle. Registered through
+  // the same queue as igvShiny.js's handlers; frames arriving first are
+  // delivered on registration.
+  window.Shiny.addCustomMessageHandler("igvR", function(message) {
+    var reply = function(payload) {
+      post({name: "browserResponse." + message.id, value: payload});
+    };
+    if (message.cmd === "ping") {
+      var delay = Number(message.payload) || 0;
+      if (delay > 0) setTimeout(function() { reply("pong"); }, delay);
+      else reply("pong");
+    } else if (message.cmd === "setWindowTitle") {
+      document.title = message.payload.title;
+      reply("");
+    } else {
+      reply("unsupported igvR command on the widget transport: " + message.cmd);
+    }
+  });
 })();

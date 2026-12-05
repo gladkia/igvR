@@ -1,7 +1,7 @@
 Package: igvR
 Type: Package
 Title: igvR: integrative genomics viewer
-Version: 1.35.6
+Version: 1.35.7
 Date: 2026-12-05
 Authors@R: c(
     person("Paul", "Shannon", role = "aut"),

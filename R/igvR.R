@@ -1,4 +1,4 @@
-#' @importFrom methods new is
+#' @importFrom methods new is callNextMethod
 #' @import BiocGenerics
 #' @import httpuv
 #' @import BrowserViz
@@ -14,9 +14,10 @@
 
 .igvR <- setClass(
   "igvR",
-  representation = representation(),
+  representation = representation(widgetTransport = "environment"),
   contains = "BrowserViz",
-  prototype = prototype(uri = "http://localhost", 9000)
+  prototype = prototype(uri = "http://localhost", 9000,
+                        widgetTransport = new.env(parent = emptyenv()))
 )
 
 
@@ -26,6 +27,79 @@ igvBrowserFile <- NULL
 .onLoad <- function(...) {
   igvBrowserFile <<- system.file(package = "igvR", "browserCode", "dist", "igvApp.html") #nolint
 }
+
+#----------------------------------------------------------------------------------------------------
+# M2 stage 2: internal transport selection. "browserviz" (default) keeps
+# the BrowserViz path exactly as before; "widget" starts the stage 1
+# igvShiny-widget transport instead. Internal option, not user-facing API.
+.transportChoice <- function() {
+  choice <- getOption("igvR.transport", "browserviz")
+  if (!is.character(choice) || length(choice) != 1L ||
+      !choice %in% c("browserviz", "widget"))
+    stop("option 'igvR.transport' must be \"browserviz\" or \"widget\"")
+  choice
+} # .transportChoice
+
+# the widget transport handle of an igvR object, or NULL on the default
+# BrowserViz path. A CLOSED handle is still returned: the object was
+# created on the widget path and must never fall back to BrowserViz
+# dispatch (there is no BrowserViz connection to fall back to).
+.widgetTransport <- function(obj) {
+  obj@widgetTransport$transport
+} # .widgetTransport
+
+# the live (open) widget transport, or NULL
+.widgetTransportOpen <- function(obj) {
+  tr <- .widgetTransport(obj)
+  if (is.null(tr) || isTRUE(tr$closed)) NULL else tr
+} # .widgetTransportOpen
+
+# widget path of the constructor: no BrowserViz server, no browserFile.
+# The genome is igv.js's default ("hg38") until stage 3 delegates
+# setGenome/setCustomGenome; local genome files, when given, are handed
+# to the transport, which serves them from its own tracks directory.
+.igvRWidget <- function(title, quiet, genomeOptions = NULL) {
+  if (is.null(genomeOptions))
+    genomeOptions <- parseAndValidateGenomeSpec("hg38", initialLocus = "all")
+  # open = TRUE: .startTransport opens getOption("viewer", utils::browseURL)
+  # and closes the server again if the viewer throws.
+  tr <- .startTransport(genomeOptions, id = "igvR", title = title, open = TRUE)
+  env <- new.env(parent = emptyenv())
+  env$transport <- tr
+  env$response <- NULL
+  env$counter <- 0L
+  # an .igvR object without a BrowserViz connection: only the new slot
+  # carries state; the inherited BrowserViz methods are never dispatched
+  # (send / browserResponseReady / service / ... below branch on it).
+  .igvR(uri = tr$url, port = tr$port, quiet = quiet, widgetTransport = env)
+} # .igvRWidget
+
+#----------------------------------------------------------------------------------------------------
+# widget-path replies: the shim answers a request by posting an input
+# named browserResponse.<id>. .waitForInput pumps httpuv (with a timeout,
+# R1) until it arrives and returns it. It is NOT stored as the current
+# browser response: env$response belongs to the polled send() /
+# browserResponseReady() path.
+.widgetRequest <- function(obj, cmd, payload) {
+  tr <- .widgetTransportOpen(obj)
+  if (is.null(tr))
+    stop("the widget transport is closed")
+  env <- obj@widgetTransport
+  env$counter <- env$counter + 1L
+  id <- as.character(env$counter)
+  # waits on its OWN id and leaves env$pendingId / env$response alone:
+  # a send() pending (or harvested) while this request pumps httpuv keeps
+  # its reply for the browserResponseReady() polling loop
+  tr$session$sendCustomMessage("igvR",
+                               list(cmd = cmd, id = id, payload = payload))
+  name <- paste0("browserResponse.", id)
+  value <- .waitForInput(tr, name)
+  rm(list = name, envir = tr$inputs)
+  # the reply is returned, never stored: env$response belongs to the
+  # polled send() path, and a reply harvested there while this request
+  # waited must not be overwritten
+  value
+} # .widgetRequest
 
 #----------------------------------------------------------------------------------------------------
 #nolint start
@@ -127,6 +201,12 @@ igvR <- function(portRange = 15000:15100,
                  browserFile = igvBrowserFile,
                  quiet = TRUE) {
   .igvR.logState$quiet <- quiet
+
+  # M2 stage 2: internal option igvR.transport selects the transport.
+  # The default "browserviz" path below is unchanged.
+  if (.transportChoice() == "widget")
+    return(.igvRWidget(title, quiet))
+
   if (!quiet) {
     message(sprintf("want to load %s", igvBrowserFile))
   }
@@ -147,6 +227,106 @@ igvR <- function(portRange = 15000:15100,
 
 } # igvR: constructor
 #----------------------------------------------------------------------------------------------------
+# M2 stage 2 dispatch. On the default BrowserViz path these methods
+# forward to the inherited BrowserViz implementations unchanged; on the
+# widget path they use the stage 1 transport (send queues/sends a frame
+# over the shim WebSocket, responses arrive as inputs, service pumps
+# httpuv). Track/genome methods still use the BrowserViz message
+# protocol until stages 3-6 delegate them.
+setMethod("send", "igvR", function(obj, msg) {
+  if (is.null(.widgetTransport(obj)))
+    return(callNextMethod())
+  tr <- .widgetTransportOpen(obj)
+  if (is.null(tr))
+    stop("the widget transport is closed")
+  env <- obj@widgetTransport
+  env$response <- NULL
+  env$counter <- env$counter + 1L
+  env$pendingId <- as.character(env$counter)
+  tr$session$sendCustomMessage("igvR",
+                               list(cmd = msg$cmd, id = env$pendingId,
+                                    payload = msg$payload))
+  invisible(NULL)
+}) # send
+
+setMethod("browserResponseReady", "igvR", function(obj) {
+  if (is.null(.widgetTransport(obj)))
+    return(callNextMethod())
+  env <- obj@widgetTransport
+  # harvest a pending shim reply: the existing polling loops
+  # (while (!browserResponseReady(obj)) service(100)) then work
+  # unchanged on the widget path
+  if (is.null(env$response) && !is.null(env$pendingId)) {
+    tr <- .widgetTransportOpen(obj)
+    # closed while a reply was outstanding: the reply can never arrive,
+    # so the polling loop must stop instead of spinning forever
+    if (is.null(tr))
+      stop("the widget transport is closed")
+    name <- paste0("browserResponse.", env$pendingId)
+    if (exists(name, envir = tr$inputs, inherits = FALSE)) {
+      env$response <- get(name, envir = tr$inputs)
+      rm(list = name, envir = tr$inputs)
+      env$pendingId <- NULL
+    }
+  }
+  !is.null(env$response)
+}) # browserResponseReady
+
+setMethod("getBrowserResponse", "igvR", function(obj) {
+  if (is.null(.widgetTransport(obj)))
+    return(callNextMethod())
+  obj@widgetTransport$response
+}) # getBrowserResponse
+
+
+#----------------------------------------------------------------------------------------------------
+#' Set the browser window (page) title
+#'
+#' @rdname setBrowserWindowTitle
+#' @aliases setBrowserWindowTitle,igvR-method
+#'
+#' @description On the default BrowserViz transport this is the inherited
+#' BrowserViz method, unchanged. On the widget transport
+#' (\code{options(igvR.transport = "widget")}) the shim sets the page's
+#' \code{document.title}.
+#'
+#' @param obj An object of class igvR
+#' @param newTitle character string, the new window title
+#'
+#' @return An empty string (invisible), the browser's reply
+#'
+#' @export
+setMethod("setBrowserWindowTitle", "igvR", function(obj, newTitle) {
+  if (is.null(.widgetTransport(obj)))
+    return(callNextMethod())
+  invisible(.widgetRequest(obj, "setWindowTitle", list(title = newTitle)))
+}) # setBrowserWindowTitle
+
+#----------------------------------------------------------------------------------------------------
+#' Close the igvR browser connection
+#'
+#' @rdname closeWebSocket
+#' @aliases closeWebSocket,igvR-method
+#'
+#' @description On the default BrowserViz transport this is the inherited
+#' BrowserViz method, unchanged. On the widget transport
+#' (\code{options(igvR.transport = "widget")}) it stops the httpuv server,
+#' closes the WebSocket and removes the object's site and tracks
+#' directories. Calling it again is a no-op.
+#'
+#' @param obj An object of class igvR
+#'
+#' @return The igvR object (invisible)
+#'
+#' @export
+setMethod("closeWebSocket", "igvR", function(obj) {
+  tr <- obj@widgetTransport$transport
+  if (is.null(tr))
+    return(callNextMethod())
+  tr$close()
+  invisible(obj)
+}) # closeWebSocket
+#----------------------------------------------------------------------------------------------------
 #' Test the connection between your R session and the webapp
 #'
 #' @rdname ping
@@ -157,6 +337,10 @@ igvR <- function(portRange = 15000:15100,
 #'
 #' @return "pong"
 #'
+#' @details On the widget transport (\code{options(igvR.transport = "widget")})
+#' the shim in the page answers the ping; the reply arrives as a
+#' WebSocket input and the wait is bounded by \code{getOption("igvR.timeout", 30)}.
+#'
 #' @export
 #'
 #' @examples
@@ -165,6 +349,8 @@ igvR <- function(portRange = 15000:15100,
 #'    ping(igv)
 #'    }
 setMethod("ping", "igvR", function(obj, msecDelay = 0) {
+  if (!is.null(.widgetTransport(obj)))
+    return(.widgetRequest(obj, "ping", msecDelay))
   send(
     obj,
     list(

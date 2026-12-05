@@ -141,6 +141,118 @@ test_that("/tracks serves only this object's files", {
   expect_identical(curlStatus(sprintf("%s/tracks/%s", tr2$url, fname)), "404")
 })
 
+#----------------------------------------------------------------------------------------------------
+# Render-probe defect (2026-12-05): igvShiny::igvShiny() with no Shiny
+# session copies a custom localFiles genome into the shared tracks root
+# and rewrites the spec to tracks/<basename>; .startTransport() must
+# move those copies into the object's own tracks directory before
+# writing the page. Without the fix the rewritten fasta URL 404s and
+# igv.js reports "Error accessing resource". No browser needed here.
+sarsGenomeOptions <- function() {
+  ex <- system.file("extdata", "sarsGenome", package = "igvShiny")
+  skip_if(!nzchar(ex), "igvShiny sarsGenome example data not installed")
+  pick <- function(pattern) file.path(ex, list.files(ex, pattern = pattern)[1])
+  igvShiny::parseAndValidateGenomeSpec(
+      genomeName = "sars", initialLocus = "NC_045512.2:1-2000",
+      stockGenome = FALSE, dataMode = "localFiles",
+      fasta = pick("\\.fa$"), fastaIndex = pick("\\.fai$"),
+      genomeAnnotation = pick("\\.gff3$"))
+}
+
+test_that("custom localFiles genome is served from the object's own tracks dir", {
+  go <- sarsGenomeOptions()
+  tr <- igvR:::.startTransport(go)
+  on.exit(closeTestTransport(tr))
+
+  # the widget spec on the page carries the rewritten tracks/<basename> URLs
+  page <- curlTransport(tr$url)
+  fastaName <- basename(go$fasta)
+  expect_true(grepl(file.path("tracks", fastaName), page, fixed = TRUE))
+
+  # all three rewritten files live in THIS object's tracks dir, and the
+  # copies igvShiny() made stay in the shared root (an igvShiny app in the
+  # same session may serve them)
+  for (nm in c(fastaName, basename(go$fastaIndex), basename(go$annotation))) {
+    expect_true(file.exists(file.path(tr$tracksDir, nm)), info = nm)
+    expect_true(file.exists(file.path(igvShiny::get_tracks_dir(), nm)), info = nm)
+  }
+  # the user's original files are untouched
+  expect_true(file.exists(go$fasta))
+  expect_true(file.exists(go$fastaIndex))
+  expect_true(file.exists(go$annotation))
+
+  # the rewritten fasta URL answers 200 with the real content (this is
+  # the request that 404'd before the fix)
+  fastaUrl <- paste0(tr$url, "tracks/", fastaName)
+  expect_identical(curlStatus(fastaUrl), "200")
+  body <- curlTransport(fastaUrl)
+  original <- paste(readLines(go$fasta, warn = FALSE), collapse = "\n")
+  expect_identical(body, original)
+  # index and annotation serve too
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", basename(go$fastaIndex))),
+                   "200")
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", basename(go$annotation))),
+                   "200")
+
+  # another object cannot serve these files under its own token ...
+  tr2 <- startTestTransport()
+  on.exit(closeTestTransport(tr2), add = TRUE)
+  expect_identical(curlStatus(paste0(tr2$url, "tracks/", fastaName)), "404")
+  # ... nor under this object's token (403)
+  base2 <- sprintf("http://127.0.0.1:%d", tr2$port)
+  expect_identical(curlStatus(sprintf("%s/%s/tracks/%s", base2, tr$token, fastaName)),
+                   "403")
+})
+
+test_that("custom genome renders when TRACKS_DIR has another basename", {
+  root <- file.path(tempfile("igvR-tracksdir-"), "custom-prefix")
+  dir.create(root, recursive = TRUE)
+  old <- Sys.getenv("TRACKS_DIR", unset = NA)
+  Sys.setenv(TRACKS_DIR = root)
+  on.exit(if (is.na(old)) Sys.unsetenv("TRACKS_DIR") else Sys.setenv(TRACKS_DIR = old))
+  on.exit(unlink(dirname(root), recursive = TRUE), add = TRUE)
+  go <- sarsGenomeOptions()
+  tr <- igvR:::.startTransport(go)
+  on.exit(closeTestTransport(tr), add = TRUE)
+  fastaName <- basename(go$fasta)
+  page <- curlTransport(tr$url)
+  expect_true(grepl(file.path("tracks", fastaName), page, fixed = TRUE))
+  expect_false(grepl(file.path("custom-prefix", fastaName), page, fixed = TRUE))
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", fastaName)), "200")
+})
+
+test_that("custom genome without an annotation (NA) starts and serves the fasta", {
+  ex <- system.file("extdata", "sarsGenome", package = "igvShiny")
+  skip_if(!nzchar(ex), "igvShiny sarsGenome example data not installed")
+  pick <- function(pattern) file.path(ex, list.files(ex, pattern = pattern)[1])
+  go <- igvShiny::parseAndValidateGenomeSpec(
+      genomeName = "sars", initialLocus = "NC_045512.2:1-2000",
+      stockGenome = FALSE, dataMode = "localFiles",
+      fasta = pick("\\.fa$"), fastaIndex = pick("\\.fai$"),
+      genomeAnnotation = NA_character_)
+  tr <- igvR:::.startTransport(go)
+  on.exit(closeTestTransport(tr))
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", basename(go$fasta))), "200")
+})
+
+test_that("two custom-genome transports do not share genome files", {
+  go <- sarsGenomeOptions()
+  tr1 <- igvR:::.startTransport(go)
+  on.exit(closeTestTransport(tr1))
+  tr2 <- igvR:::.startTransport(go)
+  on.exit(closeTestTransport(tr2), add = TRUE)
+  fastaName <- basename(go$fasta)
+  # each transport has its own copy; both serve their own
+  expect_true(file.exists(file.path(tr1$tracksDir, fastaName)))
+  expect_true(file.exists(file.path(tr2$tracksDir, fastaName)))
+  expect_identical(curlStatus(paste0(tr1$url, "tracks/", fastaName)), "200")
+  expect_identical(curlStatus(paste0(tr2$url, "tracks/", fastaName)), "200")
+  # cross-token access is still forbidden
+  base1 <- sprintf("http://127.0.0.1:%d", tr1$port)
+  expect_identical(curlStatus(sprintf("%s/%s/tracks/%s", base1, tr2$token, fastaName)),
+                   "403")
+})
+
 test_that("Host header must be 127.0.0.1:<port> or localhost:<port>", {
   tr <- startTestTransport()
   on.exit(closeTestTransport(tr))
@@ -596,4 +708,226 @@ test_that("shim.js queues early frames per message type (node, no browser)", {
               info = paste(out, collapse = "\n"))
   expect_true(any(grepl("^SHIM TEST PASS", out)),
               info = paste(out, collapse = "\n"))
+})
+
+#----------------------------------------------------------------------------------------------------
+# M2 stage 2: widget transport behind options(igvR.transport = "widget").
+# All browser-free: a recording viewer stands in for the RStudio Viewer,
+# a websocket client stands in for the page where needed.
+
+# start igvR() on the widget path without opening anything real
+startWidgetIgvR <- function(title = "hermes widget test") {
+  seen <- new.env(parent = emptyenv())
+  seen$url <- NULL
+  old <- options(igvR.transport = "widget",
+                 viewer = function(url) {
+                   seen$url <- url
+                   invisible(NULL)
+                 })
+  obj <- tryCatch(igvR(title = title),
+                  error = function(e) {
+                    options(old)
+                    stop(e)
+                  })
+  list(obj = obj, seen = seen, restore = function() options(old))
+}
+
+test_that("default transport: igvR() does not start a widget transport", {
+  # stub the BrowserViz constructor so no server/browser is needed; the
+  # default path must reach it (and never .startTransport).
+  stub <- new.env(parent = emptyenv())
+  stub$called <- FALSE
+  old <- options(igvR.transport = NULL)
+  on.exit(options(old))
+  with_mocked_bindings(
+      expect_error(igvR(), "constructor stub"),
+      BrowserViz = function(...) {
+        stub$called <- TRUE
+        stop("constructor stub")
+      },
+      .startTransport = function(...) stop("default path must not start a transport"),
+      .package = "igvR")
+  expect_true(stub$called)
+  # and a bare igvR object carries no widget transport
+  obj <- methods::new("igvR")
+  expect_null(igvR:::.widgetTransport(obj))
+})
+
+test_that("invalid igvR.transport option values are rejected", {
+  for (bad in list("shiny", "", c("widget", "widget"), 42)) {
+    old <- options(igvR.transport = bad)
+    expect_error(igvR(), "igvR.transport")
+    options(old)
+  }
+})
+
+test_that("widget path: igvR() starts the transport and hands the URL to the viewer", {
+  w <- startWidgetIgvR()
+  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
+  on.exit(w$restore(), add = TRUE)
+  obj <- w$obj
+  expect_true(is(obj, "igvR"))
+  expect_true(is(obj, "BrowserViz"))  # class kept until stage 7
+  tr <- igvR:::.widgetTransport(obj)
+  expect_false(is.null(tr))
+  expect_identical(w$seen$url, tr$url)
+  expect_identical(obj@uri, tr$url)
+  expect_identical(curlStatus(tr$url), "200")
+})
+
+test_that("widget path: ping is answered by the shim", {
+  skip_if_not_installed("websocket")
+  w <- startWidgetIgvR()
+  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
+  on.exit(w$restore(), add = TRUE)
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- openTestClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  # the page-side handler lives in shim.js; here a websocket client
+  # plays the page: answer the igvR ping frame like the shim does
+  client$onMessage(function(event) {
+    frame <- jsonlite::fromJSON(event$data)
+    if (identical(frame$type, "igvR") && identical(frame$message$cmd, "ping"))
+      client$send(as.character(jsonlite::toJSON(
+          list(name = paste0("browserResponse.", frame$message$id),
+               value = "pong"), auto_unbox = TRUE)))
+  })
+  expect_identical(ping(obj), "pong")
+})
+
+test_that("widget path: setBrowserWindowTitle sends setWindowTitle to the page", {
+  skip_if_not_installed("websocket")
+  w <- startWidgetIgvR()
+  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
+  on.exit(w$restore(), add = TRUE)
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- openTestClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  got <- new.env(parent = emptyenv())
+  got$title <- NULL
+  client$onMessage(function(event) {
+    frame <- jsonlite::fromJSON(event$data)
+    if (identical(frame$type, "igvR") &&
+        identical(frame$message$cmd, "setWindowTitle")) {
+      got$title <- frame$message$payload$title
+      client$send(as.character(jsonlite::toJSON(
+          list(name = paste0("browserResponse.", frame$message$id), value = ""),
+          auto_unbox = TRUE)))
+    }
+  })
+  setBrowserWindowTitle(obj, "hermes new title")
+  expect_identical(got$title, "hermes new title")
+})
+
+test_that("widget path: a request made while a polled send is pending keeps its reply", {
+  skip_if_not_installed("websocket")
+  skip_if_not_installed("later")
+  w <- startWidgetIgvR()
+  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
+  on.exit(w$restore(), add = TRUE)
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- openTestClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  # the page answers every igvR frame: "pong" for ping, page$title for
+  # anything else; with page$holdPing, the ping reply waits in
+  # page$replyPing until the test releases it. onMessage ADDS a handler,
+  # so there is exactly one, switched through `page`.
+  page <- new.env(parent = emptyenv())
+  page$title <- "title-1"
+  page$holdPing <- FALSE
+  client$onMessage(function(event) {
+    frame <- jsonlite::fromJSON(event$data)
+    if (!identical(frame$type, "igvR"))
+      return()
+    reply <- function(value) {
+      client$send(as.character(jsonlite::toJSON(
+          list(name = paste0("browserResponse.", frame$message$id), value = value),
+          auto_unbox = TRUE)))
+    }
+    if (!identical(frame$message$cmd, "ping"))
+      reply(page$title)
+    else if (page$holdPing)
+      page$replyPing <- function() reply("pong")
+    else
+      reply("pong")
+  })
+
+  # r1 ordering: the polled reply is read after ping returns
+  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t")))
+  expect_identical(ping(obj), "pong")
+  while (!browserResponseReady(obj)) service(100)
+  expect_identical(getBrowserResponse(obj), "title-1")
+
+  # r2 ordering: the polled reply is harvested WHILE ping waits, and
+  # ping's own reply arrives after that
+  # ping's own reply is released only after the poll has harvested the
+  # title reply, so the order does not depend on timing
+  page$title <- "title-2"
+  page$holdPing <- TRUE
+  page$replyPing <- NULL
+  harvested <- NA
+  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t2")))
+  harvestThenRelease <- function() {
+    if (browserResponseReady(obj) && !is.null(page$replyPing)) {
+      harvested <<- TRUE
+      page$replyPing()
+    } else {
+      later::later(harvestThenRelease, 0.05)
+    }
+  }
+  later::later(harvestThenRelease, 0.05)
+  expect_identical(ping(obj), "pong")
+  expect_true(harvested)
+  expect_identical(getBrowserResponse(obj), "title-2")
+})
+
+test_that("widget path: closing with a polled reply outstanding errors, never spins", {
+  w <- startWidgetIgvR()
+  on.exit(w$restore())
+  obj <- w$obj
+  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t")))
+  closeWebSocket(obj)
+  expect_error(browserResponseReady(obj), "closed")
+})
+
+test_that("widget path: closeWebSocket stops the server and removes the dirs", {
+  w <- startWidgetIgvR()
+  on.exit(w$restore())
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  url <- tr$url
+  site <- tr$site
+  tracksDir <- tr$tracksDir
+  expect_identical(curlStatus(url), "200")
+  closeWebSocket(obj)
+  expect_true(isTRUE(tr$closed))
+  expect_null(igvR:::.widgetTransportOpen(obj))
+  expect_false(dir.exists(site))
+  expect_false(dir.exists(tracksDir))
+  expect_identical(curlStatus(url), "000")
+  # idempotent: a second close is a no-op, not an error
+  expect_no_error(closeWebSocket(obj))
+  # further widget requests fail cleanly
+  expect_error(ping(obj), "closed")
+})
+
+test_that("widget path: a lost reply times out instead of hanging", {
+  skip_if_not_installed("websocket")
+  w <- startWidgetIgvR()
+  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
+  on.exit(w$restore(), add = TRUE)
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- openTestClient(tr)  # connects but never answers
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  old <- options(igvR.timeout = 1)
+  on.exit(options(old), add = TRUE)
+  t0 <- Sys.time()
+  expect_error(ping(obj), "timed out")
+  elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+  expect_true(elapsed >= 0.9 && elapsed < 5,
+              info = sprintf("elapsed %.2fs", elapsed))
 })
