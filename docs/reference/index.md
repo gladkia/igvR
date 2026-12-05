@@ -30,6 +30,8 @@
   : Constructor for UCSCBedGraphQuantitativeTrack
 - [`VariantTrack()`](VariantTrack-class.md) : Constructor for
   VariantTrack
+- [`closeWebSocket(`*`<igvR>`*`)`](closeWebSocket.md) : Close the igvR
+  browser connection
 - [`currently.supported.stock.genomes()`](currently.supported.stock.genomes.md)
   : currently.supported.stock.genomes
 - [`displayTrack(`*`<igvR>`*`)`](displayTrack.md) : display the
@@ -54,6 +56,8 @@
   named tracks
 - [`saveToSVG(`*`<igvR>`*`)`](saveToSVG.md) : Get entire igv browser
   image in svg
+- [`setBrowserWindowTitle(`*`<igvR>`*`)`](setBrowserWindowTitle.md) :
+  Set the browser window (page) title
 - [`setCustomGenome(`*`<igvR>`*`)`](setCustomGenome.md) : Specify the
   reference genome you wish to use, via full specification of all urls
 - [`setGenome(`*`<igvR>`*`)`](setGenome.md) : Specify the reference

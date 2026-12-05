@@ -23,6 +23,12 @@ ping(obj, msecDelay = 0)
 
 "pong"
 
+## Details
+
+On the widget transport (`options(igvR.transport = "widget")`) the shim
+in the page answers the ping; the reply arrives as a WebSocket input and
+the wait is bounded by `getOption("igvR.timeout", 30)`.
+
 ## Examples
 
 ``` r

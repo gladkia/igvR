@@ -30,6 +30,7 @@
 <url><loc>/reference/UCSCBedAnnotationTrack-class.html</loc></url>
 <url><loc>/reference/UCSCBedGraphQuantitativeTrack-class.html</loc></url>
 <url><loc>/reference/VariantTrack-class.html</loc></url>
+<url><loc>/reference/closeWebSocket.html</loc></url>
 <url><loc>/reference/conv_fpath_to_uri_fpath.html</loc></url>
 <url><loc>/reference/currently.supported.stock.genomes.html</loc></url>
 <url><loc>/reference/displayTrack.html</loc></url>
@@ -44,6 +45,7 @@
 <url><loc>/reference/ping.html</loc></url>
 <url><loc>/reference/removeTracksByName.html</loc></url>
 <url><loc>/reference/saveToSVG.html</loc></url>
+<url><loc>/reference/setBrowserWindowTitle.html</loc></url>
 <url><loc>/reference/setCustomGenome.html</loc></url>
 <url><loc>/reference/setGenome.html</loc></url>
 <url><loc>/reference/setTrackClickFunction.html</loc></url>
