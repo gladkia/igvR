@@ -154,11 +154,11 @@ test_that("requests without (or with a wrong) token get 403", {
   on.exit(closeTestTransport(tr))
   base <- sprintf("http://127.0.0.1:%d", tr$port)
   expect_identical(curlStatus(paste0(base, "/")), "403")
-  expect_identical(curlStatus(paste0(base, "/tracks/x")), "403")
-  expect_identical(curlStatus(paste0(base, "/shim.js")), "403")
-  expect_identical(curlStatus(paste0(base, "/lib/htmlwidgets-1.6.4/htmlwidgets.js")),
+  expect_identical(curlStatus(file.path(base, "tracks", "x")), "403")
+  expect_identical(curlStatus(file.path(base, "shim.js")), "403")
+  expect_identical(curlStatus(file.path(base, "lib", "htmlwidgets-1.6.4", "htmlwidgets.js")),
                    "403")
-  wrong <- paste(rep("0", 40), collapse = "")
+  wrong <- strrep("0", 40)
   expect_identical(curlStatus(sprintf("%s/%s/", base, wrong)), "403")
   expect_identical(curlStatus(sprintf("%s/?token=%s", base, wrong)), "403")
 })
