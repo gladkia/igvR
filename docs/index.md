@@ -15,7 +15,7 @@ subclass. It offers easy interactive visual exploration of genomic data
 from R, including
 
 - Bed (annotation) and BedGraph (quantitative) tracks can be created out
-  of ***R*** data.frames and GenomicRanges objects.  
+  of ***R*** data.frames and GenomicRanges objects.\
 - Aligment data from bam files via GAlignments objects offered by the
   GenomicAlignments class
 - variant data from VCF files via VCF objects offered by the
@@ -30,7 +30,7 @@ the best setting in which to develop interactive graphics for
 exploratory data analysis.
 
 This package has a first cousin,
-[igvShiny](https://github.com/gladkia/igvShiny).  
+[igvShiny](https://github.com/gladkia/igvShiny).\
 RStudio may at some point release a version of Shiny which, when
 launched, leaves the R console open for interactive commands. When that
 feature is available, I will merge igvR and igvShiny.
