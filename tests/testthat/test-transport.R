@@ -305,3 +305,15 @@ test_that(".log prints when not quiet and stays silent when quiet", {
   st$quiet <- TRUE
   expect_silent(igvR:::.log("value %d", 7L))
 })
+
+test_that("igvR(quiet = FALSE) turns on .log output", {
+  st <- igvR:::.igvR.logState
+  old <- st$quiet
+  on.exit(st$quiet <- old)
+  local_mocked_bindings(BrowserViz = function(...) stop("constructor stub"))
+  st$quiet <- TRUE
+  expect_error(suppressMessages(igvR(quiet = FALSE)), "constructor stub")
+  expect_false(st$quiet)
+  expect_error(igvR(quiet = TRUE), "constructor stub")
+  expect_true(st$quiet)
+})
