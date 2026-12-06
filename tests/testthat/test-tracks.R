@@ -279,7 +279,7 @@ test_that("widget path: quantitative track sends loadBedGraphTrack with the tabl
   # the features travel inline as a JSON array of row records (igvShiny's
   # json-class string is sent verbatim), no file is written
   inline <- frame$message$tbl
-  expect_identical(nrow(inline), 2L)
+  expect_identical(NROW(inline), 2L)
   expect_equal(inline$value, c(0.5, 2))
   expect_identical(inline$chr[1], "chr1")
   expect_length(framesOfType(page, "igvR"), 0L)
