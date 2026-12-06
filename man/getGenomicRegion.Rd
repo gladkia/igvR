@@ -44,7 +44,8 @@ if (interactive()) {
    setGenome(igv, "hg38")
    showGenomicRegion(igv, "MEF2C")
    getGenomicRegion(igv)
-     # list(chrom="chr5", start=88717241, end=88884466, string="chr5:88,717,241-88,884,466")
+     # list(chrom="chr5", start=88717241, end=88884466, width=167226,
+     #      string="chr5:88,717,241-88,884,466")
    }
 
 }

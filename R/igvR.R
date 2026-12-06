@@ -765,7 +765,8 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #'    setGenome(igv, "hg38")
 #'    showGenomicRegion(igv, "MEF2C")
 #'    getGenomicRegion(igv)
-#'      # list(chrom="chr5", start=88717241, end=88884466, string="chr5:88,717,241-88,884,466")
+#'      # list(chrom="chr5", start=88717241, end=88884466, width=167226,
+#'      #      string="chr5:88,717,241-88,884,466")
 #'    }
 #'
 setMethod("getGenomicRegion", "igvR", function(session, id) {
@@ -1712,7 +1713,8 @@ setMethod("getTrackNames", "igvR", function(obj) {
 #' \code{removeTracksByName(igv, "GENES")}; leave it out when passing \code{trackNames = }
 #' @param trackNames a character vector
 #'
-#' @return \code{""} once the request is sent (invisibly on the widget transport)
+#' @return \code{""}: on the default BrowserViz transport once the browser
+#' acknowledges the removal, on the widget transport (invisibly) once the request is sent
 #'
 #' @details On the widget transport (\code{options(igvR.transport = "widget")})
 #' the names are sent to igvShiny's removeTracksByName handler (message

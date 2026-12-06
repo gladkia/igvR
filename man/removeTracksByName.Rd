@@ -17,7 +17,8 @@ names its first argument \code{session})}
 \item{trackNames}{a character vector}
 }
 \value{
-\code{""} once the request is sent (invisibly on the widget transport)
+\code{""}: on the default BrowserViz transport once the browser
+acknowledges the removal, on the widget transport (invisibly) once the request is sent
 }
 \description{
 Remove named tracks
