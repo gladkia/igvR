@@ -6,10 +6,14 @@
 \title{Set the visible region, by explicit chromLoc string, or by named features in any curently loaded
 annotation tracks}
 \usage{
-\S4method{showGenomicRegion}{igvR}(obj, region)
+\S4method{showGenomicRegion}{igvR}(session, id, region)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
+
+\item{id}{the region when given positionally, \code{showGenomicRegion(igv, "MEF2C")};
+leave it out when passing \code{region = }}
 
 \item{region}{A genomic location (rendered "chr5:9,234,343-9,236,000" or as a list:
 list(chrom="chr9", start=9234343, end=9236000)) or a labeled annotation in a searchable track,
@@ -28,10 +32,12 @@ the region is sent to igvShiny's showGenomicRegion handler (message
 \code{list(region = regionString, elementID = "igvR")}), which calls
 \code{igvBrowser.search()}. Like igvShiny's own sender, this does not wait
 for the search to land; a following \code{getGenomicRegion()} reads the
-region the page has reached. igvShiny exports functions of the same name
-(\code{showGenomicRegion}, \code{getGenomicRegion},
-\code{removeTracksByName}): attached after igvR, they mask igvR's; call
-\code{igvR::showGenomicRegion()} then.
+region the page has reached.
+
+\code{showGenomicRegion}, \code{getGenomicRegion} and
+\code{removeTracksByName} are igvShiny's S4 generics, re-exported by igvR
+with a method for the igvR class, so the order in which igvR and igvShiny
+are attached does not matter.
 }
 \examples{
 if (interactive()) {

@@ -5,15 +5,20 @@
 \alias{removeTracksByName}
 \title{Remove named tracks}
 \usage{
-\S4method{removeTracksByName}{igvR}(obj, trackNames)
+\S4method{removeTracksByName}{igvR}(session, id, trackNames)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
+
+\item{id}{the track names when given positionally,
+\code{removeTracksByName(igv, "GENES")}; leave it out when passing \code{trackNames = }}
 
 \item{trackNames}{a character vector}
 }
 \value{
-A character vector
+\code{""}: on the default BrowserViz transport once the browser
+acknowledges the removal, on the widget transport (invisibly) once the request is sent
 }
 \description{
 Remove named tracks
