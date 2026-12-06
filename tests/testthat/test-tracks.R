@@ -221,6 +221,22 @@ test_that("widget path: annotation track sends loadBedTrackFromFile with a serve
   expect_length(framesOfType(page, "removeTracksByName"), 1L)
 })
 
+# review r4: the blank-GFF3 guard runs before widget dispatch, so nothing
+# (not even the same-name removal) reaches the page
+test_that("widget path: a GFF3Track with neither table nor url sends nothing", {
+  skip_if_not_installed("websocket")
+  w <- startTrackIgvR()
+  on.exit(closeTrackIgvR(w))
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- trackClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- trackPage(client)
+  expect_error(displayTrack(obj, GFF3Track("genes", url = "")), "table or a url")
+  trackPumpUntil(function() length(page$frames) > 0L, seconds = 1)
+  expect_length(page$frames, 0L)
+})
+
 test_that("widget path: quantitative track sends loadBedGraphTrack with the table inline", {
   skip_if_not_installed("websocket")
   w <- startTrackIgvR()

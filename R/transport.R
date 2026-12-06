@@ -183,7 +183,13 @@
                           "url", "dataUrl",
                           "bam", "cram", "index", "dataURL", "indexURL")
 
-.transportRelocateFiles <- function(message, tracksRoots, tracksDir) {
+# owned(src): TRUE for a file an igvShiny builder wrote for this session
+# (its registry), which is moved; any other file -- one a user put into
+# TRACKS_DIR and named by an app-relative url -- is copied, never moved:
+# moving would take it from other widgets and the close cleanup would
+# delete it.
+.transportRelocateFiles <- function(message, tracksRoots, tracksDir,
+                                    owned = function(src) TRUE) {
     if (is.list(message)) {
         for (nm in names(message)) {
             v <- message[[nm]]
@@ -205,12 +211,13 @@
                                          fname, toString(tracksRoots)))
                         next   # no sidecar: fine
                     }
-                    if (!file.rename(src, dst))
+                    ok <- if (owned(src)) file.rename(src, dst) else file.copy(src, dst)
+                    if (!ok)
                         stop(sprintf("cannot move track file '%s' into '%s'",
                                      src, tracksDir))
                 }
             } else if (is.list(v)) {
-                message[[nm]] <- .transportRelocateFiles(v, tracksRoots, tracksDir)
+                message[[nm]] <- .transportRelocateFiles(v, tracksRoots, tracksDir, owned)
             }
         }
     }
@@ -406,7 +413,12 @@
             current <- tryCatch(igvShiny::get_tracks_dir(), error = function(e) NULL)
             unique(c(current, conn$tracksRoot))
         }
-        message <- .transportRelocateFiles(message, roots, conn$tracksDir)
+        owned <- function(src) {
+            paths <- session$userData$igvShinyTrackFiles$paths
+            normalizePath(src, mustWork = FALSE) %in%
+                normalizePath(as.character(paths), mustWork = FALSE)
+        }
+        message <- .transportRelocateFiles(message, roots, conn$tracksDir, owned)
         # json_verbatim, as in Shiny's own sender: igvShiny's inline-table
         # payloads are jsonlite "json" strings that must go out unencoded
         frame <- as.character(jsonlite::toJSON(
