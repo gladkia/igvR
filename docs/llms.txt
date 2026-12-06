@@ -112,8 +112,8 @@ reference and many examples in vignettes (see the **Articles** menu).
   genome, currently limited to hg38, hg19, mm10, tair10.
 - [`setTrackClickFunction(`*`<igvR>`*`)`](setTrackClickFunction.md) :
   Specify (supply) the javascript function run on track click event
-- [`setTrackHeight(`*`<igvR>`*`)`](setTrackHeight.md) : Remove named
-  tracks
+- [`setTrackHeight(`*`<igvR>`*`)`](setTrackHeight.md) : Set the height
+  of a named track
 - [`showGenomicRegion(`*`<igvR>`*`)`](showGenomicRegion.md) : Set the
   visible region, by explicit chromLoc string, or by named features in
   any curently loaded annotation tracks

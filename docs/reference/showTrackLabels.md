@@ -6,19 +6,25 @@ Hide or show igv track labels
 
 ``` r
 # S4 method for class 'igvR'
-showTrackLabels(obj, newState)
+showTrackLabels(session, id, newState)
 ```
 
 ## Arguments
 
-- obj:
+- session:
 
-  An object of class igvR
+  An object of class igvR (the generic, shared with igvShiny, names its
+  first argument `session`)
+
+- id:
+
+  the state when given positionally, `showTrackLabels(igv, FALSE)`;
+  leave it out when passing `newState = `
 
 - newState:
 
-  logigal, either TRUE or FALSE
+  logical, either TRUE or FALSE
 
 ## Value
 
-""
+`""`, invisibly

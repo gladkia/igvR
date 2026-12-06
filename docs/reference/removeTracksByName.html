@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -111,10 +111,9 @@ own sender this does not wait for a reply. Returns "" (invisible).</p>
 <span class="r-in"><span>   <span class="fu"><a href="displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track.3</span><span class="op">)</span></span></span>
 <span class="r-in"><span>   <span class="fu">removeTracksByName</span><span class="op">(</span><span class="va">igv</span>, <span class="st">"track.2"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>     <span class="co">#----------------------------------------</span></span></span>
-<span class="r-in"><span>     <span class="co"># bulk removal of the remaining tracks,</span></span></span>
-<span class="r-in"><span>     <span class="co"># but leave the h19 reference track</span></span></span>
+<span class="r-in"><span>     <span class="co"># bulk removal of the remaining tracks</span></span></span>
 <span class="r-in"><span>     <span class="co">#----------------------------------------</span></span></span>
-<span class="r-in"><span>   <span class="fu">removeTracksByName</span><span class="op">(</span><span class="va">igv</span>, <span class="fu"><a href="getTrackNames.html">getTrackNames</a></span><span class="op">(</span><span class="va">igv</span><span class="op">)</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span>   <span class="fu">removeTracksByName</span><span class="op">(</span><span class="va">igv</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"track.1"</span>, <span class="st">"track.3"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>   <span class="op">}</span></span></span>
 </code></pre></div>
     </div>

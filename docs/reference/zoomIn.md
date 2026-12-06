@@ -6,15 +6,20 @@ zoom the genome view in by a factor of 2
 
 ``` r
 # S4 method for class 'igvR'
-zoomIn(obj)
+zoomIn(session, id)
 ```
 
 ## Arguments
 
-- obj:
+- session:
 
-  An object of class igvR
+  An object of class igvR (the generic, shared with igvShiny, names its
+  first argument `session`)
+
+- id:
+
+  not used by igvR (an igvR object is bound to one viewer); leave it out
 
 ## Value
 
-""
+`""`; on the widget transport invisibly, once the request is sent

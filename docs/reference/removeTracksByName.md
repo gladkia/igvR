@@ -67,9 +67,8 @@ if (interactive()) {
    displayTrack(igv, track.3)
    removeTracksByName(igv, "track.2")
      #----------------------------------------
-     # bulk removal of the remaining tracks,
-     # but leave the h19 reference track
+     # bulk removal of the remaining tracks
      #----------------------------------------
-   removeTracksByName(igv, getTrackNames(igv)[-1])
+   removeTracksByName(igv, c("track.1", "track.3"))
    }
 ```
