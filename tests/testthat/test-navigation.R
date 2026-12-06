@@ -58,32 +58,33 @@ closeNavIgvR <- function(w) {
   w$restore()
 }
 
-navCurlStatus <- function(url, timeout = 10) {
-  outf <- tempfile()
+# curl in the background while this process keeps serving: body to a file
+# via -o, the status code to stdout. On Windows the redirected stdout file
+# stays locked until curl exits, so the read is retried until it yields the
+# three-digit code (or the timeout passes), never done once on first sight.
+navCurl <- function(url, timeout = 10) {
+  body <- tempfile()
+  status <- tempfile()
   system2("curl", c("-s", "--noproxy", "127.0.0.1,localhost", "--path-as-is",
-                    "-o", nullfile(), "-w", "%{http_code}", url),
-          stdout = outf, wait = FALSE)
-  deadline <- Sys.time() + timeout
-  while (Sys.time() < deadline) {
-    httpuv::service(20)
-    if (file.exists(outf) && file.info(outf)$size > 0) break
+                    "-o", body, "-w", "%{http_code}", url),
+          stdout = status, wait = FALSE)
+  readOrEmpty <- function(f) {
+    tryCatch(suppressWarnings(readLines(f, warn = FALSE)),
+             error = function(e) character())
   }
-  if (!file.exists(outf)) return("")
-  paste(readLines(outf, warn = FALSE), collapse = "\n")
+  deadline <- Sys.time() + timeout
+  repeat {
+    httpuv::service(20)
+    code <- readOrEmpty(status)
+    if (length(code) && nchar(code[1]) == 3L) break
+    if (Sys.time() > deadline) return(list(status = "", body = ""))
+  }
+  list(status = code[1], body = paste(readOrEmpty(body), collapse = "\n"))
 }
 
-navCurlBody <- function(url, timeout = 10) {
-  outf <- tempfile()
-  system2("curl", c("-s", "--noproxy", "127.0.0.1,localhost", "--path-as-is", url),
-          stdout = outf, wait = FALSE)
-  deadline <- Sys.time() + timeout
-  while (Sys.time() < deadline) {
-    httpuv::service(20)
-    if (file.exists(outf) && file.info(outf)$size > 0) break
-  }
-  if (!file.exists(outf)) return("")
-  paste(readLines(outf, warn = FALSE), collapse = "\n")
-}
+navCurlStatus <- function(url) navCurl(url)$status
+
+navCurlBody <- function(url) navCurl(url)$body
 
 sarsNavOptions <- function(initialLocus = "NC_045512.2:1-2000") {
   ex <- system.file("extdata", "sarsGenome", package = "igvShiny")
