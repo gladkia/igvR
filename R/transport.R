@@ -167,15 +167,26 @@
 # an in-memory BAM track), so a "<name>.bai" sidecar moves with the BAM
 # even though the payload never mentions it. A failed rename is an error:
 # sending the unchanged payload would 404 on the private /tracks/ route.
-# tracksRoots: where a builder may have written, first match wins. The
-# caller passes igvShiny's CURRENT root before the one at creation, since
-# TRACKS_DIR can change after the transport started. A named file found in
-# none of them (nor already in tracksDir) is an error, not a silent 404.
+# Only the fields igvShiny's builders use for a file go through this
+# (.transportFileFields): a track NAME such as "tracks/sample" is data.
+# tracksRoots: where a builder may have written, first match wins; a
+# function is called only when a file has to be found, so an unusable
+# TRACKS_DIR cannot break messages that carry no file. The caller puts
+# igvShiny's CURRENT root before the one at creation, since TRACKS_DIR can
+# change after the transport started. A named file found in none of them
+# (nor already in tracksDir) is an error, not a silent 404.
+.transportFileFields <- c("bedFilepath", "bedpeFilepath", "vcfDataFilepath",
+                          "gwasDataFilepath", "bamDataFilepath", "filePath",
+                          "url", "dataUrl")
+
 .transportRelocateFiles <- function(message, tracksRoots, tracksDir) {
     if (is.list(message)) {
         for (nm in names(message)) {
             v <- message[[nm]]
-            if (is.character(v) && length(v) == 1L && grepl("^tracks/", v)) {
+            if (nm %in% .transportFileFields && is.character(v) &&
+                length(v) == 1L && grepl("^tracks/", v)) {
+                if (is.function(tracksRoots))
+                    tracksRoots <- tracksRoots()
                 fname <- basename(v)
                 targets <- c(fname, paste0(fname, ".bai"))
                 for (i in seq_along(targets)) {
@@ -384,8 +395,13 @@
     session$userData <- new.env(parent = emptyenv())
     session$ns <- function(x) x
     session$sendCustomMessage <- function(type, message) {
-        # current igvShiny root first: TRACKS_DIR may have changed since start
-        roots <- unique(c(igvShiny::get_tracks_dir(), conn$tracksRoot))
+        # current igvShiny root first (TRACKS_DIR may have changed since
+        # start), resolved only if a file needs moving; an unusable current
+        # root is skipped, not fatal
+        roots <- function() {
+            current <- tryCatch(igvShiny::get_tracks_dir(), error = function(e) NULL)
+            unique(c(current, conn$tracksRoot))
+        }
         message <- .transportRelocateFiles(message, roots, conn$tracksDir)
         # json_verbatim, as in Shiny's own sender: igvShiny's inline-table
         # payloads are jsonlite "json" strings that must go out unencoded

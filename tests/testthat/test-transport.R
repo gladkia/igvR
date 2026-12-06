@@ -659,6 +659,26 @@ test_that("track files are found after TRACKS_DIR changes", {
                "nope\\.bed")
 })
 
+# review r2: only file fields are relocated; a track NAME that starts with
+# "tracks/" is data, and messages without files never touch TRACKS_DIR
+test_that("relocation leaves non-file fields and file-less messages alone", {
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  expect_no_error(tr$session$sendCustomMessage("removeTracksByName",
+      list(trackNames = "tracks/sample", elementID = tr$id)))
+  track <- igvShiny::DataFrameAnnotationTrack(
+      "tracks/sample", data.frame(chrom = "chr1", start = 100L, end = 200L, name = "a"))
+  expect_no_error(igvShiny::loadTrack(tr$session, tr$id, track,
+                                      validateReference = FALSE))
+  expect_length(list.files(tr$tracksDir, pattern = "[.]bed$"), 1L)
+  old <- Sys.getenv("TRACKS_DIR", unset = NA)
+  Sys.setenv(TRACKS_DIR = file.path(tempfile("hermes-gone-"), "x", "y"))
+  on.exit(if (is.na(old)) Sys.unsetenv("TRACKS_DIR") else Sys.setenv(TRACKS_DIR = old),
+          add = TRUE)
+  expect_no_error(tr$session$sendCustomMessage("showGenomicRegion",
+      list(region = "chr1:1-100", elementID = tr$id)))
+})
+
 # finding 6: a throwing viewer must not leak a running, handle-less server
 test_that("viewer error closes the transport and re-raises", {
   go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")

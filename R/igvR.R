@@ -1058,28 +1058,28 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 
   # pick the helper first, so an unsupported track errors before the
   # same-name track is removed
-  displayFn <- with(
+  displayName <- with(
     track.info,
     if (trackType == "variant" && source %in% c("file", "url") && fileFormat == "vcf")
-      .displayVariantTrack
+      ".displayVariantTrack"
     else if (trackType == "annotation" && source == "file" && fileFormat == "bed")
-      .displayAnnotationTrack
+      ".displayAnnotationTrack"
     else if (trackType == "quantitative" && source == "file" && fileFormat == "bedGraph")
-      .displayQuantitativeTrack
+      ".displayQuantitativeTrack"
     else if (trackType == "genomicalignment" && source == "file" && fileFormat == "bam")
-      .displayAlignmentTrack
+      ".displayAlignmentTrack"
     else if (trackType == "remotealignment" && source == "url" && fileFormat == "bam")
-      .displayRemoteAlignmentTrack
+      ".displayRemoteAlignmentTrack"
     else if (trackType == "pairedendannotation" && source == "file" && fileFormat == "bedpe")
-      .displayBedpeInteractionsTrack
+      ".displayBedpeInteractionsTrack"
     else if (trackType == "gwas" && source == "file" && fileFormat == "gwas")
-      .displayGWASTrack
+      ".displayGWASTrack"
     else if (trackType == "gwas" && source == "url" && fileFormat == "gwas")
-      .displayGWASUrlTrack
+      ".displayGWASUrlTrack"
     else if (trackType == "annotation" && fileFormat == "gff3")
-      .displayGFF3Track
+      ".displayGFF3Track"
     else if (trackType == "alignment" && source == "url" && fileFormat == "cram")
-      .displayCramTrack
+      ".displayCramTrack"
     else
       stop(
         sprintf(
@@ -1091,9 +1091,28 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       )
   ) # with track.info
 
+  # the helper's class and, for GFF3, its data source are checked here
+  # too, so a track the helper would reject leaves the old one in place
+  required <- c(.displayVariantTrack = "VariantTrack",
+                .displayAnnotationTrack = "igvAnnotationTrack",
+                .displayQuantitativeTrack = "QuantitativeTrack",
+                .displayAlignmentTrack = "GenomicAlignmentTrack",
+                .displayRemoteAlignmentTrack = "RemoteAlignmentTrack",
+                .displayBedpeInteractionsTrack = "BedpeInteractionsTrack",
+                .displayGWASTrack = "GWASTableTrack",
+                .displayGWASUrlTrack = "GWASUrlTrack",
+                .displayGFF3Track = "GFF3Track",
+                .displayCramTrack = "CramTrack")[[displayName]]
+  if (!is(track, required))
+    stop(sprintf("displayTrack: a %s track needs a %s object, got %s",
+                 track.info$trackType, required, class(track)[1]))
+  if (is(track, "GFF3Track") && NROW(track@tbl) == 0 &&
+      !(isTRUE(!is.na(track@url)) && grepl("^https?://", track@url)))
+    stop("displayTrack: a GFF3Track needs a table or an http(s) url")
+
   if (deleteTracksOfSameName)
     removeTracksByName(obj, track@trackName)
-  displayFn(obj, track)
+  get(displayName)(obj, track)
 
   while (!browserResponseReady(obj)) {
     service(100)
