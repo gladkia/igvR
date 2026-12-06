@@ -31,3 +31,14 @@ zoomOut(session, id)
 re-exported by igvR with a method for the igvR class. On the widget
 transport (`options(igvR.transport = "widget")`) they send igvShiny's
 own messages.
+
+## Examples
+
+``` r
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   showGenomicRegion(igv, "MEF2C")
+   zoomOut(igv)
+}
+```

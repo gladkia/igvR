@@ -18,3 +18,9 @@ url.exists(url)
 ## Value
 
 logical TRUE or FALSE
+
+## Examples
+
+``` r
+if (interactive()) url.exists("https://igv.org")
+```

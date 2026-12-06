@@ -13,3 +13,26 @@ behaviour differences from igvR's former own implementations.
 
 [`igvShiny::Track`](https://gladkia.github.io/igvShiny/reference/Track-class.html),
 [`igvShiny::loadTrack`](https://gladkia.github.io/igvShiny/reference/loadTrack.html)
+
+## Examples
+
+``` r
+tbl <- data.frame(chrom = "chr5", start = 88883100, end = 88883150,
+                  name = "a", stringsAsFactors = FALSE)
+track <- DataFrameAnnotationTrack("demo", tbl, color = "blue")
+is(track, "DataFrameAnnotationTrack")
+#> [1] TRUE
+trackInfo(track)
+#> $trackType
+#> [1] "annotation"
+#> 
+#> $fileFormat
+#> [1] "bed"
+#> 
+#> $source
+#> [1] "file"
+#> 
+#> $class
+#> [1] "DataFrameAnnotationTrack"
+#> 
+```

@@ -36,3 +36,14 @@ A character string: the number of characters written, and the file
 On the widget transport the SVG comes from igvShiny's saveToSVG handler,
 after the track loads and removals already sent; the file is written
 here, in R. The wait is bounded by `getOption("igvR.timeout", 30)`.
+
+## Examples
+
+``` r
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   showGenomicRegion(igv, "MEF2C")
+   saveToSVG(igv, tempfile(fileext = ".svg"))
+}
+```

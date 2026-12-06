@@ -23,3 +23,14 @@ zoomIn(session, id)
 ## Value
 
 `""`; on the widget transport invisibly, once the request is sent
+
+## Examples
+
+``` r
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   showGenomicRegion(igv, "MEF2C")
+   zoomIn(igv)
+}
+```

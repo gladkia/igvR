@@ -38,3 +38,17 @@ setTrackHeight(session, id, trackName, newHeight)
 ## See also
 
 getTrackNames
+
+## Examples
+
+``` r
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   showGenomicRegion(igv, "MEF2C")
+   tbl <- data.frame(chrom = "chr5", start = 88883100, end = 88883150,
+                     name = "a", stringsAsFactors = FALSE)
+   displayTrack(igv, DataFrameAnnotationTrack("demo", tbl))
+   setTrackHeight(igv, "demo", 150)
+}
+```

@@ -28,3 +28,14 @@ showTrackLabels(session, id, newState)
 ## Value
 
 `""`, invisibly
+
+## Examples
+
+``` r
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   showTrackLabels(igv, FALSE)
+   showTrackLabels(igv, TRUE)
+}
+```

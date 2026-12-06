@@ -22,3 +22,14 @@ setTrackClickFunction(obj, javascriptFunction)
 ## Value
 
 ""
+
+## Examples
+
+``` r
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   setTrackClickFunction(igv, list(arguments = "track, popoverData",
+                                   body = "return 'clicked';"))
+}
+```
