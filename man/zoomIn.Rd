@@ -5,13 +5,16 @@
 \alias{zoomIn}
 \title{zoom the genome view in by a factor of 2}
 \usage{
-\S4method{zoomIn}{igvR}(obj)
+\S4method{zoomIn}{igvR}(session, id)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
+
+\item{id}{not used by igvR (an igvR object is bound to one viewer); leave it out}
 }
 \value{
-""
+\code{""}; on the widget transport invisibly, once the request is sent
 }
 \description{
 zoom the genome view in by a factor of 2

@@ -189,58 +189,37 @@ igvBrowserFile <- NULL
       genomeAnnotation = annotation)
 } # .widgetCustomGenomeSpec
 
-# M2 stage 3: the displayed region on the widget path, as a chromLoc string.
-# igvShiny >= 1.11.3 answers a request carrying a requestId on its own input,
-# currentGenomicRegionReply.<id>, after the searches already issued, so a
-# locuschange event or a late reply to an earlier (timed-out) request cannot
-# pass for this one. Older igvShiny answers from the cached locus on
-# currentGenomicRegion.<id>, the input locuschange also writes: events still
-# in flight are drained (longer than the 250 ms locuschange debounce) and the
-# cache dropped before asking; a race with a search in progress remains,
-# and the 0.3 s drain comes on top of igvR.timeout. Drop this branch once
-# Imports requires igvShiny >= 1.11.3.
-.igvShinyAnswersRegionRequests <- function() {
-  utils::packageVersion("igvShiny") >= "1.11.3"
-}
-
-.widgetGenomicRegion <- function(obj) {
+# M2 stage 5: a request igvShiny answers on its own input (igvShiny >= 1.11.5,
+# which Imports requires): the message carries a requestId and the reply,
+# list(requestId, ...) on <replyPrefix>.<id>, is kept by the transport under
+# "<replyPrefix>.<id>#<requestId>", so a late reply to an earlier (timed-out)
+# request, a locuschange event or a concurrent reply cannot pass for this
+# one. The wait is bounded by getOption("igvR.timeout", 30). Replies to this
+# and earlier requests left in the inputs are dropped on the way out.
+.igvShinyRequest <- function(obj, type, replyPrefix, fields = list()) {
   tr <- .widgetTransportRequired(obj)
-  if (!.igvShinyAnswersRegionRequests()) {
-    name <- paste0("currentGenomicRegion.", tr$id)
-    deadline <- Sys.time() + 0.3
-    while (Sys.time() < deadline) httpuv::service(50)
-    if (exists(name, envir = tr$inputs, inherits = FALSE))
-      rm(list = name, envir = tr$inputs)
-    tr$session$sendCustomMessage("getGenomicRegion", list(elementID = tr$id))
-    x <- .waitForInput(tr, name)
-    return(if (is.character(x) && length(x) == 1L && !is.na(x)) x else "")
-  }
   env <- obj@widgetTransport
-  requestId <- (if (is.null(env$regionRequest)) 0L else env$regionRequest) + 1L
-  env$regionRequest <- requestId
-  name <- paste0("currentGenomicRegionReply.", tr$id)
-  if (exists(name, envir = tr$inputs, inherits = FALSE))
-    rm(list = name, envir = tr$inputs)
-  tr$session$sendCustomMessage("getGenomicRegion",
-                               list(elementID = tr$id, requestId = requestId))
-  # .waitForInput validates the option; replies to other requests are
-  # discarded within the same overall timeout. Inputs are one slot per
-  # name: a late reply to an earlier (timed-out) request arriving in the
-  # same service() call as this one can overwrite it, and this call then
-  # times out too.
-  timeout <- getOption("igvR.timeout", 30)
-  start <- Sys.time()
-  left <- timeout
-  repeat {
-    x <- .waitForInput(tr, name, timeout = left)
-    rm(list = name, envir = tr$inputs)
-    if (is.list(x) && identical(as.integer(x$requestId), requestId)) {
-      region <- x$region
-      return(if (is.character(region) && length(region) == 1L &&
-                 !is.na(region)) region else "")
-    }
-    left <- max(0, timeout - as.numeric(difftime(Sys.time(), start, units = "secs")))
-  }
+  requestId <- (if (is.null(env$requestId)) 0L else env$requestId) + 1L
+  env$requestId <- requestId
+  base <- sprintf("%s.%s#", replyPrefix, tr$id)
+  on.exit({
+    left <- ls(tr$inputs, all.names = TRUE)
+    mine <- left[startsWith(left, base)]
+    ids <- suppressWarnings(as.integer(substring(mine, nchar(base) + 1L)))
+    rm(list = mine[!is.na(ids) & ids <= requestId], envir = tr$inputs)
+  })
+  tr$session$sendCustomMessage(
+      type, c(list(elementID = tr$id, requestId = requestId), fields))
+  .waitForInput(tr, paste0(base, requestId))
+} # .igvShinyRequest
+
+# M2 stage 3: the displayed region on the widget path, as a chromLoc string
+# ("" for a reply without one); igvShiny answers after the searches already
+# issued.
+.widgetGenomicRegion <- function(obj) {
+  region <- .igvShinyRequest(obj, "getGenomicRegion",
+                           "currentGenomicRegionReply")$region
+  if (is.character(region) && length(region) == 1L && !is.na(region)) region else ""
 } # .widgetGenomicRegion
 
 #----------------------------------------------------------------------------------------------------
@@ -263,25 +242,14 @@ setGeneric("setCustomGenome", signature = "obj", function(obj,
            standardGeneric("setCustomGenome"))
 setGeneric("getSupportedGenomes", signature = "obj", function(obj)
   standardGeneric("getSupportedGenomes"))
-# getGenomicRegion, showGenomicRegion and removeTracksByName: the S4
+# getGenomicRegion, showGenomicRegion, removeTracksByName, zoomIn, zoomOut,
+# getTrackNames, setTrackHeight, showTrackLabels and saveToSVG: the S4
 # generics come from igvShiny (dispatch on `session`); igvR only adds
 # methods for its class, so attaching igvShiny no longer masks them.
-setGeneric("zoomOut", signature = "obj", function(obj)
-  standardGeneric("zoomOut"))
-setGeneric("zoomIn", signature = "obj", function(obj)
-  standardGeneric("zoomIn"))
 setGeneric("setTrackClickFunction", signature = "obj", function(obj, javascriptFunction)
   standardGeneric("setTrackClickFunction"))
 setGeneric("displayTrack", signature = "obj", function(obj, track, deleteTracksOfSameName = TRUE)
   standardGeneric("displayTrack"))
-setGeneric("showTrackLabels", signature = "obj", function(obj, newState)
-  standardGeneric("showTrackLabels"))
-setGeneric("getTrackNames", signature = "obj", function(obj)
-  standardGeneric("getTrackNames"))
-setGeneric("setTrackHeight", signature = "obj", function(obj, trackName, newHeight)
-  standardGeneric("setTrackHeight"))
-setGeneric("saveToSVG", signature = "obj", function(obj, filename)
-  standardGeneric("saveToSVG"))
 setGeneric("enableMotifLogoPopups", signature = "obj", function(obj, status)
   standardGeneric("enableMotifLogoPopups"))
 #nolint end
@@ -750,12 +718,10 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #'
 #' @details On the widget transport (\code{options(igvR.transport = "widget")})
 #' the request goes to igvShiny's getGenomicRegion handler; the wait is bounded
-#' by \code{getOption("igvR.timeout", 30)}. With igvShiny >= 1.11.3 the request
-#' carries an id and the reply (input \code{currentGenomicRegionReply.igvR})
-#' reports the region after the searches already issued; with an older
-#' igvShiny the reply is the page's cached region and can lag a
-#' \code{showGenomicRegion()} still in progress; there the call first waits
-#' 0.3 s for events in flight, on top of the timeout. The reply is parsed exactly
+#' by \code{getOption("igvR.timeout", 30)}. The request carries an id and the
+#' reply (input \code{currentGenomicRegionReply.igvR}) reports the region after
+#' the searches already issued; locuschange events and replies to other
+#' requests are ignored. The reply is parsed exactly
 #' like the default path's, so the returned shape is unchanged.
 #'
 #' @export
@@ -775,9 +741,8 @@ setMethod("getGenomicRegion", "igvR", function(session, id) {
     stop("an igvR object is bound to one viewer: call getGenomicRegion(igv) without id",
          call. = FALSE)
   obj <- session
-  # M2 stage 3: on the widget path, request the region the way igvShiny
-  # does (message list(elementID = id), type "getGenomicRegion") and wait
-  # for the input its handler sets: currentGenomicRegion.<id>.
+  # M2 stage 3: on the widget path, request the region from igvShiny's
+  # getGenomicRegion handler (see .igvShinyRequest).
   if (!is.null(.widgetTransport(obj)))
     return(.genomicRegionFromChromLocString(.widgetGenomicRegion(obj)))
   payload <- ""
@@ -916,27 +881,26 @@ setMethod("showGenomicRegion", "igvR", function(session, id, region) {
 #' @rdname zoomOut
 #' @aliases zoomOut
 #'
-#' @param obj An object of class igvR
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id not used by igvR (an igvR object is bound to one viewer); leave it out
 #'
-#' @return  ""
+#' @return  \code{""}; on the widget transport invisibly, once the request is sent
 #'
+#' @details \code{zoomIn}, \code{zoomOut}, \code{getTrackNames},
+#' \code{setTrackHeight}, \code{showTrackLabels} and \code{saveToSVG} are
+#' igvShiny's S4 generics, re-exported by igvR with a method for the igvR
+#' class. On the widget transport (\code{options(igvR.transport = "widget")})
+#' they send igvShiny's own messages.
+#'
+#' @importFrom igvShiny zoomIn zoomOut getTrackNames setTrackHeight showTrackLabels saveToSVG
+#' @export zoomIn zoomOut getTrackNames setTrackHeight showTrackLabels saveToSVG
 #' @export
 #'
-setMethod("zoomOut", "igvR", function(obj) {
-  send(
-    obj,
-    list(
-      cmd = "zoomOut",
-      callback = "handleResponse",
-      status = "request",
-      payload = ""
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  getBrowserResponse(obj)
-
+setMethod("zoomOut", "igvR", function(session, id) {
+  .noViewerId(id, "zoomOut")
+  .widgetOrBrowserViz(session, function(tr) igvShiny::zoomOut(tr$session, tr$id),
+                      "zoomOut", "")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -945,26 +909,45 @@ setMethod("zoomOut", "igvR", function(obj) {
 #' @rdname zoomIn
 #' @aliases zoomIn
 #'
-#' @param obj An object of class igvR
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id not used by igvR (an igvR object is bound to one viewer); leave it out
 #'
-#' @return  ""
+#' @return  \code{""}; on the widget transport invisibly, once the request is sent
 #'
 #' @export
 #'
-setMethod("zoomIn", "igvR", function(obj) {
-  send(obj,
-       list(
-         cmd = "zoomIn",
-         callback = "handleResponse",
-         status = "request",
-         payload = ""
-       ))
+setMethod("zoomIn", "igvR", function(session, id) {
+  .noViewerId(id, "zoomIn")
+  .widgetOrBrowserViz(session, function(tr) igvShiny::zoomIn(tr$session, tr$id),
+                      "zoomIn", "")
+})
+
+# an igvR object is bound to one viewer: igvShiny's `id` must stay unused
+.noViewerId <- function(id, name) {
+  if (!missing(id))
+    stop(sprintf("an igvR object is bound to one viewer: call %s(igv) without id", name),
+         call. = FALSE)
+}
+
+# widget transport: run send(tr) and return "" invisibly; default
+# BrowserViz transport: send cmd with payload and wait for the reply
+.widgetOrBrowserViz <- function(obj, send, cmd, payload) {
+  if (!is.null(.widgetTransport(obj))) {
+    send(.widgetTransportRequired(obj))
+    return(invisible(""))
+  }
+  .browserVizRequest(obj, cmd, payload)
+}
+
+.browserVizRequest <- function(obj, cmd, payload) {
+  send(obj, list(cmd = cmd, callback = "handleResponse", status = "request",
+                 payload = payload))
   while (!browserResponseReady(obj)) {
     service(100)
   }
   getBrowserResponse(obj)
-
-})
+}
 
 #----------------------------------------------------------------------------------------------------
 #' Specify (supply) the javascript function run on track click event
@@ -1804,29 +1787,22 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 #' @rdname showTrackLabels
 #' @aliases showTrackLabels
 #'
-#' @param obj An object of class igvR
-#' @param newState logigal, either TRUE or FALSE
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id the state when given positionally, \code{showTrackLabels(igv, FALSE)};
+#' leave it out when passing \code{newState = }
+#' @param newState logical, either TRUE or FALSE
 #'
-#' @return  ""
+#' @return  \code{""}, invisibly
 #'
 #' @export
 #'
-setMethod("showTrackLabels", "igvR", function(obj, newState) {
-  payload <- list(newState = newState)
-  send(
-    obj,
-    list(
-      cmd = "showTrackLabels",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  invisible(getBrowserResponse(obj))
-
+setMethod("showTrackLabels", "igvR", function(session, id, newState) {
+  newState <- .positionalArg(id, newState, "newState")
+  res <- .widgetOrBrowserViz(
+      session, function(tr) igvShiny::showTrackLabels(tr$session, tr$id, newState),
+      "showTrackLabels", list(newState = newState))
+  invisible(res)
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1835,9 +1811,17 @@ setMethod("showTrackLabels", "igvR", function(obj, newState) {
 #' @rdname getTrackNames
 #' @aliases getTrackNames
 #'
-#' @param obj An object of class igvR
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id not used by igvR (an igvR object is bound to one viewer); leave it out
+#' @param requestId not used by igvR (it numbers its own requests); leave it out
 #'
 #' @return A character vector
+#'
+#' @details On the widget transport the names come from igvShiny's
+#' getTrackNames handler, after the track loads and removals already sent;
+#' unnamed views (the ideogram, the ruler) are left out. The wait is bounded
+#' by \code{getOption("igvR.timeout", 30)}.
 #'
 #' @export
 #'
@@ -1847,22 +1831,16 @@ setMethod("showTrackLabels", "igvR", function(obj, newState) {
 #'    setGenome(igv, "hg19")
 #'    getTrackNames(igv) # "Gencode v18"
 #'    }
-setMethod("getTrackNames", "igvR", function(obj) {
-  payload <- ""
-  send(
-    obj,
-    list(
-      cmd = "getTrackNames",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
+setMethod("getTrackNames", "igvR", function(session, id, requestId = NULL) {
+  .noViewerId(id, "getTrackNames")
+  if (!is.null(requestId))
+    stop("igvR numbers its own requests: call getTrackNames(igv) without requestId",
+         call. = FALSE)
+  if (!is.null(.widgetTransport(session))) {
+    x <- .igvShinyRequest(session, "getTrackNames", "trackNamesReply")$trackNames
+    return(as.character(unlist(x)))
   }
-  getBrowserResponse(obj)
-
+  .browserVizRequest(session, "getTrackNames", "")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1946,43 +1924,45 @@ setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
 
 })
 
-#' Remove named tracks
+#' Set the height of a named track
 #'
 #' @rdname setTrackHeight
 #' @aliases setTrackHeight
 #'
-#' @param obj An object of class igvR
-#' @param trackName a character string
-#' @param newHeight integer, in ixels
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id the track name when given positionally,
+#' \code{setTrackHeight(igv, "GENES", 200)}; leave it out when passing \code{trackName = }
+#' @param trackName a character string (or the height, when the name is given positionally)
+#' @param newHeight integer, in pixels
 #'
-#' @return nothing
+#' @return \code{""}; on the widget transport invisibly, once the request is sent
 #'
 #' @seealso getTrackNames
 #'
 #' @export
 #'
-setMethod("setTrackHeight", "igvR", function(obj, trackName, newHeight) {
-  .log(sprintf(
-    "--- entering igvR::setTrackHeight: %s, %d",
-    trackName,
-    newHeight
-  ))
-  payload <- list(trackName = trackName, newHeight = newHeight)
-
-  send(
-    obj,
-    list(
-      cmd = "setBrowserTrackHeight",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
+setMethod("setTrackHeight", "igvR", function(session, id, trackName, newHeight) {
+  # igvShiny's generic is (session, id, trackName, newHeight); igvR is
+  # called as (igv, trackName, newHeight), positionally or by name
+  if (!missing(id)) {
+    if (!missing(trackName) && missing(newHeight)) {
+      newHeight <- trackName
+      trackName <- id
+    } else if (missing(trackName) && !missing(newHeight)) {
+      trackName <- id
+    } else {
+      stop("give trackName and newHeight once each: setTrackHeight(igv, trackName, newHeight)",
+           call. = FALSE)
+    }
+  } else if (missing(trackName) || missing(newHeight)) {
+    stop("give trackName and newHeight once each: setTrackHeight(igv, trackName, newHeight)",
+         call. = FALSE)
   }
-  getBrowserResponse(obj)
-
+  .widgetOrBrowserViz(
+      session,
+      function(tr) igvShiny::setTrackHeight(tr$session, tr$id, trackName, newHeight),
+      "setBrowserTrackHeight", list(trackName = trackName, newHeight = newHeight))
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1991,31 +1971,39 @@ setMethod("setTrackHeight", "igvR", function(obj, trackName, newHeight) {
 #' @rdname saveToSVG
 #' @aliases saveToSVG
 #'
-#' @param obj An object of class igvR
-#' @param filename character string, the name of the file to which the svg text will be written
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param requestId not used by igvR (it numbers its own requests); leave it out
+#' @param id character string, the name of the file to which the svg text will
+#' be written: \code{saveToSVG(igv, "view.svg")}. igvShiny's generic has no
+#' \code{filename} argument, so the file name is given positionally (or as \code{id = })
 #'
-#' @return A character vector
+#' @return A character string: the number of characters written, and the file
+#'
+#' @details On the widget transport the SVG comes from igvShiny's saveToSVG
+#' handler, after the track loads and removals already sent; the file is
+#' written here, in R. The wait is bounded by \code{getOption("igvR.timeout", 30)}.
 #'
 #' @export
 #'
-
-setMethod("saveToSVG", "igvR", function(obj, filename) {
-  send(obj,
-       list(
-         cmd = "getSVG",
-         callback = "handleResponse",
-         status = "request",
-         payload = ""
-       ))
-  while (!browserResponseReady(obj)) {
-    service(100)
+setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
+  if (missing(id))
+    stop("give the file name: saveToSVG(igv, filename)", call. = FALSE)
+  if (!is.null(requestId))
+    stop("igvR numbers its own requests: call saveToSVG(igv, filename) without requestId",
+         call. = FALSE)
+  filename <- id
+  if (!is.null(.widgetTransport(session))) {
+    svgText <- .igvShinyRequest(session, "saveToSVG", "svgReply")$svg
+    if (!is.character(svgText) || length(svgText) != 1L || is.na(svgText))
+      stop("the browser could not render the view as SVG", call. = FALSE)
+  } else {
+    svgText <- .browserVizRequest(session, "getSVG", "")
   }
-  svgText <- getBrowserResponse(obj)
-
   file <- file(filename)
   write(svgText, file)
   close(file)
-  return(sprintf("%d characters written to %s", nchar(svgText), filename))
+  sprintf("%d characters written to %s", nchar(svgText), filename)
 })
 
 #----------------------------------------------------------------------------------------------------

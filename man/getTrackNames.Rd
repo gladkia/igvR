@@ -5,16 +5,27 @@
 \alias{getTrackNames}
 \title{Get the names of all the tracks currently displayed in igv}
 \usage{
-\S4method{getTrackNames}{igvR}(obj)
+\S4method{getTrackNames}{igvR}(session, id, requestId = NULL)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
+
+\item{id}{not used by igvR (an igvR object is bound to one viewer); leave it out}
+
+\item{requestId}{not used by igvR (it numbers its own requests); leave it out}
 }
 \value{
 A character vector
 }
 \description{
 Get the names of all the tracks currently displayed in igv
+}
+\details{
+On the widget transport the names come from igvShiny's
+getTrackNames handler, after the track loads and removals already sent;
+unnamed views (the ideogram, the ruler) are left out. The wait is bounded
+by \code{getOption("igvR.timeout", 30)}.
 }
 \examples{
 if (interactive()) {

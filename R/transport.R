@@ -386,7 +386,8 @@
             conn$outbox <- list()
             ws$onMessage(function(binary, text) {
                 msg <- jsonlite::fromJSON(text, simplifyVector = TRUE)
-                assign(msg$name, msg$value, envir = conn$inputs)
+                assign(.transportInputName(msg$name, msg$value), msg$value,
+                       envir = conn$inputs)
             })
             # a replaced socket's close callback can run AFTER its
             # successor connected: clear only if we are still current
@@ -598,6 +599,16 @@
     }
     self
 } # .startTransport
+
+#----------------------------------------------------------------------------------------------------
+# a reply carrying a requestId (igvShiny's {requestId, ...} replies) is kept
+# under "<name>#<requestId>", so two replies on the same input arriving
+# before either waiter reads them do not overwrite each other; other
+# inputs keep one slot per name.
+.transportInputName <- function(name, value) {
+    id <- if (is.list(value)) value$requestId
+    if (length(id) == 1L && !is.na(id)) paste0(name, "#", id) else name
+} # .transportInputName
 
 #----------------------------------------------------------------------------------------------------
 # block (with timeout) until the page has sent input `name`; pumps

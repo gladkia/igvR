@@ -30,12 +30,10 @@ See the test_displayAlignment function in unitTests/test_igvR.R.
 \details{
 On the widget transport (\code{options(igvR.transport = "widget")})
 the request goes to igvShiny's getGenomicRegion handler; the wait is bounded
-by \code{getOption("igvR.timeout", 30)}. With igvShiny >= 1.11.3 the request
-carries an id and the reply (input \code{currentGenomicRegionReply.igvR})
-reports the region after the searches already issued; with an older
-igvShiny the reply is the page's cached region and can lag a
-\code{showGenomicRegion()} still in progress; there the call first waits
-0.3 s for events in flight, on top of the timeout. The reply is parsed exactly
+by \code{getOption("igvR.timeout", 30)}. The request carries an id and the
+reply (input \code{currentGenomicRegionReply.igvR}) reports the region after
+the searches already issued; locuschange events and replies to other
+requests are ignored. The reply is parsed exactly
 like the default path's, so the returned shape is unchanged.
 }
 \examples{

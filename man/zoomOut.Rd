@@ -5,14 +5,24 @@
 \alias{zoomOut}
 \title{zoom the genome view out by a factor of 2}
 \usage{
-\S4method{zoomOut}{igvR}(obj)
+\S4method{zoomOut}{igvR}(session, id)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
+
+\item{id}{not used by igvR (an igvR object is bound to one viewer); leave it out}
 }
 \value{
-""
+\code{""}; on the widget transport invisibly, once the request is sent
 }
 \description{
 zoom the genome view out by a factor of 2
+}
+\details{
+\code{zoomIn}, \code{zoomOut}, \code{getTrackNames},
+\code{setTrackHeight}, \code{showTrackLabels} and \code{saveToSVG} are
+igvShiny's S4 generics, re-exported by igvR with a method for the igvR
+class. On the widget transport (\code{options(igvR.transport = "widget")})
+they send igvShiny's own messages.
 }

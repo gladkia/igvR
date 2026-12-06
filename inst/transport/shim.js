@@ -6,7 +6,11 @@
 // the WebSocket URL is the page URL with the scheme swapped to ws(s).
 (function() {
   var handlers = {};
-  var pending = {};
+  // frames are delivered strictly in arrival order: a frame waits while
+  // any earlier frame still has no handler (load(A), remove(A),
+  // getTrackNames must not run as remove, getTrackNames, load)
+  var pending = [];
+  var loaded = false;
   var outbox = [];
   var href = window.location.href.split("#")[0];
   var query = "";
@@ -22,26 +26,31 @@
     outbox.forEach(function(text) { ws.send(text); });
     outbox = [];
   };
-  ws.onmessage = function(event) {
-    var frame = JSON.parse(event.data);
-    var handler = handlers[frame.type];
-    if (handler) {
-      handler(frame.message);
-    } else {
-      // igvShiny.js registers handlers after this script runs; frames
-      // that arrive first are queued per type, delivered on registration
-      if (!pending[frame.type]) pending[frame.type] = [];
-      pending[frame.type].push(frame.message);
+  // deliver from the head of the queue while the head has a handler.
+  // Once the page has loaded (every script, igvShiny.js included, has
+  // registered its handlers) a frame nobody handles is dropped instead
+  // of holding back the frames behind it.
+  function drain() {
+    while (pending.length > 0) {
+      var frame = pending[0];
+      var handler = handlers[frame.type];
+      if (!handler && !loaded) return;
+      pending.shift();
+      if (handler) handler(frame.message);
+      else console.warn("igvR shim: no handler for message type " + frame.type);
     }
+  }
+  ws.onmessage = function(event) {
+    pending.push(JSON.parse(event.data));
+    drain();
   };
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("load", function() { loaded = true; drain(); });
+  }
   window.Shiny = {
     addCustomMessageHandler: function(type, handler) {
       handlers[type] = handler;
-      var queued = pending[type];
-      if (queued) {
-        delete pending[type];
-        queued.forEach(function(message) { handler(message); });
-      }
+      drain();
     },
     setInputValue: function(name, value, opts) { post({name: name, value: value}); }
   };

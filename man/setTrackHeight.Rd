@@ -3,22 +3,26 @@
 \name{setTrackHeight,igvR-method}
 \alias{setTrackHeight,igvR-method}
 \alias{setTrackHeight}
-\title{Remove named tracks}
+\title{Set the height of a named track}
 \usage{
-\S4method{setTrackHeight}{igvR}(obj, trackName, newHeight)
+\S4method{setTrackHeight}{igvR}(session, id, trackName, newHeight)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
 
-\item{trackName}{a character string}
+\item{id}{the track name when given positionally,
+\code{setTrackHeight(igv, "GENES", 200)}; leave it out when passing \code{trackName = }}
 
-\item{newHeight}{integer, in ixels}
+\item{trackName}{a character string (or the height, when the name is given positionally)}
+
+\item{newHeight}{integer, in pixels}
 }
 \value{
-nothing
+\code{""}; on the widget transport invisibly, once the request is sent
 }
 \description{
-Remove named tracks
+Set the height of a named track
 }
 \seealso{
 getTrackNames
