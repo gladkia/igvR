@@ -5,10 +5,13 @@
 \alias{getGenomicRegion}
 \title{Obtain the chromosome and coordiates of the currently displayed genomic region.}
 \usage{
-\S4method{getGenomicRegion}{igvR}(obj)
+\S4method{getGenomicRegion}{igvR}(session, id)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
+
+\item{id}{unused for igvR}
 }
 \value{
 A list with four fields: chrom (character), start(numeric), end(numeric), string(character)

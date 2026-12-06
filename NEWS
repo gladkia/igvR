@@ -1,3 +1,13 @@
+CHANGES IN VERSION 1.35.9
+-------------------------
+
+    o showGenomicRegion(), getGenomicRegion() and removeTracksByName() are now
+      methods on igvShiny's S4 generics instead of igvR's own generics of the
+      same names, so library(igvShiny) after library(igvR) no longer masks
+      them (M2 stage 3b). Positional calls, showGenomicRegion(igv, "MEF2C"),
+      and named ones, showGenomicRegion(igv, region = "MEF2C"), both work;
+      the first argument is now named session, so obj = no longer does.
+
 CHANGES IN VERSION 1.35.8
 -------------------------
 

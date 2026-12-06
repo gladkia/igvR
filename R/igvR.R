@@ -262,10 +262,9 @@ setGeneric("setCustomGenome", signature = "obj", function(obj,
            standardGeneric("setCustomGenome"))
 setGeneric("getSupportedGenomes", signature = "obj", function(obj)
   standardGeneric("getSupportedGenomes"))
-setGeneric("getGenomicRegion", signature = "obj", function(obj)
-  standardGeneric("getGenomicRegion"))
-setGeneric("showGenomicRegion", signature = "obj", function(obj, region)
-  standardGeneric("showGenomicRegion"))
+# getGenomicRegion, showGenomicRegion and removeTracksByName: the S4
+# generics come from igvShiny (dispatch on `session`); igvR only adds
+# methods for its class, so attaching igvShiny no longer masks them.
 setGeneric("zoomOut", signature = "obj", function(obj)
   standardGeneric("zoomOut"))
 setGeneric("zoomIn", signature = "obj", function(obj)
@@ -278,8 +277,6 @@ setGeneric("showTrackLabels", signature = "obj", function(obj, newState)
   standardGeneric("showTrackLabels"))
 setGeneric("getTrackNames", signature = "obj", function(obj)
   standardGeneric("getTrackNames"))
-setGeneric("removeTracksByName", signature = "obj", function(obj, trackNames)
-  standardGeneric("removeTracksByName"))
 setGeneric("setTrackHeight", signature = "obj", function(obj, trackName, newHeight)
   standardGeneric("setTrackHeight"))
 setGeneric("saveToSVG", signature = "obj", function(obj, filename)
@@ -742,7 +739,9 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #' @rdname getGenomicRegion
 #' @aliases getGenomicRegion
 #'
-#' @param obj An object of class igvR
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id unused for igvR
 #'
 #' @return A list with four fields: chrom (character), start(numeric), end(numeric), string(character)
 #'
@@ -767,7 +766,8 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #'      # list(chrom="chr5", start=88717241, end=88884466, string="chr5:88,717,241-88,884,466")
 #'    }
 #'
-setMethod("getGenomicRegion", "igvR", function(obj) {
+setMethod("getGenomicRegion", "igvR", function(session, id) {
+  obj <- session
   # M2 stage 3: on the widget path, request the region the way igvShiny
   # does (message list(elementID = id), type "getGenomicRegion") and wait
   # for the input its handler sets: currentGenomicRegion.<id>.
@@ -810,6 +810,15 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
   .parseChromLocString(x)
 } # .genomicRegionFromChromLocString
 
+# igvShiny's generics are (session, id, value); igvR calls them as
+# (igv, value) or (igv, value = ...). Exactly one of the two must be given.
+.positionalArg <- function(id, value, name) {
+  if (missing(id) == missing(value))
+    stop(sprintf("give %s once: positionally or as %s = ", name, name),
+         call. = FALSE)
+  if (missing(value)) id else value
+}
+
 #----------------------------------------------------------------------------------------------------
 #' Set the visible region, by explicit chromLoc string, or by named features in any curently loaded
 #' annotation tracks
@@ -817,7 +826,10 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
 #' @rdname showGenomicRegion
 #' @aliases showGenomicRegion
 #'
-#' @param obj An object of class igvR
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id the region when given positionally, \code{showGenomicRegion(igv, "MEF2C")};
+#' leave it out when passing \code{region = }
 #' @param region A genomic location (rendered "chr5:9,234,343-9,236,000" or as a list:
 #' list(chrom="chr9", start=9234343, end=9236000)) or a labeled annotation in a searchable track,
 #' often a gene symbol, eg "MEF2C"
@@ -829,11 +841,15 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
 #' \code{list(region = regionString, elementID = "igvR")}), which calls
 #' \code{igvBrowser.search()}. Like igvShiny's own sender, this does not wait
 #' for the search to land; a following \code{getGenomicRegion()} reads the
-#' region the page has reached. igvShiny exports functions of the same name
-#' (\code{showGenomicRegion}, \code{getGenomicRegion},
-#' \code{removeTracksByName}): attached after igvR, they mask igvR's; call
-#' \code{igvR::showGenomicRegion()} then.
+#' region the page has reached.
 #'
+#' \code{showGenomicRegion}, \code{getGenomicRegion} and
+#' \code{removeTracksByName} are igvShiny's S4 generics, re-exported by igvR
+#' with a method for the igvR class, so the order in which igvR and igvShiny
+#' are attached does not matter.
+#'
+#' @importFrom igvShiny showGenomicRegion getGenomicRegion removeTracksByName
+#' @export showGenomicRegion getGenomicRegion removeTracksByName
 #' @export
 #'
 #' @examples
@@ -848,7 +864,9 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
 #'    showGenomicRegion(igv, with(x, sprintf("%s:%d-%d", chrom, start - 1000, end + 1000)))
 #'    }
 #'
-setMethod("showGenomicRegion", "igvR", function(obj, region) {
+setMethod("showGenomicRegion", "igvR", function(session, id, region) {
+  obj <- session
+  region <- .positionalArg(id, region, "region")
   if (is.list(region)) {
     valid.list <- all(c("chrom", "start", "end") %in% names(region))
     stopifnot(valid.list)
@@ -1683,7 +1701,10 @@ setMethod("getTrackNames", "igvR", function(obj) {
 #' @rdname removeTracksByName
 #' @aliases removeTracksByName
 #'
-#' @param obj An object of class igvR
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id the track names when given positionally,
+#' \code{removeTracksByName(igv, "GENES")}; leave it out when passing \code{trackNames = }
 #' @param trackNames a character vector
 #'
 #' @return A character vector
@@ -1724,7 +1745,9 @@ setMethod("getTrackNames", "igvR", function(obj) {
 #'      #----------------------------------------
 #'    removeTracksByName(igv, getTrackNames(igv)[-1])
 #'    }
-setMethod("removeTracksByName", "igvR", function(obj, trackNames) {
+setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
+  obj <- session
+  trackNames <- .positionalArg(id, trackNames, "trackNames")
   # M2 stage 3: on the widget path, send the SAME message igvShiny's
   # removeTracksByName ANY method sends (m2-ref/igvShiny/R/igvShiny.R:574):
   # type "removeTracksByName", list(trackNames = ..., elementID = id).
