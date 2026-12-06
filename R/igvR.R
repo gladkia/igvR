@@ -135,12 +135,12 @@ igvBrowserFile <- NULL
   env$transport <- tr
   env$response <- NULL
   env$pendingId <- NULL
-  ready <- tryCatch(.waitForInput(tr, "igvReady"),
-                    error = function(e) {
-                      tr$close()
-                      env$transport <- old
-                      stop(e)
-                    })
+  tryCatch(.waitForInput(tr, "igvReady"),
+           error = function(e) {
+             tr$close()
+             env$transport <- old
+             stop(e)
+           })
   old$close()
   tr
 } # .widgetSetGenome
@@ -158,9 +158,9 @@ igvBrowserFile <- NULL
   unsupported <- c(chromosomeAliasURL = !is.na(chromosomeAliasURL),
                    cytobandURL = !is.na(cytobandURL),
                    geneAnnotationName = !is.na(geneAnnotationName),
-                   geneAnnotationTrackHeight = !identical(geneAnnotationTrackHeight, 200),
+                   geneAnnotationTrackHeight = !isTRUE(geneAnnotationTrackHeight == 200),
                    geneAnnotationTrackColor = !identical(geneAnnotationTrackColor, "darkblue"),
-                   visibilityWindow = !identical(visibilityWindow, 1000000))
+                   visibilityWindow = !isTRUE(visibilityWindow == 1000000))
   if (any(unsupported))
     stop(sprintf("not supported on the widget transport: %s",
                  toString(names(unsupported)[unsupported])))
@@ -481,6 +481,8 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
   # M2 stage 3: on the widget path, re-render the igvShiny widget with the
   # new genome spec; the default BrowserViz path below is unchanged.
   if (!is.null(.widgetTransport(obj))) {
+    if (identical(genomeName, "custom"))
+      stop("use setCustomGenome() for a custom genome")
     spec <- igvShiny::parseAndValidateGenomeSpec(genomeName, initialLocus = "all")
     invisible(.widgetSetGenome(obj, spec))
     return(invisible(""))

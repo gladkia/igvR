@@ -403,6 +403,8 @@ test_that("widget path: setGenome re-renders with a stock spec and waits for igv
   expect_true(grepl('"genomeName":"hg19"', page, fixed = TRUE))
   # unsupported genomes still error before any re-render
   expect_error(setGenome(obj, "noSuchGenome"))
+  # "custom" is in the supported list but has no stock spec
+  expect_error(setGenome(obj, "custom"), "setCustomGenome")
   expect_identical(igvR:::.widgetTransport(obj), tr)
 })
 
@@ -447,6 +449,14 @@ test_that("widget path: setCustomGenome rejects arguments igvShiny's spec cannot
                "both be URLs or both be local files")
   # nothing was re-rendered
   expect_length(w$seen$urls, 1L)
+  # integer defaults are the defaults, not unsupported values: the
+  # call gets past the argument check and fails only on the timeout
+  old2 <- options(igvR.timeout = 1)
+  on.exit(options(old2), add = TRUE)
+  expect_error(do.call(setCustomGenome,
+                       c(base, list(geneAnnotationTrackHeight = 200L,
+                                    visibilityWindow = 1000000L))),
+               "timed out")
 })
 
 #----------------------------------------------------------------------------------------------------
