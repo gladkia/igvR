@@ -1,3 +1,13 @@
+CHANGES IN VERSION 1.35.12
+-------------------------
+
+    o parseAndValidateGenomeSpec() is now igvShiny's, re-exported (IGVS-42);
+      igvR's own copy is removed, so library(igvShiny) after library(igvR)
+      no longer masks it. Accepted drift: stock genome names are checked
+      against igv.js 3.x's genomes3.json registry (the built-in list when
+      offline), and an unreachable custom-genome URL fails with an httr
+      error rather than a stopifnot() failure.
+
 CHANGES IN VERSION 1.35.11
 -------------------------
 

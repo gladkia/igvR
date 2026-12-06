@@ -38,3 +38,11 @@ test_that("parseAndValidateGenomeSpec validates local custom genome files", {
   expect_true(options$validated)
   expect_false(options$stockGenome)
 })
+
+test_that("parseAndValidateGenomeSpec is igvShiny's, re-exported (no masking)", {
+  skip_if_not_installed("igvShiny")
+  expect_identical(igvR::parseAndValidateGenomeSpec,
+                   igvShiny::parseAndValidateGenomeSpec)
+  expect_identical(environmentName(environment(igvR::parseAndValidateGenomeSpec)),
+                   "igvShiny")
+})
