@@ -752,7 +752,8 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #' carries an id and the reply (input \code{currentGenomicRegionReply.igvR})
 #' reports the region after the searches already issued; with an older
 #' igvShiny the reply is the page's cached region and can lag a
-#' \code{showGenomicRegion()} still in progress. The reply is parsed exactly
+#' \code{showGenomicRegion()} still in progress; there the call first waits
+#' 0.3 s for events in flight, on top of the timeout. The reply is parsed exactly
 #' like the default path's, so the returned shape is unchanged.
 #'
 #' @export
