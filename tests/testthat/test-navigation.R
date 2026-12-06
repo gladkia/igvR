@@ -98,20 +98,35 @@ sarsNavOptions <- function(initialLocus = "NC_045512.2:1-2000") {
 
 # the page side of the navigation protocol, played by a websocket client:
 # records every frame, answers getGenomicRegion with page$region the way
-# igvShiny.js does (input currentGenomicRegion.<elementID>).
+# igvShiny.js does: with a requestId (igvShiny >= 1.11.3) on
+# currentGenomicRegionReply.<elementID> as list(requestId, region), after
+# page$before (frames sent first: stale replies, locuschange events);
+# without one on currentGenomicRegion.<elementID>.
 navPage <- function(client) {
   page <- new.env(parent = emptyenv())
   page$frames <- list()
   page$raw <- character(0)
   page$region <- "NC_045512.2:1-2000"
+  page$before <- list()
+  send <- function(name, value) {
+    client$send(as.character(jsonlite::toJSON(
+        list(name = name, value = value), auto_unbox = TRUE)))
+  }
   client$onMessage(function(event) {
     frame <- jsonlite::fromJSON(event$data)
     page$frames[[length(page$frames) + 1L]] <- frame
     page$raw <- c(page$raw, event$data)
     if (identical(frame$type, "getGenomicRegion")) {
-      client$send(as.character(jsonlite::toJSON(
-          list(name = paste0("currentGenomicRegion.", frame$message$elementID),
-               value = page$region), auto_unbox = TRUE)))
+      id <- frame$message$elementID
+      for (b in page$before) send(sprintf(b$name, id), b$value)
+      if (isFALSE(page$answer)) {
+        NULL
+      } else if (is.null(frame$message$requestId)) {
+        send(paste0("currentGenomicRegion.", id), page$region)
+      } else {
+        send(paste0("currentGenomicRegionReply.", id),
+             list(requestId = frame$message$requestId, region = page$region))
+      }
     }
   })
   page
@@ -187,7 +202,7 @@ test_that("widget path: getGenomicRegion waits for currentGenomicRegion.igvR", {
   expect_identical(x$chrom, "chrNC_045512.2")
   frames <- navFramesOfType(page, "getGenomicRegion")
   expect_length(frames, 1L)
-  expect_identical(frames[[1]]$message, list(elementID = "igvR"))
+  expect_identical(frames[[1]]$message$elementID, "igvR")
   expect_length(navFramesOfType(page, "igvR"), 0L)
 
   # comma-formatted replies parse like the default path's
@@ -204,6 +219,61 @@ test_that("widget path: getGenomicRegion waits for currentGenomicRegion.igvR", {
   page$region <- "NC_045512.2:300-900"
   x <- getGenomicRegion(obj)
   expect_identical(x$string, "NC_045512.2:300-900")
+})
+
+test_that("widget path: getGenomicRegion with a requestId ignores stale replies and events", {
+  skip_if_not_installed("websocket")
+  local_mocked_bindings(.igvShinyAnswersRegionRequests = function() TRUE)
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- navClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- navPage(client)
+  page$region <- "NC_045512.2:100-600"
+  # a late reply to an earlier request and a locuschange event arrive
+  # first; neither may pass for the answer
+  page$before <- list(
+      list(name = "currentGenomicRegionReply.%s",
+           value = list(requestId = 99L, region = "NC_045512.2:1-2000")),
+      list(name = "currentGenomicRegion.%s", value = "NC_045512.2:5-50"))
+  x <- getGenomicRegion(obj)
+  expect_identical(x$string, "NC_045512.2:100-600")
+  y <- getGenomicRegion(obj)
+  expect_identical(y$string, "NC_045512.2:100-600")
+  frames <- navFramesOfType(page, "getGenomicRegion")
+  expect_identical(lapply(frames, function(f) f$message$requestId), list(1L, 2L))
+  # a malformed reply gives the retry hint, not an error
+  page$before <- list()
+  page$region <- NULL
+  expect_identical(getGenomicRegion(obj),
+                   "genomic region not available, please try again in a few moments")
+  # only replies to other requests: bounded by the timeout
+  old <- options(igvR.timeout = 1)
+  on.exit(options(old), add = TRUE)
+  page$answer <- FALSE
+  page$before <- list(list(name = "currentGenomicRegionReply.%s",
+                           value = list(requestId = 99L, region = "x:1-2")))
+  t0 <- Sys.time()
+  expect_error(getGenomicRegion(obj), "timed out")
+  expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 5)
+})
+
+test_that("widget path: getGenomicRegion with an older igvShiny sends no requestId", {
+  skip_if_not_installed("websocket")
+  local_mocked_bindings(.igvShinyAnswersRegionRequests = function() FALSE)
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- navClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- navPage(client)
+  page$region <- "NC_045512.2:100-600"
+  expect_identical(getGenomicRegion(obj)$string, "NC_045512.2:100-600")
+  expect_identical(navFramesOfType(page, "getGenomicRegion")[[1]]$message,
+                   list(elementID = "igvR"))
 })
 
 test_that("widget path: getGenomicRegion returns the retry hint for a non-locus reply", {
@@ -426,6 +496,35 @@ test_that("widget path: a failed re-render keeps the old transport live", {
   expect_identical(igvR:::.widgetTransport(obj), old)
   expect_false(isTRUE(old$closed))
   expect_identical(navCurlStatus(oldUrl), "200")
+})
+
+test_that("widget path: an interrupted re-render rolls back, reply state included", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  env <- obj@widgetTransport
+  old <- igvR:::.widgetTransport(obj)
+  # a send() on the old transport still waits for its reply
+  env$pendingId <- 7L
+  env$response <- "pending"
+  started <- new.env()
+  # Esc / Ctrl-C during the igvReady wait: an interrupt, not an error
+  local_mocked_bindings(.waitForInput = function(tr, name, ...) {
+    started$tr <- tr
+    stop(structure(class = c("interrupt", "condition"), list(message = "")))
+  })
+  go <- sarsNavOptions()
+  got <- tryCatch(setCustomGenome(obj, id = "sars", genomeName = "SARS-CoV-2",
+                                  fastaURL = go$fasta, fastaIndexURL = go$fastaIndex,
+                                  geneAnnotationURL = go$annotation),
+                  interrupt = function(e) "interrupted")
+  expect_identical(got, "interrupted")
+  expect_identical(igvR:::.widgetTransport(obj), old)
+  expect_false(isTRUE(old$closed))
+  expect_true(isTRUE(started$tr$closed))
+  expect_identical(env$pendingId, 7L)
+  expect_identical(env$response, "pending")
 })
 
 test_that("widget path: setCustomGenome rejects arguments igvShiny's spec cannot carry", {

@@ -67,7 +67,9 @@ one closed once the new page reports igvReady; the igvR object is kept), with
 the wait bounded by \code{getOption("igvR.timeout", 30)}. Arguments igvShiny's
 spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
 non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
-raise an error instead of being silently ignored.
+raise an error instead of being silently ignored. igvShiny also keeps a copy
+of local genome files in its shared tracks directory; a failed re-render
+does not remove it.
 }
 \examples{
 if (interactive()) {

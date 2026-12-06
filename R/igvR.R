@@ -130,17 +130,23 @@ igvBrowserFile <- NULL
 .widgetSetGenome <- function(obj, genomeOptions) {
   old <- .widgetTransportRequired(obj)
   env <- obj@widgetTransport
+  saved <- list(response = env$response, pendingId = env$pendingId)
   title <- if (is.null(env$title)) "igvR" else env$title
   tr <- .startTransport(genomeOptions, id = "igvR", title = title, open = TRUE)
+  # on.exit, not tryCatch: an interrupt (Esc, Ctrl-C) during the wait must
+  # roll back too; the old transport gets its pending reply state back
+  done <- FALSE
+  on.exit(if (!done) {
+    tr$close()
+    env$transport <- old
+    env$response <- saved$response
+    env$pendingId <- saved$pendingId
+  })
   env$transport <- tr
   env$response <- NULL
   env$pendingId <- NULL
-  tryCatch(.waitForInput(tr, "igvReady"),
-           error = function(e) {
-             tr$close()
-             env$transport <- old
-             stop(e)
-           })
+  .waitForInput(tr, "igvReady")
+  done <- TRUE
   old$close()
   tr
 } # .widgetSetGenome
@@ -181,6 +187,55 @@ igvBrowserFile <- NULL
       fastaIndex = fastaIndexURL,
       genomeAnnotation = annotation)
 } # .widgetCustomGenomeSpec
+
+# M2 stage 3: the displayed region on the widget path, as a chromLoc string.
+# igvShiny >= 1.11.3 answers a request carrying a requestId on its own input,
+# currentGenomicRegionReply.<id>, after the searches already issued, so a
+# locuschange event or a late reply to an earlier (timed-out) request cannot
+# pass for this one. Older igvShiny answers from the cached locus on
+# currentGenomicRegion.<id>, the input locuschange also writes: events still
+# in flight are drained (longer than the 250 ms locuschange debounce) and the
+# cache dropped before asking; a race with a search in progress remains.
+.igvShinyAnswersRegionRequests <- function() {
+  utils::packageVersion("igvShiny") >= "1.11.3"
+}
+
+.widgetGenomicRegion <- function(obj) {
+  tr <- .widgetTransportRequired(obj)
+  if (!.igvShinyAnswersRegionRequests()) {
+    name <- paste0("currentGenomicRegion.", tr$id)
+    deadline <- Sys.time() + 0.3
+    while (Sys.time() < deadline) httpuv::service(50)
+    if (exists(name, envir = tr$inputs, inherits = FALSE))
+      rm(list = name, envir = tr$inputs)
+    tr$session$sendCustomMessage("getGenomicRegion", list(elementID = tr$id))
+    x <- .waitForInput(tr, name)
+    return(if (is.character(x) && length(x) == 1L && !is.na(x)) x else "")
+  }
+  env <- obj@widgetTransport
+  requestId <- (if (is.null(env$regionRequest)) 0L else env$regionRequest) + 1L
+  env$regionRequest <- requestId
+  name <- paste0("currentGenomicRegionReply.", tr$id)
+  if (exists(name, envir = tr$inputs, inherits = FALSE))
+    rm(list = name, envir = tr$inputs)
+  tr$session$sendCustomMessage("getGenomicRegion",
+                               list(elementID = tr$id, requestId = requestId))
+  # .waitForInput validates the option; replies to other requests are
+  # discarded within the same overall timeout
+  timeout <- getOption("igvR.timeout", 30)
+  start <- Sys.time()
+  left <- timeout
+  repeat {
+    x <- .waitForInput(tr, name, timeout = left)
+    rm(list = name, envir = tr$inputs)
+    if (is.list(x) && identical(as.integer(x$requestId), requestId)) {
+      region <- x$region
+      return(if (is.character(region) && length(region) == 1L &&
+                 !is.na(region)) region else "")
+    }
+    left <- max(0, timeout - as.numeric(difftime(Sys.time(), start, units = "secs")))
+  }
+} # .widgetGenomicRegion
 
 #----------------------------------------------------------------------------------------------------
 #nolint start
@@ -539,7 +594,9 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #' the wait bounded by \code{getOption("igvR.timeout", 30)}. Arguments igvShiny's
 #' spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
 #' non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
-#' raise an error instead of being silently ignored.
+#' raise an error instead of being silently ignored. igvShiny also keeps a copy
+#' of local genome files in its shared tracks directory; a failed re-render
+#' does not remove it.
 #'
 #' @export
 #'
@@ -648,7 +705,7 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
   # M2 stage 3: the widget path answers offline from the built-in list;
   # the default BrowserViz path below is unchanged.
   if (!is.null(.widgetTransport(obj)))
-    return(currently.supported.stock.genomes(test = TRUE))
+    return(igvShiny::get_basic_genomes())
   basic.offerings <- c("hg38",
                        "hg19",
                        "mm10",
@@ -685,11 +742,13 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #' @return A list with four fields: chrom (character), start(numeric), end(numeric), string(character)
 #'
 #' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the request goes to igvShiny's getGenomicRegion handler, which replies with
-#' the input \code{currentGenomicRegion.igvR}; the wait is bounded by
-#' \code{getOption("igvR.timeout", 30)}. The reply is parsed exactly like the
-#' default path's reply (see \code{.parseChromLocString}), so the returned
-#' shape is unchanged.
+#' the request goes to igvShiny's getGenomicRegion handler; the wait is bounded
+#' by \code{getOption("igvR.timeout", 30)}. With igvShiny >= 1.11.3 the request
+#' carries an id and the reply (input \code{currentGenomicRegionReply.igvR})
+#' reports the region after the searches already issued; with an older
+#' igvShiny the reply is the page's cached region and can lag a
+#' \code{showGenomicRegion()} still in progress. The reply is parsed exactly
+#' like the default path's, so the returned shape is unchanged.
 #'
 #' @export
 #'
@@ -706,18 +765,8 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
   # M2 stage 3: on the widget path, request the region the way igvShiny
   # does (message list(elementID = id), type "getGenomicRegion") and wait
   # for the input its handler sets: currentGenomicRegion.<id>.
-  if (!is.null(.widgetTransport(obj))) {
-    tr <- .widgetTransportRequired(obj)
-    name <- paste0("currentGenomicRegion.", tr$id)
-    # the locuschange listener also writes this input (it is a cache of
-    # the last announced region); drop it so the wait below can only be
-    # satisfied by the handler's fresh reply, not a stale cached value
-    if (exists(name, envir = tr$inputs, inherits = FALSE))
-      rm(list = name, envir = tr$inputs)
-    tr$session$sendCustomMessage("getGenomicRegion", list(elementID = tr$id))
-    x <- .waitForInput(tr, name)
-    return(.genomicRegionFromChromLocString(x))
-  }
+  if (!is.null(.widgetTransport(obj)))
+    return(.genomicRegionFromChromLocString(.widgetGenomicRegion(obj)))
   payload <- ""
   send(
     obj,
@@ -746,8 +795,7 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
   # the real solution lies in jim robinson adding the option to resolve a
   # track display promise only when the browser has finished rendering
 
-  plausible.chromLoc.string <- is.character(x) && length(x) == 1L &&
-    !is.na(x) && nchar(x) >= 10 &&
+  plausible.chromLoc.string <- nchar(x) >= 10 &&
     grepl(":", x, fixed = TRUE) && grepl("-", x, fixed = TRUE)
 
   if (!plausible.chromLoc.string)
@@ -775,7 +823,10 @@ setMethod("getGenomicRegion", "igvR", function(obj) {
 #' \code{list(region = regionString, elementID = "igvR")}), which calls
 #' \code{igvBrowser.search()}. Like igvShiny's own sender, this does not wait
 #' for the search to land; a following \code{getGenomicRegion()} reads the
-#' region the page has reached.
+#' region the page has reached. igvShiny exports functions of the same name
+#' (\code{showGenomicRegion}, \code{getGenomicRegion},
+#' \code{removeTracksByName}): attached after igvR, they mask igvR's; call
+#' \code{igvR::showGenomicRegion()} then.
 #'
 #' @export
 #'
