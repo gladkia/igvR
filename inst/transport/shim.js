@@ -5,7 +5,7 @@
 // The page URL carries the per-session token (path segment, or ?token=);
 // the WebSocket URL is the page URL with the scheme swapped to ws(s).
 (function() {
-  var handlers = {};
+  var handlers = Object.create(null);
   // frames are delivered strictly in arrival order: a frame waits while
   // any earlier frame still has no handler (load(A), remove(A),
   // getTrackNames must not run as remove, getTrackNames, load)
@@ -30,14 +30,31 @@
   // Once the page has loaded (every script, igvShiny.js included, has
   // registered its handlers) a frame nobody handles is dropped instead
   // of holding back the frames behind it.
+  var draining = false;
   function drain() {
-    while (pending.length > 0) {
-      var frame = pending[0];
-      var handler = handlers[frame.type];
-      if (!handler && !loaded) return;
-      pending.shift();
-      if (handler) handler(frame.message);
-      else console.warn("igvR shim: no handler for message type " + frame.type);
+    // run-to-completion: a handler that registers a handler does not
+    // start the next frame before it returns; the outer loop picks it up
+    if (draining) return;
+    draining = true;
+    try {
+      while (pending.length > 0) {
+        var frame = pending[0];
+        var handler = handlers[frame.type];
+        if (!handler && !loaded) return;
+        pending.shift();
+        if (!handler) {
+          console.warn("igvR shim: no handler for message type " + frame.type);
+          continue;
+        }
+        try {
+          handler(frame.message);
+        } catch (e) {
+          // a failing handler must not stall the frames behind it
+          console.error("igvR shim: handler for " + frame.type + " failed", e);
+        }
+      }
+    } finally {
+      draining = false;
     }
   }
   ws.onmessage = function(event) {

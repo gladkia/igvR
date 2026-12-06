@@ -13,6 +13,7 @@ if (!shimPath) { console.error("usage: node test-shim-node.js <shim.js>"); proce
 function fail(msg) { console.log("SHIM TEST FAIL: " + msg); process.exit(1); }
 
 let socket = null;
+const warnings = [];
 function FakeWebSocket(url) {
   socket = this;
   this.url = url;
@@ -28,7 +29,8 @@ const sandbox = {
             addEventListener: function(type, fn) { this.listeners[type] = fn; } },
   document: { title: "orig" },
   setTimeout: function(fn, ms) { setTimeout(fn, ms); },
-  console: { warn: function() {}, log: function() {} },
+  console: { warn: function() { warnings.push([].slice.call(arguments).join(" ")); },
+             log: function() {}, error: function() {} },
   JSON: JSON
 };
 vm.createContext(sandbox);
@@ -75,14 +77,37 @@ if (delivered.late.length !== 0) fail("frames replayed on re-registration");
 socket.onmessage({ data: JSON.stringify({ type: "early", message: { n: 4 } }) });
 if (JSON.stringify(delivered.late) !== "[4]") fail("replacement handler not used");
 
+// 5a. run-to-completion: a handler that registers the next frame's handler
+// returns before that frame runs
+const trace = [];
+socket.onmessage({ data: JSON.stringify({ type: "ra", message: {} }) });
+socket.onmessage({ data: JSON.stringify({ type: "rb", message: {} }) });
+sandbox.window.Shiny.addCustomMessageHandler("ra", function() {
+  trace.push("ra-start");
+  sandbox.window.Shiny.addCustomMessageHandler("rb", function() { trace.push("rb"); });
+  trace.push("ra-end");
+});
+if (JSON.stringify(trace) !== '["ra-start","ra-end","rb"]')
+  fail("handler re-entered: " + JSON.stringify(trace));
+
+// 5a'. a throwing handler does not stall the frames behind it
+socket.onmessage({ data: JSON.stringify({ type: "boom", message: {} }) });
+socket.onmessage({ data: JSON.stringify({ type: "early", message: { n: 40 } }) });
+sandbox.window.Shiny.addCustomMessageHandler("boom", function() { throw new Error("x"); });
+if (JSON.stringify(delivered.late) !== "[4,40]") fail("throwing handler stalled the queue");
+
 // 5b. a type nobody registers blocks only until the page has loaded;
 // then it is dropped and the frames behind it are delivered
+// (an Object.prototype name such as toString is not a handler either)
 socket.onmessage({ data: JSON.stringify({ type: "nobody", message: {} }) });
+socket.onmessage({ data: JSON.stringify({ type: "toString", message: {} }) });
 socket.onmessage({ data: JSON.stringify({ type: "early", message: { n: 5 } }) });
-if (JSON.stringify(delivered.late) !== "[4]") fail("frame overtook an unhandled one");
+if (JSON.stringify(delivered.late) !== "[4,40]") fail("frame overtook an unhandled one");
 if (typeof sandbox.window.listeners.load !== "function") fail("no load listener");
 sandbox.window.listeners.load();
-if (JSON.stringify(delivered.late) !== "[4,5]") fail("load did not release the queue");
+if (JSON.stringify(delivered.late) !== "[4,40,5]") fail("load did not release the queue");
+if (warnings.length !== 2 || !/toString/.test(warnings[1]))
+  fail("unhandled frames not dropped with a warning: " + JSON.stringify(warnings));
 
 // 6. setInputValue posts a frame over the socket
 sandbox.window.Shiny.setInputValue("ready", true);

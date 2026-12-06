@@ -192,25 +192,24 @@ igvBrowserFile <- NULL
 # M2 stage 5: a request igvShiny answers on its own input (igvShiny >= 1.11.5,
 # which Imports requires): the message carries a requestId and the reply,
 # list(requestId, ...) on <replyPrefix>.<id>, is kept by the transport under
-# "<replyPrefix>.<id>#<requestId>", so a late reply to an earlier (timed-out)
-# request, a locuschange event or a concurrent reply cannot pass for this
-# one. The wait is bounded by getOption("igvR.timeout", 30). Replies to this
-# and earlier requests left in the inputs are dropped on the way out.
+# "<replyPrefix>.<id>#<requestId>" only while this request is registered as
+# expected (see .transportInputName): a late reply to an earlier (timed-out)
+# request, a reply nobody asked for, a locuschange event or a reply to a
+# nested request cannot pass for this one, nor remove it. The wait is
+# bounded by getOption("igvR.timeout", 30); on the way out (reply, timeout
+# or interrupt) only this request's registration and reply are removed.
 .igvShinyRequest <- function(obj, type, replyPrefix, fields = list()) {
   tr <- .widgetTransportRequired(obj)
   env <- obj@widgetTransport
   requestId <- (if (is.null(env$requestId)) 0L else env$requestId) + 1L
   env$requestId <- requestId
-  base <- sprintf("%s.%s#", replyPrefix, tr$id)
-  on.exit({
-    left <- ls(tr$inputs, all.names = TRUE)
-    mine <- left[startsWith(left, base)]
-    ids <- suppressWarnings(as.integer(substring(mine, nchar(base) + 1L)))
-    rm(list = mine[!is.na(ids) & ids <= requestId], envir = tr$inputs)
-  })
+  key <- sprintf("%s.%s#%d", replyPrefix, tr$id, requestId)
+  assign(key, TRUE, envir = tr$expected)
+  on.exit(suppressWarnings(rm(list = key, envir = tr$expected)), add = TRUE)
+  on.exit(suppressWarnings(rm(list = key, envir = tr$inputs)), add = TRUE)
   tr$session$sendCustomMessage(
       type, c(list(elementID = tr$id, requestId = requestId), fields))
-  .waitForInput(tr, paste0(base, requestId))
+  .waitForInput(tr, key)
 } # .igvShinyRequest
 
 # M2 stage 3: the displayed region on the widget path, as a chromLoc string
@@ -1889,10 +1888,9 @@ setMethod("getTrackNames", "igvR", function(session, id, requestId = NULL) {
 #'    displayTrack(igv, track.3)
 #'    removeTracksByName(igv, "track.2")
 #'      #----------------------------------------
-#'      # bulk removal of the remaining tracks,
-#'      # but leave the h19 reference track
+#'      # bulk removal of the remaining tracks
 #'      #----------------------------------------
-#'    removeTracksByName(igv, getTrackNames(igv)[-1])
+#'    removeTracksByName(igv, c("track.1", "track.3"))
 #'    }
 setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
   obj <- session
@@ -1947,8 +1945,14 @@ setMethod("setTrackHeight", "igvR", function(session, id, trackName, newHeight) 
   # called as (igv, trackName, newHeight), positionally or by name
   if (!missing(id)) {
     if (!missing(trackName) && missing(newHeight)) {
-      newHeight <- trackName
-      trackName <- id
+      # (igv, "GENES", 120) puts the height in trackName;
+      # (igv, 120, trackName = "GENES") puts it in id
+      if (is.character(id)) {
+        newHeight <- trackName
+        trackName <- id
+      } else {
+        newHeight <- id
+      }
     } else if (missing(trackName) && !missing(newHeight)) {
       trackName <- id
     } else {

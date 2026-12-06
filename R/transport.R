@@ -386,8 +386,9 @@
             conn$outbox <- list()
             ws$onMessage(function(binary, text) {
                 msg <- jsonlite::fromJSON(text, simplifyVector = TRUE)
-                assign(.transportInputName(msg$name, msg$value), msg$value,
-                       envir = conn$inputs)
+                key <- .transportInputName(msg$name, msg$value, conn$expected)
+                if (!is.null(key))
+                    assign(key, msg$value, envir = conn$inputs)
             })
             # a replaced socket's close callback can run AFTER its
             # successor connected: clear only if we are still current
@@ -542,6 +543,7 @@
     conn$tracksDir <- self$tracksDir
     conn$dataObjs <- new.env(parent = emptyenv())
     conn$inputs <- new.env(parent = emptyenv())
+    conn$expected <- new.env(parent = emptyenv())
     conn$sessionEndCallbacks <- list()
     conn$closed <- FALSE
 
@@ -549,6 +551,7 @@
     self$session <- session
     # read-side aliases: inputs / dataObjs are environments shared with conn
     self$inputs <- conn$inputs
+    self$expected <- conn$expected
     self$dataObjs <- conn$dataObjs
     # read-only accessors for the live connection state (tests use these;
     # plain fields would go stale -- the callbacks only update `conn`)
@@ -601,13 +604,22 @@
 } # .startTransport
 
 #----------------------------------------------------------------------------------------------------
-# a reply carrying a requestId (igvShiny's {requestId, ...} replies) is kept
-# under "<name>#<requestId>", so two replies on the same input arriving
-# before either waiter reads them do not overwrite each other; other
-# inputs keep one slot per name.
-.transportInputName <- function(name, value) {
+# igvShiny's correlated replies ({requestId, ...} on one of these inputs) are
+# kept under "<name>#<requestId>", so two replies on the same input do not
+# overwrite each other, and only while a request registered that key in
+# `expected` (.igvShinyRequest): a late or unsolicited reply is dropped
+# (NULL). Other inputs, and these without a usable requestId, keep one slot
+# per name.
+.transportReplyInputs <- "^(currentGenomicRegionReply|trackNamesReply|svgReply)[.]"
+
+.transportInputName <- function(name, value, expected) {
+    if (!grepl(.transportReplyInputs, name))
+        return(name)
     id <- if (is.list(value)) value$requestId
-    if (length(id) == 1L && !is.na(id)) paste0(name, "#", id) else name
+    if (!is.numeric(id) || length(id) != 1L || !is.finite(id) || id != round(id))
+        return(name)
+    key <- sprintf("%s#%d", name, as.integer(id))
+    if (exists(key, envir = expected, inherits = FALSE)) key else NULL
 } # .transportInputName
 
 #----------------------------------------------------------------------------------------------------

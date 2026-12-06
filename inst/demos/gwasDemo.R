@@ -1,6 +1,7 @@
 library(igvR)
 igv <- igvR()
 setGenome(igv, "hg38")
+baseTracks <- getTrackNames(igv)
 setBrowserWindowTitle(igv, "gwas demo")
 
 tbl.gwas <- read.table(system.file(package="igvR", "extdata", "gwas", "bellenguez.bed"),
@@ -70,7 +71,7 @@ track <- GWASUrlTrack("igv sample", url,chrom.col=12, pos.col=13, pval.col=28,
                       trackHeight=100,
                       autoscale=FALSE, min=0, max=300,
                       colorTable=randomColors)
-removeTracksByName(igv, getTrackNames(igv)[-1])
+removeTracksByName(igv, setdiff(getTrackNames(igv), baseTracks))
 
 displayTrack(igv, track)
 
@@ -92,7 +93,7 @@ with(tbl.gwas_12, end - start)
 track <- GWASTrack("chr1,2", tbl.gwas_12, chrom.col=1, pos.col=2, pval.col=5,
                    trackHeight=80, autoscale=TRUE,
                    colorTable=randomColors)
-removeTracksByName(igv, getTrackNames(igv)[-1])
+removeTracksByName(igv, setdiff(getTrackNames(igv), baseTracks))
 
 displayTrack(igv, track)
 showGenomicRegion(igv, "chr1:50000001-50000010")

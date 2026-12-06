@@ -710,9 +710,21 @@ test_that("widget path: a second reply on the same input does not overwrite this
            value = list(requestId = 98L, region = "x:1-2")))
   expect_identical(getTrackNames(obj), c("sars genes", "a"))
   expect_identical(getGenomicRegion(obj)$string, "NC_045512.2:1-2000")
-  # the receiver keeps both replies of one input apart
+  # nothing unsolicited or late is kept
+  expect_length(grep("#", ls(tr$inputs), value = TRUE, fixed = TRUE), 0L)
+  # a reply injected for the NEXT request id before it is sent is dropped
+  nextId <- obj@widgetTransport$requestId + 1L
+  client$send(sprintf(paste0('{"name":"trackNamesReply.igvR",',
+                             '"value":{"requestId":%d,"trackNames":["injected"]}}'), nextId))
+  navPumpUntil(function() FALSE, seconds = 0.5)
+  expect_identical(getTrackNames(obj), c("sars genes", "a"))
+  # the receiver keeps two expected replies of one input apart, and drops
+  # one nobody expects
+  assign("trackNamesReply.igvR#7", TRUE, envir = tr$expected)
+  assign("trackNamesReply.igvR#8", TRUE, envir = tr$expected)
   client$send('{"name":"trackNamesReply.igvR","value":{"requestId":7,"trackNames":["x"]}}')
   client$send('{"name":"trackNamesReply.igvR","value":{"requestId":8,"trackNames":["y"]}}')
+  client$send('{"name":"trackNamesReply.igvR","value":{"requestId":9,"trackNames":["z"]}}')
   both <- function() {
     all(exists("trackNamesReply.igvR#8", envir = tr$inputs),
         exists("trackNamesReply.igvR#7", envir = tr$inputs))
@@ -720,4 +732,36 @@ test_that("widget path: a second reply on the same input does not overwrite this
   ok <- navPumpUntil(both)
   expect_true(ok)
   expect_identical(get("trackNamesReply.igvR#7", envir = tr$inputs)$trackNames, "x")
+  expect_false(exists("trackNamesReply.igvR#9", envir = tr$inputs))
+})
+
+# review P1 (#63 r1): a request started while another waits (e.g. from a
+# callback run by httpuv::service()) must not remove the outer reply
+test_that("a nested request leaves the outer request's reply alone", {
+  inputs <- new.env(parent = emptyenv())
+  expected <- new.env(parent = emptyenv())
+  obj <- methods::new("igvR")
+  obj@widgetTransport <- new.env(parent = emptyenv())
+  receive <- function(name, value) {
+    key <- igvR:::.transportInputName(name, value, expected)
+    if (!is.null(key)) assign(key, value, envir = inputs)
+  }
+  tr <- list(id = "igvR", inputs = inputs, expected = expected,
+             session = list(sendCustomMessage = function(type, message) {
+               receive("trackNamesReply.igvR",
+                       list(requestId = message$requestId,
+                            trackNames = paste0("reply", message$requestId)))
+               if (message$requestId == 1L)
+                 expect_identical(
+                     igvR:::.igvShinyRequest(obj, "getTrackNames",
+                                             "trackNamesReply")$trackNames,
+                     "reply2")
+             }))
+  local_mocked_bindings(.widgetTransportRequired = function(obj) tr)
+  old <- options(igvR.timeout = 1)
+  on.exit(options(old), add = TRUE)
+  x <- igvR:::.igvShinyRequest(obj, "getTrackNames", "trackNamesReply")
+  expect_identical(x$trackNames, "reply1")
+  expect_length(ls(inputs), 0L)
+  expect_length(ls(expected), 0L)
 })

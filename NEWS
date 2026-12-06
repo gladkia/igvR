@@ -7,8 +7,10 @@ CHANGES IN VERSION 1.35.11
       The first argument is now named session, so obj = no longer does, and
       saveToSVG() takes the file name positionally: saveToSVG(igv, "x.svg")
       (filename = no longer does). Imports igvShiny (>= 1.11.5).
-    o Widget transport: replies carrying a request id are kept per request,
-      so two replies on the same input no longer overwrite each other, and
+    o Widget transport: replies carrying a request id are kept per request
+      and only while that request waits, so two replies on the same input
+      no longer overwrite each other and late or unsolicited ones are
+      dropped, and
       the page replays messages queued before igvShiny.js registered its
       handlers in arrival order (load, remove, getTrackNames no longer
       lists the removed track). getGenomicRegion() always sends a request
