@@ -1,11 +1,15 @@
-# M2 stage 3b: showGenomicRegion, getGenomicRegion and removeTracksByName
-# are igvShiny's S4 generics with an igvR method, so attaching igvShiny
-# after igvR no longer masks igvR's functions.
+# M2 stage 3b/5: showGenomicRegion, getGenomicRegion, removeTracksByName,
+# zoomIn, zoomOut, getTrackNames, setTrackHeight, showTrackLabels and
+# saveToSVG are igvShiny's S4 generics with an igvR method, so attaching
+# igvShiny after igvR no longer masks igvR's functions.
+sharedGenerics <- c("showGenomicRegion", "getGenomicRegion", "removeTracksByName",
+                    "zoomIn", "zoomOut", "getTrackNames", "setTrackHeight",
+                    "showTrackLabels", "saveToSVG")
 
 skip_if_not_installed("igvShiny")
 
 test_that("igvR adds methods to igvShiny's generics, it defines none of its own", {
-  for (f in c("showGenomicRegion", "getGenomicRegion", "removeTracksByName")) {
+  for (f in sharedGenerics) {
     fdef <- getExportedValue("igvShiny", f)
     expect_identical(fdef@package, "igvShiny")
     expect_identical(getExportedValue("igvR", f)@package, "igvShiny")
@@ -63,6 +67,55 @@ test_that("the igvShiny session method still answers through igvR's export", {
   expect_identical(sent$message, list(region = "MEF2C", elementID = "igvShiny_0"))
 })
 
+test_that("stage 5 generics reach the igvR method on the default transport", {
+  obj <- methods::new("igvR")
+  sent <- new.env(parent = emptyenv())
+  sent$msgs <- list()
+  svg <- tempfile(fileext = ".svg")
+  on.exit(unlink(svg))
+  with_mocked_bindings(
+      send = function(obj, msg) {
+        sent$msgs[[length(sent$msgs) + 1L]] <- msg
+        invisible(NULL)
+      },
+      browserResponseReady = function(obj) TRUE,
+      getBrowserResponse = function(obj) "<svg/>",
+      .package = "igvR",
+      code = {
+        igvShiny::zoomIn(obj)
+        zoomOut(obj)
+        showTrackLabels(obj, FALSE)
+        igvShiny::showTrackLabels(obj, newState = TRUE)
+        setTrackHeight(obj, "GENES", 120)
+        setTrackHeight(obj, "GENES", newHeight = 120)
+        igvShiny::setTrackHeight(obj, trackName = "GENES", newHeight = 120)
+        setTrackHeight(obj, 120, trackName = "GENES")
+        setTrackHeight(obj, factor("GENES"), 120)
+        getTrackNames(obj)
+        res <- saveToSVG(obj, svg)
+      })
+  cmds <- vapply(sent$msgs, function(m) m$cmd, "")
+  expect_identical(cmds, c("zoomIn", "zoomOut", "showTrackLabels", "showTrackLabels",
+                           rep("setBrowserTrackHeight", 5L), "getTrackNames", "getSVG"))
+  expect_identical(sent$msgs[[3]]$payload, list(newState = FALSE))
+  expect_identical(sent$msgs[[4]]$payload, list(newState = TRUE))
+  for (i in 5:8)
+    expect_identical(sent$msgs[[i]]$payload, list(trackName = "GENES", newHeight = 120))
+  expect_identical(sent$msgs[[9]]$payload, list(trackName = factor("GENES"), newHeight = 120))
+  expect_identical(readLines(svg), "<svg/>")
+  expect_identical(res, sprintf("6 characters written to %s", svg))
+
+  # wrong argument shapes fail before anything is sent
+  n <- length(sent$msgs)
+  expect_error(zoomIn(obj, "igvShiny_0"), "without id")
+  expect_error(getTrackNames(obj, requestId = 3), "without requestId")
+  expect_error(showTrackLabels(obj), "newState once")
+  expect_error(setTrackHeight(obj, "GENES"), "once each")
+  expect_error(setTrackHeight(obj, "GENES", "OTHER", 120), "once each")
+  expect_error(saveToSVG(obj), "file name")
+  expect_length(sent$msgs, n)
+})
+
 test_that("attach order of igvR and igvShiny does not matter", {
   # the child process loads igvR from the library, so the probe only means
   # something when this process runs that same installed igvR (R CMD check),
@@ -83,7 +136,7 @@ test_that("attach order of igvR and igvShiny does not matter", {
   probe <- function(first, second) {
     code <- sprintf(paste0(
         "suppressPackageStartupMessages({library(%s); library(%s)});",
-        "ok <- vapply(c('showGenomicRegion', 'getGenomicRegion', 'removeTracksByName'),",
+        "ok <- vapply(c(", toString(sprintf("'%s'", sharedGenerics)), "),",
         " function(f) !is.null(methods::getMethod(get(f), 'igvR', optional = TRUE)),",
         " logical(1));",
         "cat(normalizePath(getNamespaceInfo('igvR', 'path')),",

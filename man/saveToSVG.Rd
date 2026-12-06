@@ -5,16 +5,26 @@
 \alias{saveToSVG}
 \title{Get entire igv browser image in svg}
 \usage{
-\S4method{saveToSVG}{igvR}(obj, filename)
+\S4method{saveToSVG}{igvR}(session, id, requestId = NULL)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
 
-\item{filename}{character string, the name of the file to which the svg text will be written}
+\item{id}{character string, the name of the file to which the svg text will
+be written: \code{saveToSVG(igv, "view.svg")}. igvShiny's generic has no
+\code{filename} argument, so the file name is given positionally (or as \code{id = })}
+
+\item{requestId}{not used by igvR (it numbers its own requests); leave it out}
 }
 \value{
-A character vector
+A character string: the number of characters written, and the file
 }
 \description{
 Get entire igv browser image in svg
+}
+\details{
+On the widget transport the SVG comes from igvShiny's saveToSVG
+handler, after the track loads and removals already sent; the file is
+written here, in R. The wait is bounded by \code{getOption("igvR.timeout", 30)}.
 }

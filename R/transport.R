@@ -386,7 +386,14 @@
             conn$outbox <- list()
             ws$onMessage(function(binary, text) {
                 msg <- jsonlite::fromJSON(text, simplifyVector = TRUE)
-                assign(msg$name, msg$value, envir = conn$inputs)
+                # the requestId is checked on the unsimplified value:
+                # simplifyVector turns [7] into the same R value as 7
+                raw <- if (is.character(msg$name) &&
+                           grepl(.transportReplyInputs, msg$name[1]))
+                    jsonlite::fromJSON(text, simplifyVector = FALSE)$value
+                key <- .transportInputName(msg$name, raw, conn$expected)
+                if (!is.null(key))
+                    assign(key, msg$value, envir = conn$inputs)
             })
             # a replaced socket's close callback can run AFTER its
             # successor connected: clear only if we are still current
@@ -541,6 +548,7 @@
     conn$tracksDir <- self$tracksDir
     conn$dataObjs <- new.env(parent = emptyenv())
     conn$inputs <- new.env(parent = emptyenv())
+    conn$expected <- new.env(parent = emptyenv())
     conn$sessionEndCallbacks <- list()
     conn$closed <- FALSE
 
@@ -548,6 +556,7 @@
     self$session <- session
     # read-side aliases: inputs / dataObjs are environments shared with conn
     self$inputs <- conn$inputs
+    self$expected <- conn$expected
     self$dataObjs <- conn$dataObjs
     # read-only accessors for the live connection state (tests use these;
     # plain fields would go stale -- the callbacks only update `conn`)
@@ -598,6 +607,29 @@
     }
     self
 } # .startTransport
+
+#----------------------------------------------------------------------------------------------------
+# igvShiny's correlated replies ({requestId, ...} on one of these inputs) are
+# kept under "<name>#<requestId>", so two replies on the same input do not
+# overwrite each other, and only while a request registered that key in
+# `expected` (.igvShinyRequest). Anything else on these inputs - a late or
+# unsolicited reply, a missing, misspelled or non-integer requestId - is
+# dropped (NULL). Other inputs keep one slot per name.
+.transportReplyInputs <- "^(currentGenomicRegionReply|trackNamesReply|svgReply)[.]"
+
+# `value` is the reply as decoded without simplification (a JSON array is
+# a list, never a numeric vector).
+.transportInputName <- function(name, value, expected) {
+    if (!grepl(.transportReplyInputs, name))
+        return(name)
+    # [[ matches exactly; $ would accept a field named requestIdentifier
+    id <- if (is.list(value) && "requestId" %in% names(value)) value[["requestId"]]
+    if (!is.numeric(id) || length(id) != 1L || !is.finite(id) ||
+        id != round(id) || abs(id) > .Machine$integer.max)
+        return(NULL)
+    key <- sprintf("%s#%d", name, as.integer(id))
+    if (exists(key, envir = expected, inherits = FALSE)) key else NULL
+} # .transportInputName
 
 #----------------------------------------------------------------------------------------------------
 # block (with timeout) until the page has sent input `name`; pumps

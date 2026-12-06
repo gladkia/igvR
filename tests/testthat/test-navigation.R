@@ -98,36 +98,41 @@ sarsNavOptions <- function(initialLocus = "NC_045512.2:1-2000") {
 }
 
 # the page side of the navigation protocol, played by a websocket client:
-# records every frame, answers getGenomicRegion with page$region the way
-# igvShiny.js does: with a requestId (igvShiny >= 1.11.3) on
-# currentGenomicRegionReply.<elementID> as list(requestId, region), after
-# page$before (frames sent first: stale replies, locuschange events);
-# without one on currentGenomicRegion.<elementID>.
+# records every frame and answers the requests the way igvShiny.js does,
+# list(requestId, <field>) on <prefix>Reply.<elementID>: getGenomicRegion
+# with page$region, getTrackNames with page$trackNames, saveToSVG with
+# page$svg. page$before frames (stale replies, locuschange events) go out
+# before the answer, page$after frames right after it.
 navPage <- function(client) {
   page <- new.env(parent = emptyenv())
   page$frames <- list()
   page$raw <- character(0)
   page$region <- "NC_045512.2:1-2000"
+  page$trackNames <- c("sars genes", "a")
+  page$svg <- "<svg></svg>"
   page$before <- list()
+  page$after <- list()
   send <- function(name, value) {
     client$send(as.character(jsonlite::toJSON(
-        list(name = name, value = value), auto_unbox = TRUE)))
+        list(name = name, value = value), auto_unbox = TRUE, null = "null")))
   }
+  replies <- list(getGenomicRegion = c("currentGenomicRegionReply.", "region"),
+                  getTrackNames = c("trackNamesReply.", "trackNames"),
+                  saveToSVG = c("svgReply.", "svg"))
   client$onMessage(function(event) {
     frame <- jsonlite::fromJSON(event$data)
     page$frames[[length(page$frames) + 1L]] <- frame
     page$raw <- c(page$raw, event$data)
-    if (identical(frame$type, "getGenomicRegion")) {
+    r <- replies[[frame$type]]
+    if (!is.null(r)) {
       id <- frame$message$elementID
       for (b in page$before) send(sprintf(b$name, id), b$value)
-      if (isFALSE(page$answer)) {
-        NULL
-      } else if (is.null(frame$message$requestId)) {
-        send(paste0("currentGenomicRegion.", id), page$region)
-      } else {
-        send(paste0("currentGenomicRegionReply.", id),
-             list(requestId = frame$message$requestId, region = page$region))
+      if (!isFALSE(page$answer)) {
+        value <- list(requestId = frame$message$requestId)
+        value[r[2]] <- list(page[[r[2]]])
+        send(paste0(r[1], id), value)
       }
+      for (b in page$after) send(sprintf(b$name, id), b$value)
     }
   })
   page
@@ -177,11 +182,11 @@ test_that("widget path: showGenomicRegion sends igvShiny's message verbatim", {
 })
 
 #----------------------------------------------------------------------------------------------------
-# 2. getGenomicRegion requests it the way igvShiny does (message
-# list(elementID = id), type "getGenomicRegion") and waits for the input
-# igvShiny.js sets in reply: currentGenomicRegion.<id> (igvShiny.js:658).
+# 2. getGenomicRegion requests it from igvShiny's handler (message
+# list(elementID = id, requestId), type "getGenomicRegion") and waits for
+# the reply on currentGenomicRegionReply.<id>.
 # The returned shape is the default path's: .parseChromLocString output.
-test_that("widget path: getGenomicRegion waits for currentGenomicRegion.igvR", {
+test_that("widget path: getGenomicRegion waits for currentGenomicRegionReply.igvR", {
   skip_if_not_installed("websocket")
   w <- startNavIgvR()
   on.exit(closeNavIgvR(w))
@@ -224,7 +229,6 @@ test_that("widget path: getGenomicRegion waits for currentGenomicRegion.igvR", {
 
 test_that("widget path: getGenomicRegion with a requestId ignores stale replies and events", {
   skip_if_not_installed("websocket")
-  local_mocked_bindings(.igvShinyAnswersRegionRequests = function() TRUE)
   w <- startNavIgvR()
   on.exit(closeNavIgvR(w))
   obj <- w$obj
@@ -259,22 +263,6 @@ test_that("widget path: getGenomicRegion with a requestId ignores stale replies 
   t0 <- Sys.time()
   expect_error(getGenomicRegion(obj), "timed out")
   expect_lt(as.numeric(difftime(Sys.time(), t0, units = "secs")), 5)
-})
-
-test_that("widget path: getGenomicRegion with an older igvShiny sends no requestId", {
-  skip_if_not_installed("websocket")
-  local_mocked_bindings(.igvShinyAnswersRegionRequests = function() FALSE)
-  w <- startNavIgvR()
-  on.exit(closeNavIgvR(w))
-  obj <- w$obj
-  tr <- igvR:::.widgetTransport(obj)
-  client <- navClient(tr)
-  on.exit(try(client$close(), silent = TRUE), add = TRUE)
-  page <- navPage(client)
-  page$region <- "NC_045512.2:100-600"
-  expect_identical(getGenomicRegion(obj)$string, "NC_045512.2:100-600")
-  expect_identical(navFramesOfType(page, "getGenomicRegion")[[1]]$message,
-                   list(elementID = "igvR"))
 })
 
 test_that("widget path: getGenomicRegion returns the retry hint for a non-locus reply", {
@@ -636,4 +624,160 @@ test_that("default path: navigation methods never touch the widget transport", {
   # six BrowserViz requests, none of them widget frames
   expect_length(sent$msgs, 6L)
   expect_null(igvR:::.widgetTransport(obj))
+})
+
+#----------------------------------------------------------------------------------------------------
+# M2 stage 5: zoomIn, zoomOut, showTrackLabels and setTrackHeight send
+# igvShiny's own messages (its ANY methods on the transport session);
+# getTrackNames and saveToSVG wait for the requestId reply.
+test_that("widget path: stage 5 commands send igvShiny's messages", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- navClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- navPage(client)
+
+  quiet <- list(value = "", visible = FALSE)
+  expect_identical(withVisible(zoomIn(obj)), quiet)
+  expect_identical(withVisible(zoomOut(obj)), quiet)
+  expect_identical(withVisible(showTrackLabels(obj, FALSE)), quiet)
+  expect_identical(withVisible(setTrackHeight(obj, "a", 120)), quiet)
+  ok <- navPumpUntil(function() length(page$frames) == 4L)
+  expect_true(ok)
+  expect_identical(vapply(page$frames, function(f) f$type, ""),
+                   c("zoomIn", "zoomOut", "showTrackLabels", "setTrackHeight"))
+  expect_identical(page$frames[[1]]$message, list(elementID = "igvR"))
+  expect_identical(page$frames[[3]]$message, list(elementID = "igvR", newState = FALSE))
+  expect_identical(page$frames[[4]]$message,
+                   list(elementID = "igvR", trackName = "a", newHeight = 120L))
+  # igvShiny's validation applies: a non-positive height is refused unsent
+  expect_error(setTrackHeight(obj, "a", 0))
+  expect_length(page$frames, 4L)
+  expect_false(browserResponseReady(obj))
+})
+
+test_that("widget path: getTrackNames and saveToSVG return the page's reply", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- navClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- navPage(client)
+
+  expect_identical(getTrackNames(obj), c("sars genes", "a"))
+  page$trackNames <- character(0)
+  expect_identical(getTrackNames(obj), character(0))
+  svg <- tempfile(fileext = ".svg")
+  on.exit(unlink(svg), add = TRUE)
+  expect_identical(saveToSVG(obj, svg), sprintf("11 characters written to %s", svg))
+  expect_identical(readLines(svg), "<svg></svg>")
+  frames <- page$frames
+  expect_identical(vapply(frames, function(f) f$type, ""),
+                   c("getTrackNames", "getTrackNames", "saveToSVG"))
+  expect_identical(lapply(frames, function(f) f$message$requestId), list(1L, 2L, 3L))
+  # a render failure (svg null) is an error, and no file is written
+  page$svg <- NULL
+  unlink(svg)
+  expect_error(saveToSVG(obj, svg), "could not render")
+  expect_false(file.exists(svg))
+  # nothing is left behind in the inputs
+  expect_length(grep("#", ls(tr$inputs), value = TRUE, fixed = TRUE), 0L)
+})
+
+# review P1 (igvShiny #210 r1): a reply to another request on the same input,
+# arriving in the same service() call as this request's reply, must not
+# overwrite it (one slot per input name used to time this call out)
+test_that("widget path: a second reply on the same input does not overwrite this one", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- navClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- navPage(client)
+  old <- options(igvR.timeout = 2)
+  on.exit(options(old), add = TRUE)
+  page$after <- list(
+      list(name = "trackNamesReply.%s",
+           value = list(requestId = 99L, trackNames = "stale")),
+      list(name = "currentGenomicRegionReply.%s",
+           value = list(requestId = 98L, region = "x:1-2")))
+  expect_identical(getTrackNames(obj), c("sars genes", "a"))
+  expect_identical(getGenomicRegion(obj)$string, "NC_045512.2:1-2000")
+  # nothing unsolicited or late is kept
+  expect_length(grep("#", ls(tr$inputs), value = TRUE, fixed = TRUE), 0L)
+  # a reply injected for the NEXT request id before it is sent is dropped
+  # sync: the receiver handles frames of one socket in order, so once a
+  # marker sent after them is stored, the frames before it were handled
+  sync <- new.env(parent = emptyenv())
+  sync$n <- 0L
+  sendThenSync <- function(frames) {
+    sync$n <- sync$n + 1L
+    marker <- paste0("marker", sync$n)
+    for (f in frames) client$send(f)
+    client$send(sprintf('{"name":"%s","value":true}', marker))
+    expect_true(navPumpUntil(function() exists(marker, envir = tr$inputs)))
+  }
+  nextId <- obj@widgetTransport$requestId + 1L
+  sendThenSync(sprintf(paste0('{"name":"trackNamesReply.igvR",',
+                              '"value":{"requestId":%d,"trackNames":["injected"]}}'), nextId))
+  expect_length(grep("#", ls(tr$inputs), value = TRUE, fixed = TRUE), 0L)
+  expect_identical(getTrackNames(obj), c("sars genes", "a"))
+  # the receiver keeps two expected replies of one input apart, and drops
+  # one nobody expects
+  assign("trackNamesReply.igvR#7", TRUE, envir = tr$expected)
+  assign("trackNamesReply.igvR#8", TRUE, envir = tr$expected)
+  sendThenSync(c(
+      '{"name":"trackNamesReply.igvR","value":{"requestId":7,"trackNames":["x"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":8,"trackNames":["y"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":9,"trackNames":["z"]}}'))
+  expect_identical(get("trackNamesReply.igvR#7", envir = tr$inputs)$trackNames, "x")
+  expect_identical(get("trackNamesReply.igvR#8", envir = tr$inputs)$trackNames, "y")
+  expect_false(exists("trackNamesReply.igvR#9", envir = tr$inputs))
+  # malformed ids on a reply input are dropped, not stored under the bare name
+  sendThenSync(c(
+      '{"name":"trackNamesReply.igvR","value":{"requestIdentifier":7,"trackNames":["p"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":"8","trackNames":["s"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":7.5,"trackNames":["f"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":[7],"trackNames":["a"]}}'))
+  expect_false(exists("trackNamesReply.igvR", envir = tr$inputs))
+  expect_identical(get("trackNamesReply.igvR#7", envir = tr$inputs)$trackNames, "x")
+  expect_identical(get("trackNamesReply.igvR#8", envir = tr$inputs)$trackNames, "y")
+})
+
+# review P1 (#63 r1): a request started while another waits (e.g. from a
+# callback run by httpuv::service()) must not remove the outer reply
+test_that("a nested request leaves the outer request's reply alone", {
+  inputs <- new.env(parent = emptyenv())
+  expected <- new.env(parent = emptyenv())
+  obj <- methods::new("igvR")
+  obj@widgetTransport <- new.env(parent = emptyenv())
+  receive <- function(name, value) {
+    key <- igvR:::.transportInputName(name, value, expected)
+    if (!is.null(key)) assign(key, value, envir = inputs)
+  }
+  tr <- list(id = "igvR", inputs = inputs, expected = expected,
+             session = list(sendCustomMessage = function(type, message) {
+               receive("trackNamesReply.igvR",
+                       list(requestId = message$requestId,
+                            trackNames = paste0("reply", message$requestId)))
+               if (message$requestId == 1L)
+                 expect_identical(
+                     igvR:::.igvShinyRequest(obj, "getTrackNames",
+                                             "trackNamesReply")$trackNames,
+                     "reply2")
+             }))
+  local_mocked_bindings(.widgetTransportRequired = function(obj) tr)
+  old <- options(igvR.timeout = 1)
+  on.exit(options(old), add = TRUE)
+  x <- igvR:::.igvShinyRequest(obj, "getTrackNames", "trackNamesReply")
+  expect_identical(x$trackNames, "reply1")
+  expect_length(ls(inputs), 0L)
+  expect_length(ls(expected), 0L)
 })

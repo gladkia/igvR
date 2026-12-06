@@ -5,15 +5,19 @@
 \alias{showTrackLabels}
 \title{Hide or show igv track labels}
 \usage{
-\S4method{showTrackLabels}{igvR}(obj, newState)
+\S4method{showTrackLabels}{igvR}(session, id, newState)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
 
-\item{newState}{logigal, either TRUE or FALSE}
+\item{id}{the state when given positionally, \code{showTrackLabels(igv, FALSE)};
+leave it out when passing \code{newState = }}
+
+\item{newState}{logical, either TRUE or FALSE}
 }
 \value{
-""
+\code{""}, invisibly
 }
 \description{
 Hide or show igv track labels
