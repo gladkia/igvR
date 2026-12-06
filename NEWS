@@ -67,6 +67,9 @@ CHANGES IN VERSION 1.35.10
         chromosomes does not run (the transport's stand-in session has no
         genome registry); a track on unknown chromosomes simply draws
         nothing.
+      - On the widget path, an app-relative "tracks/..." url (a file put
+        into TRACKS_DIR by hand) is refused; give an http(s) url or a
+        local-file track.
       - On the widget path, displayTrack() returns once the message is sent;
         two displayTrack() calls with the same track name in quick
         succession can leave both tracks, because igvShiny.js does not

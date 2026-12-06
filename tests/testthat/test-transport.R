@@ -679,11 +679,11 @@ test_that("relocation leaves non-file fields and file-less messages alone", {
       list(region = "chr1:1-100", elementID = tr$id)))
 })
 
-# review r3/r4: app-relative urls a user passes to remote loaders
-# ("tracks/reads.bam" for a file in TRACKS_DIR) are served from the private
-# route, data and index -- by a COPY: the user's files stay for other
-# widgets and survive close. Builder-written files (registry) still move.
-test_that("app-relative bam, cram and GFF3 urls are copied to the private route", {
+# review r3-r5: an app-relative url a user passes to a remote loader
+# ("tracks/reads.bam" for a file in TRACKS_DIR) is refused with a clear
+# error, and the user's files (and symlinks) are left untouched. Moving
+# took them from other widgets, copying went stale.
+test_that("app-relative user urls are refused and the user's files stay", {
   root <- tempfile("hermes-userroot-")
   dir.create(root)
   old <- Sys.getenv("TRACKS_DIR", unset = NA)
@@ -694,29 +694,27 @@ test_that("app-relative bam, cram and GFF3 urls are copied to the private route"
   })
   skip_if(normalizePath(igvShiny::get_tracks_dir()) != normalizePath(root),
           "igvShiny does not read TRACKS_DIR at call time")
-  files <- c("r3.bam", "r3.bam.bai", "r3.cram", "r3.cram.crai", "r3.gff3.gz",
-             "r3.gff3.gz.tbi")
-  for (f in files) writeLines("x", file.path(root, f))
-  send <- function(tr) {
-    tr$session$sendCustomMessage("loadBamTrackFromURL",
-        list(elementID = tr$id, bam = "tracks/r3.bam", index = "tracks/r3.bam.bai"))
-    tr$session$sendCustomMessage("loadCramTrackFromURL",
-        list(elementID = tr$id, cram = "tracks/r3.cram", index = "tracks/r3.cram.crai"))
-    tr$session$sendCustomMessage("loadGFF3TrackFromURL",
-        list(elementID = tr$id, dataURL = "tracks/r3.gff3.gz",
-             indexURL = "tracks/r3.gff3.gz.tbi"))
-  }
-  tr1 <- startTestTransport()
-  tr2 <- startTestTransport()
-  send(tr1)
-  send(tr2)
-  for (f in files) {
-    expect_identical(curlStatus(paste0(tr1$url, "tracks/", f)), "200", info = f)
-    expect_identical(curlStatus(paste0(tr2$url, "tracks/", f)), "200", info = f)
-  }
-  closeTestTransport(tr1)
-  closeTestTransport(tr2)
-  expect_true(all(file.exists(file.path(root, files))))
+  writeLines("x", file.path(root, "r3.bam"))
+  writeLines("x", file.path(root, "r3.bam.bai"))
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr), add = TRUE)
+  expect_error(tr$session$sendCustomMessage("loadBamTrackFromURL",
+      list(elementID = tr$id, bam = "tracks/r3.bam", index = "tracks/r3.bam.bai")),
+      "app-relative url 'tracks/r3.bam' is not supported")
+  expect_error(tr$session$sendCustomMessage("loadGFF3TrackFromURL",
+      list(elementID = tr$id, dataURL = "tracks/r3.bam", indexURL = "")),
+      "not supported")
+  expect_true(all(file.exists(file.path(root, c("r3.bam", "r3.bam.bai")))))
+
+  # a symlink to a REGISTERED builder file is still the user's entry
+  reg <- igvShiny:::.trackFile(tr$session, ".bed")
+  writeLines("chr1\t1\t2", reg)
+  link <- file.path(root, "user-link.bed")
+  skip_if_not(isTRUE(file.symlink(reg, link)), "no symlinks here")
+  expect_error(tr$session$sendCustomMessage("loadBedTrackFromFile",
+      list(elementID = tr$id, bedFilepath = "tracks/user-link.bed")), "not supported")
+  expect_true(nzchar(Sys.readlink(link)))
+  expect_true(file.exists(reg))
 })
 
 # review r4: builder-written files are still MOVED out of the shared root

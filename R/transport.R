@@ -175,19 +175,20 @@
 # igvShiny's CURRENT root before the one at creation, since TRACKS_DIR can
 # change after the transport started. A named file found in none of them
 # (nor already in tracksDir) is an error, not a silent 404.
-# builder-written files, then app-relative urls a user can give remote
-# loaders ("tracks/reads.bam" for a file put into TRACKS_DIR): bam/cram +
-# index (alignment), dataURL/indexURL (GFF3)
+# builder-written fields, then the url fields of the remote loaders (bam,
+# cram, index, dataURL, indexURL): there a "tracks/..." value is one a user
+# typed, which the transport refuses (see .transportRelocateFiles)
 .transportFileFields <- c("bedFilepath", "bedpeFilepath", "vcfDataFilepath",
                           "gwasDataFilepath", "bamDataFilepath", "filePath",
                           "url", "dataUrl",
                           "bam", "cram", "index", "dataURL", "indexURL")
 
 # owned(src): TRUE for a file an igvShiny builder wrote for this session
-# (its registry), which is moved; any other file -- one a user put into
-# TRACKS_DIR and named by an app-relative url -- is copied, never moved:
-# moving would take it from other widgets and the close cleanup would
-# delete it.
+# (its registry); only those are moved. Any other "tracks/..." file -- one a
+# user put into TRACKS_DIR and named by an app-relative url -- is an error:
+# moving it takes it from other widgets (and close deletes it), a copy goes
+# stale when the user replaces the file. Use an http(s) url or a local-file
+# track instead.
 .transportRelocateFiles <- function(message, tracksRoots, tracksDir,
                                     owned = function(src) TRUE) {
     if (is.list(message)) {
@@ -211,8 +212,14 @@
                                          fname, toString(tracksRoots)))
                         next   # no sidecar: fine
                     }
-                    ok <- if (owned(src)) file.rename(src, dst) else file.copy(src, dst)
-                    if (!ok)
+                    if (!owned(src)) {
+                        if (i == 1L)
+                            stop(sprintf(paste0("app-relative url '%s' is not supported on ",
+                                                "the widget transport: give an http(s) url ",
+                                                "or a local-file track"), v), call. = FALSE)
+                        next   # unregistered sidecar: leave it
+                    }
+                    if (!file.rename(src, dst))
                         stop(sprintf("cannot move track file '%s' into '%s'",
                                      src, tracksDir))
                 }
@@ -413,10 +420,12 @@
             current <- tryCatch(igvShiny::get_tracks_dir(), error = function(e) NULL)
             unique(c(current, conn$tracksRoot))
         }
+        # the directory entry itself, not its target: a symlink to a
+        # registered file is not registered (parent normalized, basename kept)
+        entry <- function(x) file.path(normalizePath(dirname(x), mustWork = FALSE), basename(x))
         owned <- function(src) {
-            paths <- session$userData$igvShinyTrackFiles$paths
-            normalizePath(src, mustWork = FALSE) %in%
-                normalizePath(as.character(paths), mustWork = FALSE)
+            paths <- as.character(session$userData$igvShinyTrackFiles$paths)
+            length(paths) > 0L && entry(src) %in% entry(paths)
         }
         message <- .transportRelocateFiles(message, roots, conn$tracksDir, owned)
         # json_verbatim, as in Shiny's own sender: igvShiny's inline-table
