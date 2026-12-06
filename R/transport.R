@@ -386,7 +386,12 @@
             conn$outbox <- list()
             ws$onMessage(function(binary, text) {
                 msg <- jsonlite::fromJSON(text, simplifyVector = TRUE)
-                key <- .transportInputName(msg$name, msg$value, conn$expected)
+                # the requestId is checked on the unsimplified value:
+                # simplifyVector turns [7] into the same R value as 7
+                raw <- if (is.character(msg$name) &&
+                           grepl(.transportReplyInputs, msg$name[1]))
+                    jsonlite::fromJSON(text, simplifyVector = FALSE)$value
+                key <- .transportInputName(msg$name, raw, conn$expected)
                 if (!is.null(key))
                     assign(key, msg$value, envir = conn$inputs)
             })
@@ -612,6 +617,8 @@
 # dropped (NULL). Other inputs keep one slot per name.
 .transportReplyInputs <- "^(currentGenomicRegionReply|trackNamesReply|svgReply)[.]"
 
+# `value` is the reply as decoded without simplification (a JSON array is
+# a list, never a numeric vector).
 .transportInputName <- function(name, value, expected) {
     if (!grepl(.transportReplyInputs, name))
         return(name)

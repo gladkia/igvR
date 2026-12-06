@@ -744,7 +744,8 @@ test_that("widget path: a second reply on the same input does not overwrite this
   sendThenSync(c(
       '{"name":"trackNamesReply.igvR","value":{"requestIdentifier":7,"trackNames":["p"]}}',
       '{"name":"trackNamesReply.igvR","value":{"requestId":"8","trackNames":["s"]}}',
-      '{"name":"trackNamesReply.igvR","value":{"requestId":7.5,"trackNames":["f"]}}'))
+      '{"name":"trackNamesReply.igvR","value":{"requestId":7.5,"trackNames":["f"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":[7],"trackNames":["a"]}}'))
   expect_false(exists("trackNamesReply.igvR", envir = tr$inputs))
   expect_identical(get("trackNamesReply.igvR#7", envir = tr$inputs)$trackNames, "x")
   expect_identical(get("trackNamesReply.igvR#8", envir = tr$inputs)$trackNames, "y")
