@@ -96,8 +96,8 @@ reference and many examples in vignettes (see the **Articles** menu).
   [`BedpeInteractionsTrack-class`](igvR-track-classes.md)
   [`GFF3Track-class`](igvR-track-classes.md) : Track classes re-exported
   from igvShiny
-- [`parseAndValidateGenomeSpec()`](parseAndValidateGenomeSpec.md) :
-  parseAndValidateGenomeSpec
+- [`parseAndValidateGenomeSpec`](parseAndValidateGenomeSpec.md) :
+  Validate a genome specification (from igvShiny)
 - [`ping(`*`<igvR>`*`)`](ping.md) : Test the connection between your R
   session and the webapp
 - [`removeTracksByName(`*`<igvR>`*`)`](removeTracksByName.md) : Remove
