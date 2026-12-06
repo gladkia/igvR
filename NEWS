@@ -72,8 +72,9 @@ CHANGES IN VERSION 1.35.10
         local-file track.
       - On the widget path, displayTrack() returns once the message is sent;
         two displayTrack() calls with the same track name in quick
-        succession can leave both tracks, because igvShiny.js does not
-        report when a load finishes (to be fixed in igvShiny).
+        succession can leave both tracks with igvShiny < 1.11.4, whose
+        igvShiny.js does not order loads and removals (fixed in igvShiny
+        1.11.4).
     o The Track class itself is not re-exported (rtracklayer, which igvR
       imports, also defines a class "Track", and the re-export made every
       load print "Found more than one class"). The Track() constructor is
