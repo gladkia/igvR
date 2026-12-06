@@ -19,3 +19,12 @@ names its first argument \code{session})}
 \description{
 zoom the genome view in by a factor of 2
 }
+\examples{
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   showGenomicRegion(igv, "MEF2C")
+   zoomIn(igv)
+}
+
+}

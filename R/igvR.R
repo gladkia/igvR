@@ -897,6 +897,14 @@ setMethod("showGenomicRegion", "igvR", function(session, id, region) {
 #' @export zoomIn zoomOut getTrackNames setTrackHeight showTrackLabels saveToSVG
 #' @export
 #'
+#' @examples
+#' if (interactive()) {
+#'    igv <- igvR()
+#'    setGenome(igv, "hg38")
+#'    showGenomicRegion(igv, "MEF2C")
+#'    zoomOut(igv)
+#' }
+#'
 setMethod("zoomOut", "igvR", function(session, id) {
   .noViewerId(id, "zoomOut")
   .widgetOrBrowserViz(session, function(tr) igvShiny::zoomOut(tr$session, tr$id),
@@ -916,6 +924,14 @@ setMethod("zoomOut", "igvR", function(session, id) {
 #' @return  \code{""}; on the widget transport invisibly, once the request is sent
 #'
 #' @export
+#'
+#' @examples
+#' if (interactive()) {
+#'    igv <- igvR()
+#'    setGenome(igv, "hg38")
+#'    showGenomicRegion(igv, "MEF2C")
+#'    zoomIn(igv)
+#' }
 #'
 setMethod("zoomIn", "igvR", function(session, id) {
   .noViewerId(id, "zoomIn")
@@ -961,6 +977,14 @@ setMethod("zoomIn", "igvR", function(session, id) {
 #' @return  ""
 #'
 #' @export
+#'
+#' @examples
+#' if (interactive()) {
+#'    igv <- igvR()
+#'    setGenome(igv, "hg38")
+#'    setTrackClickFunction(igv, list(arguments = "track, popoverData",
+#'                                    body = "return 'clicked';"))
+#' }
 #'
 setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
   payload <- list(jsFunction = javascriptFunction)
@@ -1797,6 +1821,14 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 #'
 #' @export
 #'
+#' @examples
+#' if (interactive()) {
+#'    igv <- igvR()
+#'    setGenome(igv, "hg38")
+#'    showTrackLabels(igv, FALSE)
+#'    showTrackLabels(igv, TRUE)
+#' }
+#'
 setMethod("showTrackLabels", "igvR", function(session, id, newState) {
   newState <- .positionalArg(id, newState, "newState")
   res <- .widgetOrBrowserViz(
@@ -1941,6 +1973,17 @@ setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
 #'
 #' @export
 #'
+#' @examples
+#' if (interactive()) {
+#'    igv <- igvR()
+#'    setGenome(igv, "hg38")
+#'    showGenomicRegion(igv, "MEF2C")
+#'    tbl <- data.frame(chrom = "chr5", start = 88883100, end = 88883150,
+#'                      name = "a", stringsAsFactors = FALSE)
+#'    displayTrack(igv, DataFrameAnnotationTrack("demo", tbl))
+#'    setTrackHeight(igv, "demo", 150)
+#' }
+#'
 setMethod("setTrackHeight", "igvR", function(session, id, trackName, newHeight) {
   # igvShiny's generic is (session, id, trackName, newHeight); igvR is
   # called as (igv, trackName, newHeight), positionally or by name
@@ -1991,6 +2034,14 @@ setMethod("setTrackHeight", "igvR", function(session, id, trackName, newHeight) 
 #' written here, in R. The wait is bounded by \code{getOption("igvR.timeout", 30)}.
 #'
 #' @export
+#'
+#' @examples
+#' if (interactive()) {
+#'    igv <- igvR()
+#'    setGenome(igv, "hg38")
+#'    showGenomicRegion(igv, "MEF2C")
+#'    saveToSVG(igv, tempfile(fileext = ".svg"))
+#' }
 #'
 setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
   if (missing(id))

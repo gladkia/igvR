@@ -43,6 +43,13 @@ accept them. See the igvShiny documentation of each constructor for
 arguments and defaults; NEWS for 1.35.10 lists the behaviour differences
 from igvR's former own implementations.
 }
+\examples{
+tbl <- data.frame(chrom = "chr5", start = 88883100, end = 88883150,
+                  name = "a", stringsAsFactors = FALSE)
+track <- DataFrameAnnotationTrack("demo", tbl, color = "blue")
+is(track, "DataFrameAnnotationTrack")
+trackInfo(track)
+}
 \seealso{
 \code{igvShiny::Track}, \code{igvShiny::loadTrack}
 }

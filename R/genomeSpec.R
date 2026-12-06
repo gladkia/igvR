@@ -11,6 +11,8 @@
 #' @param url character the http address to test
 #'
 #' @return logical TRUE or FALSE
+#' @examples
+#' if (interactive()) url.exists("https://igv.org")
 #'
 #' @export
 url.exists <- function(url) {
@@ -34,6 +36,9 @@ url.exists <- function(url) {
 #'
 #' @param test logical
 #' @return an list of short genome codes, e.g., "hg38", "dm6", "tair10"
+#' @examples
+#' # test = TRUE: the built-in list, no network access
+#' currently.supported.stock.genomes(test = TRUE)
 #' @export
 #'
 currently.supported.stock.genomes <- function(test = FALSE) {
