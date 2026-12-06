@@ -9,7 +9,7 @@ annotation tracks"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,6 +73,18 @@ often a gene symbol, eg "MEF2C"</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>""</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>On the widget transport (<code>options(igvR.transport = "widget")</code>)
+the region is sent to igvShiny's showGenomicRegion handler (message
+<code>list(region = regionString, elementID = "igvR")</code>), which calls
+<code>igvBrowser.search()</code>. Like igvShiny's own sender, this does not wait
+for the search to land; a following <code><a href="getGenomicRegion.html">getGenomicRegion()</a></code> reads the
+region the page has reached. igvShiny exports functions of the same name
+(<code>showGenomicRegion</code>, <code>getGenomicRegion</code>,
+<code>removeTracksByName</code>): attached after igvR, they mask igvR's; call
+<code>igvR::showGenomicRegion()</code> then.</p>
     </div>
 
     <div class="section level2">

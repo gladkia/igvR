@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,6 +68,14 @@
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An empty string, an error message if the requested genome is not yet supported</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>On the widget transport (<code>options(igvR.transport = "widget")</code>)
+the widget is re-rendered with the spec from
+<code><a href="https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html" class="external-link">igvShiny::parseAndValidateGenomeSpec()</a></code> (new transport opened in the
+viewer, old one closed once the new page reports igvReady; the igvR object
+is kept). The wait is bounded by <code>getOption("igvR.timeout", 30)</code>.</p>
     </div>
 
     <div class="section level2">

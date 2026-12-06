@@ -23,6 +23,13 @@ removeTracksByName(obj, trackNames)
 
 A character vector
 
+## Details
+
+On the widget transport (`options(igvR.transport = "widget")`) the names
+are sent to igvShiny's removeTracksByName handler (message
+`list(trackNames = trackNames, elementID = "igvR")`); like igvShiny's
+own sender this does not wait for a reply. Returns "" (invisible).
+
 ## See also
 
 getTrackNames

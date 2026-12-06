@@ -93,6 +93,22 @@ setCustomGenome(
 An empty string, an error message if any of the urls could not be
 reached
 
+## Details
+
+On the widget transport (`options(igvR.transport = "widget")`) the
+genome is specified through
+[`igvShiny::parseAndValidateGenomeSpec()`](https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html):
+remote URLs stay remote, local files are served from the object's own
+tracks directory. The widget is re-rendered (new transport opened in the
+viewer, old one closed once the new page reports igvReady; the igvR
+object is kept), with the wait bounded by
+`getOption("igvR.timeout", 30)`. Arguments igvShiny's spec has no place
+for (chromosomeAliasURL, cytobandURL, geneAnnotationName, non-default
+geneAnnotationTrackHeight/Color, non-default visibilityWindow) raise an
+error instead of being silently ignored. igvShiny also keeps a copy of
+local genome files in its shared tracks directory; a failed re-render
+does not remove it.
+
 ## Examples
 
 ``` r

@@ -21,6 +21,16 @@ getSupportedGenomes(obj)
 A character vector, the short form names of the currently supported
 genomes
 
+## Details
+
+On the widget transport (`options(igvR.transport = "widget")`) this
+answers from the built-in offerings without a browser round-trip or
+network access (the same list as
+`currently.supported.stock.genomes(test = TRUE)` and
+[`igvShiny::get_basic_genomes()`](https://gladkia.github.io/igvShiny/reference/get_basic_genomes.html)).
+Stock genomes still need network access in the browser itself when
+loaded.
+
 ## Examples
 
 ``` r

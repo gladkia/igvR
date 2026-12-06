@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,6 +130,20 @@ equivalent chromosome names. see details</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An empty string, an error message if any of the urls could not be reached</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>On the widget transport (<code>options(igvR.transport = "widget")</code>)
+the genome is specified through <code><a href="https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html" class="external-link">igvShiny::parseAndValidateGenomeSpec()</a></code>:
+remote URLs stay remote, local files are served from the object's own tracks
+directory. The widget is re-rendered (new transport opened in the viewer, old
+one closed once the new page reports igvReady; the igvR object is kept), with
+the wait bounded by <code>getOption("igvR.timeout", 30)</code>. Arguments igvShiny's
+spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
+non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
+raise an error instead of being silently ignored. igvShiny also keeps a copy
+of local genome files in its shared tracks directory; a failed re-render
+does not remove it.</p>
     </div>
 
     <div class="section level2">
