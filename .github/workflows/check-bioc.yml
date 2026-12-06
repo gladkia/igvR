@@ -115,7 +115,10 @@ jobs:
       # Remove this step once BiocManager::repositories() serves it.
       - name: Install igvShiny from GitHub
         run: |
-          remotes::install_github("gladkia/igvShiny", dependencies = TRUE, repos = BiocManager::repositories(), upgrade = FALSE)
+          res <- remotes::install_github("gladkia/igvShiny", dependencies = TRUE, repos = BiocManager::repositories(), upgrade = FALSE)
+          # remotes returns NA (no error) when the archive download fails
+          if (anyNA(res)) stop("installing igvShiny from GitHub failed")
+          message("igvShiny ", utils::packageVersion("igvShiny"))
         shell: Rscript {0}
 
       - name: Install dependencies pass 1
