@@ -741,9 +741,11 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #'
 #' @param session An object of class igvR (the generic, shared with igvShiny,
 #' names its first argument \code{session})
-#' @param id unused for igvR
+#' @param id not used by igvR (an igvR object is bound to one viewer); leave it out
 #'
-#' @return A list with four fields: chrom (character), start(numeric), end(numeric), string(character)
+#' @return A list with five fields: chrom (character), start (integer), end (integer),
+#' width (numeric) and string (character); if the browser has no region yet, the
+#' character string "genomic region not available, please try again in a few moments"
 #'
 #' @details On the widget transport (\code{options(igvR.transport = "widget")})
 #' the request goes to igvShiny's getGenomicRegion handler; the wait is bounded
@@ -767,6 +769,9 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #'    }
 #'
 setMethod("getGenomicRegion", "igvR", function(session, id) {
+  if (!missing(id))
+    stop("an igvR object is bound to one viewer: call getGenomicRegion(igv) without id",
+         call. = FALSE)
   obj <- session
   # M2 stage 3: on the widget path, request the region the way igvShiny
   # does (message list(elementID = id), type "getGenomicRegion") and wait
@@ -1707,7 +1712,7 @@ setMethod("getTrackNames", "igvR", function(obj) {
 #' \code{removeTracksByName(igv, "GENES")}; leave it out when passing \code{trackNames = }
 #' @param trackNames a character vector
 #'
-#' @return A character vector
+#' @return \code{""} once the request is sent (invisibly on the widget transport)
 #'
 #' @details On the widget transport (\code{options(igvR.transport = "widget")})
 #' the names are sent to igvShiny's removeTracksByName handler (message

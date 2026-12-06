@@ -31,9 +31,13 @@ test_that("either package's generic reaches the igvR method, positional or named
         igvShiny::removeTracksByName(obj, c("a", "b"))
         igvR::removeTracksByName(obj, trackNames = c("a", "b"))
         x <- igvShiny::getGenomicRegion(obj)
+        igvR::showGenomicRegion(obj, id = "chr1:10-60")
+        y <- igvR::getGenomicRegion(obj)
       })
-  expect_length(sent$msgs, 5L)
+  expect_length(sent$msgs, 7L)
   expect_identical(sent$msgs[[1]], sent$msgs[[2]])
+  expect_identical(sent$msgs[[1]], sent$msgs[[6]])
+  expect_identical(x, y)
   expect_identical(sent$msgs[[1]]$payload, list(regionString = "chr1:10-60"))
   expect_identical(sent$msgs[[3]], sent$msgs[[4]])
   expect_identical(sent$msgs[[3]]$payload, c("a", "b"))
@@ -43,7 +47,9 @@ test_that("either package's generic reaches the igvR method, positional or named
   expect_error(showGenomicRegion(obj), "region once")
   expect_error(showGenomicRegion(obj, "chr1:10-60", region = "chr2:1-9"), "region once")
   expect_error(removeTracksByName(obj), "trackNames once")
-  expect_length(sent$msgs, 5L)
+  expect_error(removeTracksByName(obj, "a", trackNames = "b"), "trackNames once")
+  expect_error(igvR::getGenomicRegion(obj, id = "other"), "without id")
+  expect_length(sent$msgs, 7L)
 })
 
 test_that("the igvShiny session method still answers through igvR's export", {
@@ -58,19 +64,38 @@ test_that("the igvShiny session method still answers through igvR's export", {
 })
 
 test_that("attach order of igvR and igvShiny does not matter", {
-  skip_if(!nzchar(system.file(package = "igvR")), "igvR not installed")
+  # the child process loads igvR from the library, so the probe only means
+  # something when this process runs that same installed igvR (R CMD check),
+  # not a source checkout loaded by pkgload
+  # (lib.loc given: without it find.package() returns the loaded namespace)
+  libs <- .libPaths() # nolint: undesirable_function_linter. read only
+  installed <- find.package("igvR", lib.loc = libs, quiet = TRUE)
+  skip_if(length(installed) == 0L, "igvR not installed")
+  skip_if(!identical(normalizePath(installed),
+                     normalizePath(getNamespaceInfo("igvR", "path"))),
+          "igvR under test is not the installed copy")
   rscript <- file.path(R.home("bin"), "Rscript")
+  # R_LIBS through the environment, not system2(env =): on Windows env is
+  # pasted after the executable and becomes the script name
+  old <- Sys.getenv("R_LIBS", unset = NA)
+  Sys.setenv(R_LIBS = paste(libs, collapse = .Platform$path.sep))
+  on.exit(if (is.na(old)) Sys.unsetenv("R_LIBS") else Sys.setenv(R_LIBS = old))
   probe <- function(first, second) {
     code <- sprintf(paste0(
         "suppressPackageStartupMessages({library(%s); library(%s)});",
         "ok <- vapply(c('showGenomicRegion', 'getGenomicRegion', 'removeTracksByName'),",
         " function(f) !is.null(methods::getMethod(get(f), 'igvR', optional = TRUE)),",
-        " logical(1)); cat(all(ok))"), first, second)
-    libs <- .libPaths() # nolint: undesirable_function_linter. read only
-    out <- system2(rscript, c("--vanilla", "-e", shQuote(code)), stdout = TRUE,
-                   env = paste0("R_LIBS=", paste(libs, collapse = .Platform$path.sep)))
-    utils::tail(out, 1)
+        " logical(1));",
+        "cat(normalizePath(getNamespaceInfo('igvR', 'path')),",
+        " normalizePath(getNamespaceInfo('igvShiny', 'path')), all(ok), sep = '\\n')"),
+        first, second)
+    out <- suppressWarnings(
+        system2(rscript, c("--vanilla", "-e", shQuote(code)), stdout = TRUE, stderr = TRUE))
+    expect_null(attr(out, "status"))
+    utils::tail(out, 3L)
   }
-  expect_identical(probe("igvR", "igvShiny"), "TRUE")
-  expect_identical(probe("igvShiny", "igvR"), "TRUE")
+  expected <- c(normalizePath(getNamespaceInfo("igvR", "path")),
+                normalizePath(getNamespaceInfo("igvShiny", "path")), "TRUE")
+  expect_identical(probe("igvR", "igvShiny"), expected)
+  expect_identical(probe("igvShiny", "igvR"), expected)
 })

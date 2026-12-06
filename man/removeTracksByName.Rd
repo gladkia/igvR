@@ -17,7 +17,7 @@ names its first argument \code{session})}
 \item{trackNames}{a character vector}
 }
 \value{
-A character vector
+\code{""} once the request is sent (invisibly on the widget transport)
 }
 \description{
 Remove named tracks

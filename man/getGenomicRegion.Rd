@@ -11,10 +11,12 @@
 \item{session}{An object of class igvR (the generic, shared with igvShiny,
 names its first argument \code{session})}
 
-\item{id}{unused for igvR}
+\item{id}{not used by igvR (an igvR object is bound to one viewer); leave it out}
 }
 \value{
-A list with four fields: chrom (character), start(numeric), end(numeric), string(character)
+A list with five fields: chrom (character), start (integer), end (integer),
+width (numeric) and string (character); if the browser has no region yet, the
+character string "genomic region not available, please try again in a few moments"
 }
 \description{
 Some caution is needed with this function when called right after a lengthy
