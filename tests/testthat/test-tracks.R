@@ -243,8 +243,16 @@ test_that("widget path: a GFF3Track with neither table nor url sends nothing", {
                "url 'tracks/missing.bam' is not supported")
   expect_error(displayTrack(obj, CramTrack("c", "https://example.org/x.cram", "x.crai")),
                "url 'x.crai' is not supported")
+  # review r7: http substring is not a scheme
+  expect_error(displayTrack(obj, GWASUrlTrack("g", "http-summary.tsv", 1, 2, 3)),
+               "url 'http-summary.tsv' is not supported")
   trackPumpUntil(function() length(page$frames) > 0L, seconds = 1)
   expect_length(page$frames, 0L)
+  # review r7: an upper-case scheme passes; a table-backed GFF3 ignores its urls
+  expect_no_error(displayTrack(obj, RemoteAlignmentTrack("r", "HTTPS://example.org/x.bam")))
+  gff <- data.frame(seqid = "chr1", source = "s", type = "gene", start = 100L, end = 200L,
+                    score = ".", strand = "+", phase = ".", attributes = "ID=g1")
+  expect_no_error(displayTrack(obj, GFF3Track("tbl", tbl = gff, indexURL = "unused.tbi")))
 })
 
 test_that("widget path: quantitative track sends loadBedGraphTrack with the table inline", {

@@ -1147,12 +1147,15 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   # transport mistaking it for one of its own files
   urlSlots <- list(RemoteAlignmentTrack = c("bamUrl", "bamIndex"),
                    CramTrack = c("cramUrl", "indexUrl"),
-                   GFF3Track = c("url", "indexURL"))  # GWASUrlTrack(): http checked
+                   GFF3Track = c("url", "indexURL"),
+                   GWASUrlTrack = "coreObject")
   for (cls in names(urlSlots)) {
     if (!is(track, cls)) next
+    # a table-backed GFF3 track ignores its url slots (as igvShiny does)
+    if (cls == "GFF3Track" && NROW(track@tbl) > 0) next
     urls <- unlist(lapply(urlSlots[[cls]], function(sl) methods::slot(track, sl)))
     urls <- urls[!is.na(urls) & nzchar(urls)]
-    bad <- urls[!grepl("^https?://", urls)]
+    bad <- urls[!grepl("^https?://", urls, ignore.case = TRUE)]
     if (length(bad))
       stop(sprintf(paste0("url '%s' is not supported on the widget transport: ",
                           "give an http(s) url or a local-file track"), bad[1]),
