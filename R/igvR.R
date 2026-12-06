@@ -1946,12 +1946,13 @@ setMethod("setTrackHeight", "igvR", function(session, id, trackName, newHeight) 
   if (!missing(id)) {
     if (!missing(trackName) && missing(newHeight)) {
       # (igv, "GENES", 120) puts the height in trackName;
-      # (igv, 120, trackName = "GENES") puts it in id
-      if (is.character(id)) {
+      # (igv, 120, trackName = "GENES") puts it in id: reversed only when
+      # id is the number and trackName is not
+      if (is.numeric(id) && !is.numeric(trackName)) {
+        newHeight <- id
+      } else {
         newHeight <- trackName
         trackName <- id
-      } else {
-        newHeight <- id
       }
     } else if (missing(trackName) && !missing(newHeight)) {
       trackName <- id

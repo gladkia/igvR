@@ -607,17 +607,19 @@
 # igvShiny's correlated replies ({requestId, ...} on one of these inputs) are
 # kept under "<name>#<requestId>", so two replies on the same input do not
 # overwrite each other, and only while a request registered that key in
-# `expected` (.igvShinyRequest): a late or unsolicited reply is dropped
-# (NULL). Other inputs, and these without a usable requestId, keep one slot
-# per name.
+# `expected` (.igvShinyRequest). Anything else on these inputs - a late or
+# unsolicited reply, a missing, misspelled or non-integer requestId - is
+# dropped (NULL). Other inputs keep one slot per name.
 .transportReplyInputs <- "^(currentGenomicRegionReply|trackNamesReply|svgReply)[.]"
 
 .transportInputName <- function(name, value, expected) {
     if (!grepl(.transportReplyInputs, name))
         return(name)
-    id <- if (is.list(value)) value$requestId
-    if (!is.numeric(id) || length(id) != 1L || !is.finite(id) || id != round(id))
-        return(name)
+    # [[ matches exactly; $ would accept a field named requestIdentifier
+    id <- if (is.list(value) && "requestId" %in% names(value)) value[["requestId"]]
+    if (!is.numeric(id) || length(id) != 1L || !is.finite(id) ||
+        id != round(id) || abs(id) > .Machine$integer.max)
+        return(NULL)
     key <- sprintf("%s#%d", name, as.integer(id))
     if (exists(key, envir = expected, inherits = FALSE)) key else NULL
 } # .transportInputName

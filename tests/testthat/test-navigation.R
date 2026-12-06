@@ -713,26 +713,41 @@ test_that("widget path: a second reply on the same input does not overwrite this
   # nothing unsolicited or late is kept
   expect_length(grep("#", ls(tr$inputs), value = TRUE, fixed = TRUE), 0L)
   # a reply injected for the NEXT request id before it is sent is dropped
+  # sync: the receiver handles frames of one socket in order, so once a
+  # marker sent after them is stored, the frames before it were handled
+  sync <- new.env(parent = emptyenv())
+  sync$n <- 0L
+  sendThenSync <- function(frames) {
+    sync$n <- sync$n + 1L
+    marker <- paste0("marker", sync$n)
+    for (f in frames) client$send(f)
+    client$send(sprintf('{"name":"%s","value":true}', marker))
+    expect_true(navPumpUntil(function() exists(marker, envir = tr$inputs)))
+  }
   nextId <- obj@widgetTransport$requestId + 1L
-  client$send(sprintf(paste0('{"name":"trackNamesReply.igvR",',
-                             '"value":{"requestId":%d,"trackNames":["injected"]}}'), nextId))
-  navPumpUntil(function() FALSE, seconds = 0.5)
+  sendThenSync(sprintf(paste0('{"name":"trackNamesReply.igvR",',
+                              '"value":{"requestId":%d,"trackNames":["injected"]}}'), nextId))
+  expect_length(grep("#", ls(tr$inputs), value = TRUE, fixed = TRUE), 0L)
   expect_identical(getTrackNames(obj), c("sars genes", "a"))
   # the receiver keeps two expected replies of one input apart, and drops
   # one nobody expects
   assign("trackNamesReply.igvR#7", TRUE, envir = tr$expected)
   assign("trackNamesReply.igvR#8", TRUE, envir = tr$expected)
-  client$send('{"name":"trackNamesReply.igvR","value":{"requestId":7,"trackNames":["x"]}}')
-  client$send('{"name":"trackNamesReply.igvR","value":{"requestId":8,"trackNames":["y"]}}')
-  client$send('{"name":"trackNamesReply.igvR","value":{"requestId":9,"trackNames":["z"]}}')
-  both <- function() {
-    all(exists("trackNamesReply.igvR#8", envir = tr$inputs),
-        exists("trackNamesReply.igvR#7", envir = tr$inputs))
-  }
-  ok <- navPumpUntil(both)
-  expect_true(ok)
+  sendThenSync(c(
+      '{"name":"trackNamesReply.igvR","value":{"requestId":7,"trackNames":["x"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":8,"trackNames":["y"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":9,"trackNames":["z"]}}'))
   expect_identical(get("trackNamesReply.igvR#7", envir = tr$inputs)$trackNames, "x")
+  expect_identical(get("trackNamesReply.igvR#8", envir = tr$inputs)$trackNames, "y")
   expect_false(exists("trackNamesReply.igvR#9", envir = tr$inputs))
+  # malformed ids on a reply input are dropped, not stored under the bare name
+  sendThenSync(c(
+      '{"name":"trackNamesReply.igvR","value":{"requestIdentifier":7,"trackNames":["p"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":"8","trackNames":["s"]}}',
+      '{"name":"trackNamesReply.igvR","value":{"requestId":7.5,"trackNames":["f"]}}'))
+  expect_false(exists("trackNamesReply.igvR", envir = tr$inputs))
+  expect_identical(get("trackNamesReply.igvR#7", envir = tr$inputs)$trackNames, "x")
+  expect_identical(get("trackNamesReply.igvR#8", envir = tr$inputs)$trackNames, "y")
 })
 
 # review P1 (#63 r1): a request started while another waits (e.g. from a
