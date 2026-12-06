@@ -713,7 +713,7 @@ test_that("app-relative user urls are refused and the user's files stay", {
   skip_if_not(isTRUE(file.symlink(reg, link)), "no symlinks here")
   expect_error(tr$session$sendCustomMessage("loadBedTrackFromFile",
       list(elementID = tr$id, bedFilepath = "tracks/user-link.bed")), "not supported")
-  expect_true(nzchar(Sys.readlink(link)))
+  expect_true(file.exists(link))   # Sys.readlink() is "" on Windows
   expect_true(file.exists(reg))
 })
 
