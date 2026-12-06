@@ -22,6 +22,14 @@ from R in normal interactive mode:  simply wait for your last command to complet
 if you are running in programmatic mode, as we do when testing igvR, then caution is advised.
 See the test_displayAlignment function in unitTests/test_igvR.R.
 }
+\details{
+On the widget transport (\code{options(igvR.transport = "widget")})
+the request goes to igvShiny's getGenomicRegion handler, which replies with
+the input \code{currentGenomicRegion.igvR}; the wait is bounded by
+\code{getOption("igvR.timeout", 30)}. The reply is parsed exactly like the
+default path's reply (see \code{.parseChromLocString}), so the returned
+shape is unchanged.
+}
 \examples{
 if (interactive()) {
    igv <- igvR()

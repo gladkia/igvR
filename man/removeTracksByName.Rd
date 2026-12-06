@@ -18,6 +18,12 @@ A character vector
 \description{
 Remove named tracks
 }
+\details{
+On the widget transport (\code{options(igvR.transport = "widget")})
+the names are sent to igvShiny's removeTracksByName handler (message
+\code{list(trackNames = trackNames, elementID = "igvR")}); like igvShiny's
+own sender this does not wait for a reply. Returns "" (invisible).
+}
 \examples{
 if (interactive()) {
    igv <- igvR()

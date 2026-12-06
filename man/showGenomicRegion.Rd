@@ -22,6 +22,14 @@ often a gene symbol, eg "MEF2C"}
 Set the visible region, by explicit chromLoc string, or by named features in any curently loaded
 annotation tracks
 }
+\details{
+On the widget transport (\code{options(igvR.transport = "widget")})
+the region is sent to igvShiny's showGenomicRegion handler (message
+\code{list(region = regionString, elementID = "igvR")}), which calls
+\code{igvBrowser.search()}. Like igvShiny's own sender, this does not wait
+for the search to land; a following \code{getGenomicRegion()} reads the
+region the page has reached.
+}
 \examples{
 if (interactive()) {
    igv <- igvR()
