@@ -23,7 +23,8 @@ test_Track_baseClass_constructor <- function()
 {
    message(sprintf("--- test_Track abstract base class _constructor"))
 
-   track <- igvR:::Track(trackType="annotation",
+   # M2 stage 4: Track is re-exported from igvShiny (not an internal)
+   track <- Track(trackType="annotation",
                         sourceType="file",
                         fileFormat="bed",
                         trackName="testOnly",
@@ -247,8 +248,11 @@ test_BedpeInteractionsTrack <- function()
    file.2 <- system.file(package="igvR", "extdata", "tenColumn-demo2.bedpe")
    checkTrue(file.exists(file.2))
 
-   tbl.1 <- read.table(file.1, sep="\t", as.is=TRUE)
-   checkEquals(dim(tbl.1), c(33, 6))
+   # M2 stage 4 (R4): sixColumn-demo1.bedpe has a header line; igvShiny's
+   # constructor validates the numeric columns, so the header must be read
+   # as a header (the old data-less check accepted the header as a row)
+   tbl.1 <- read.table(file.1, sep="\t", as.is=TRUE, header=TRUE)
+   checkEquals(dim(tbl.1), c(32, 6))
 
    track <- BedpeInteractionsTrack("bedpe-6", tbl.1)
    checkTrue(all(c("BedpeInteractionsTrack", "DataFrameAnnotationTrack") %in% is(track)))
@@ -295,11 +299,12 @@ test_GWASTrack <- function()
    dim(tbl.gwas)
 
    checkEquals(dim(tbl.gwas), c(3109, 34))
-   track <- GWASTrack("GWAS", tbl.gwas, chrom.col=12, pos.col=13, pval.col=28)
-   checkTrue(all(c("GWASTrack", "QuantitativeTrack", "Track") %in% is(track)))
+   # M2 stage 4: GWASTrack() is a deprecated alias for GWASTableTrack()
+   track <- suppressWarnings(GWASTrack("GWAS", tbl.gwas, chrom.col=12, pos.col=13, pval.col=28))
+   checkTrue(all(c("GWASTableTrack", "QuantitativeTrack", "Track") %in% is(track)))
 
-   track <- GWASTrack("GWAS", tbl.gwas, chrom.col=12, pos.col=13, pval.col=28,
-                      autoscale=FALSE, min=0, max=30, trackHeight=100)
+   track <- GWASTableTrack("GWAS", tbl.gwas, chrom.col=12, pos.col=13, pval.col=28,
+                           autoscale=FALSE, min=0, max=30, trackHeight=100)
 
       #----------------------------------------------------------
       # test out custom colors, must be empty or match the names
@@ -313,10 +318,10 @@ test_GWASTrack <- function()
    names(randomColors) <- as.character(seq_len(28))
    names(randomColors)[29:30] <- c("X", "Y")
    checkTrue(all(tbl.gwas$CHR_ID %in% names(randomColors)))
-   track <- GWASTrack("GWAS", tbl.gwas, chrom.col=12, pos.col=13, pval.col=28,
-                      autoscale=FALSE, min=0, max=30, trackHeight=100,
-                      colorTable=randomColors)
-   checkTrue(all(c("GWASTrack", "QuantitativeTrack", "Track") %in% is(track)))
+   track <- GWASTableTrack("GWAS", tbl.gwas, chrom.col=12, pos.col=13, pval.col=28,
+                           autoscale=FALSE, min=0, max=30, trackHeight=100,
+                           colorTable=randomColors)
+   checkTrue(all(c("GWASTableTrack", "QuantitativeTrack", "Track") %in% is(track)))
 
 
 } # test_GWASTrack

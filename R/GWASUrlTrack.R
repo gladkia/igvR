@@ -1,7 +1,9 @@
-#' @name GWASTrack-class
-#' @rdname GWASTrack-class
-#' @exportClass GWASTrack
+# M2 stage 4: GWASUrlTrack keeps its name (igvShiny has no class of that
+# name) and is re-based on igvShiny's Track through QuantitativeTrack.
 
+#' @name GWASUrlTrack-class
+#' @rdname GWASUrlTrack-class
+#' @exportClass GWASUrlTrack
 .GWASUrlTrack <- setClass(
   "GWASUrlTrack",
   contains = "QuantitativeTrack",
@@ -15,12 +17,11 @@
   )
 )
 
-
-
 #----------------------------------------------------------------------------------------------------
 #' Constructor for GWASUrlTrack
 #'
-#' \code{GWASUrlTrack} creates an \code{IGV} manhattan track GWAS data
+#' \code{GWASUrlTrack} creates an \code{IGV} manhattan track from GWAS data
+#' at a remote url
 #'
 #' @name GWASUrlTrack
 #' @rdname GWASUrlTrack-class
@@ -61,7 +62,6 @@
 #'
 #' @export
 #'
-
 GWASUrlTrack <- function(trackName,
                          url,
                          chrom.col,
@@ -78,6 +78,7 @@ GWASUrlTrack <- function(trackName,
   obj <- .GWASUrlTrack(
     QuantitativeTrack(
       trackName = trackName,
+      quantitativeData = NULL,
       fileFormat = "gwas",
       sourceType = "url",
       trackHeight = trackHeight,
@@ -92,7 +93,6 @@ GWASUrlTrack <- function(trackName,
     pval.col = pval.col,
     colorTable = colorTable
   )
-
   obj@trackType <- "gwas"
   obj@fileFormat <- "gwas"
   obj
@@ -102,14 +102,12 @@ GWASUrlTrack <- function(trackName,
 #' Retrieve the size of the GWASUrlTrack
 #'
 #' @param obj An object of class GWASUrlTrack
-#' @return The number of elements
+#' @return NA_integer_: the size of a remote GWAS table is not known locally
 #'
+#' @importFrom igvShiny trackSize
 #' @export
 #'
 setMethod("trackSize", "GWASUrlTrack", function(obj) {
-  if (!is.null(obj@vcf.obj))
-    return(length(obj@vcf.obj))
-  return(NA_integer_)
+  NA_integer_
 })
-
 #----------------------------------------------------------------------------------------------------

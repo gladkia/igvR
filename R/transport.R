@@ -167,25 +167,64 @@
 # an in-memory BAM track), so a "<name>.bai" sidecar moves with the BAM
 # even though the payload never mentions it. A failed rename is an error:
 # sending the unchanged payload would 404 on the private /tracks/ route.
-.transportRelocateFiles <- function(message, tracksRoot, tracksDir) {
+# Only the fields igvShiny's builders use for a file go through this
+# (.transportFileFields): a track NAME such as "tracks/sample" is data.
+# tracksRoots: where a builder may have written, first match wins; a
+# function is called only when a file has to be found, so an unusable
+# TRACKS_DIR cannot break messages that carry no file. The caller puts
+# igvShiny's CURRENT root before the one at creation, since TRACKS_DIR can
+# change after the transport started. A named file found in none of them
+# (nor already in tracksDir) is an error, not a silent 404.
+# builder-written fields, then the url fields of the remote loaders (bam,
+# cram, index, dataURL, indexURL): there a "tracks/..." value is one a user
+# typed, which the transport refuses (see .transportRelocateFiles)
+.transportFileFields <- c("bedFilepath", "bedpeFilepath", "vcfDataFilepath",
+                          "gwasDataFilepath", "bamDataFilepath", "filePath",
+                          "url", "dataUrl",
+                          "bam", "cram", "index", "dataURL", "indexURL")
+
+# owned(src): TRUE for a file an igvShiny builder wrote for this session
+# (its registry); only those are moved. Any other "tracks/..." file -- one a
+# user put into TRACKS_DIR and named by an app-relative url -- is an error:
+# moving it takes it from other widgets (and close deletes it), a copy goes
+# stale when the user replaces the file. Use an http(s) url or a local-file
+# track instead.
+.transportRelocateFiles <- function(message, tracksRoots, tracksDir,
+                                    owned = function(src) TRUE) {
     if (is.list(message)) {
         for (nm in names(message)) {
             v <- message[[nm]]
-            if (is.character(v) && length(v) == 1L && grepl("^tracks/", v)) {
-                targets <- basename(v)
-                baiSrc <- file.path(tracksRoot, paste0(basename(v), ".bai"))
-                if (file.exists(baiSrc))
-                    targets <- c(targets, paste0(basename(v), ".bai"))
-                for (fname in targets) {
-                    src <- file.path(tracksRoot, fname)
-                    dst <- file.path(tracksDir, fname)
-                    if (file.exists(src) && !file.exists(dst) &&
-                        !file.rename(src, dst))
+            if (nm %in% .transportFileFields && is.character(v) &&
+                length(v) == 1L && grepl("^tracks/", v)) {
+                if (is.function(tracksRoots))
+                    tracksRoots <- tracksRoots()
+                fname <- basename(v)
+                targets <- c(fname, paste0(fname, ".bai"))
+                for (i in seq_along(targets)) {
+                    dst <- file.path(tracksDir, targets[i])
+                    if (file.exists(dst))
+                        next
+                    srcs <- file.path(tracksRoots, targets[i])
+                    src <- srcs[file.exists(srcs)][1]
+                    if (is.na(src)) {
+                        if (i == 1L)
+                            stop(sprintf("track file '%s' not found in %s",
+                                         fname, toString(tracksRoots)))
+                        next   # no sidecar: fine
+                    }
+                    if (!owned(src)) {
+                        if (i == 1L)
+                            stop(sprintf(paste0("app-relative url '%s' is not supported on ",
+                                                "the widget transport: give an http(s) url ",
+                                                "or a local-file track"), v), call. = FALSE)
+                        next   # unregistered sidecar: leave it
+                    }
+                    if (!file.rename(src, dst))
                         stop(sprintf("cannot move track file '%s' into '%s'",
                                      src, tracksDir))
                 }
             } else if (is.list(v)) {
-                message[[nm]] <- .transportRelocateFiles(v, tracksRoot, tracksDir)
+                message[[nm]] <- .transportRelocateFiles(v, tracksRoots, tracksDir, owned)
             }
         }
     }
@@ -360,6 +399,62 @@
 } # .transportApp
 
 #----------------------------------------------------------------------------------------------------
+# the stand-in for a Shiny session: igvShiny senders and loadTrack() use
+# sendCustomMessage, .trackFile (registers cleanup with onSessionEnded) and
+# serveLocalFile (registerDataObj). Built in its OWN function, like
+# .transportApp: igvShiny's cleanup callbacks keep the session, the server
+# keeps the callbacks (via conn), so closures defined inside
+# .startTransport would keep `self` reachable and the GC finalizer could
+# never fire. These closures see only conn and token.
+.transportSession <- function(conn, token) {
+    force(conn)
+    force(token)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$ns <- function(x) x
+    session$sendCustomMessage <- function(type, message) {
+        # current igvShiny root first (TRACKS_DIR may have changed since
+        # start), resolved only if a file needs moving; an unusable current
+        # root is skipped, not fatal
+        roots <- function() {
+            current <- tryCatch(igvShiny::get_tracks_dir(), error = function(e) NULL)
+            unique(c(current, conn$tracksRoot))
+        }
+        # the directory entry itself, not its target: a symlink to a
+        # registered file is not registered (parent normalized, basename kept)
+        entry <- function(x) file.path(normalizePath(dirname(x), mustWork = FALSE), basename(x))
+        owned <- function(src) {
+            paths <- as.character(session$userData$igvShinyTrackFiles$paths)
+            length(paths) > 0L && entry(src) %in% entry(paths)
+        }
+        message <- .transportRelocateFiles(message, roots, conn$tracksDir, owned)
+        # json_verbatim, as in Shiny's own sender: igvShiny's inline-table
+        # payloads are jsonlite "json" strings that must go out unencoded
+        frame <- as.character(jsonlite::toJSON(
+            list(type = type, message = message), auto_unbox = TRUE,
+            json_verbatim = TRUE,
+            null = "null", na = "null", dataframe = "columns", digits = NA,
+            force = TRUE, rownames = FALSE))
+        if (is.null(conn$ws)) {
+            conn$outbox[[length(conn$outbox) + 1L]] <- frame
+        } else {
+            conn$ws$send(frame)
+        }
+        invisible(NULL)
+    }
+    session$registerDataObj <- function(name, data, filterFunc) {
+        assign(name, list(data = data, filterFunc = filterFunc),
+               envir = conn$dataObjs)
+        sprintf("/%s/dataobj/%s", token, name)
+    }
+    session$onSessionEnded <- function(callback) {
+        conn$sessionEndCallbacks[[length(conn$sessionEndCallbacks) + 1L]] <- callback
+        invisible(NULL)
+    }
+    session
+} # .transportSession
+
+#----------------------------------------------------------------------------------------------------
 # GC safety-net finalizer. Built in its OWN function for the same reason
 # as .transportApp: R's finalizer registry is a GC root, so a finalizer
 # closure defined inside .startTransport would capture that frame (which
@@ -373,6 +468,8 @@
     function(e) {
         if (!isTRUE(conn$closed)) {
             conn$closed <- TRUE
+            for (cb in conn$sessionEndCallbacks)
+                try(cb(), silent = TRUE)
             try(httpuv::stopServer(srv), silent = TRUE)
             unlink(site, recursive = TRUE)
             unlink(tracksDir, recursive = TRUE)
@@ -447,35 +544,7 @@
     conn$sessionEndCallbacks <- list()
     conn$closed <- FALSE
 
-    # the stand-in for a Shiny session: igvShiny senders and loadTrack()
-    # use sendCustomMessage, .trackFile (which skips the onSessionEnded
-    # hook when absent -- we provide it), and serveLocalFile which needs
-    # registerDataObj.
-    session <- new.env(parent = emptyenv())
-    session$userData <- new.env(parent = emptyenv())
-    session$ns <- function(x) x
-    session$sendCustomMessage <- function(type, message) {
-        message <- .transportRelocateFiles(message, conn$tracksRoot, conn$tracksDir)
-        frame <- as.character(jsonlite::toJSON(
-            list(type = type, message = message), auto_unbox = TRUE,
-            null = "null", na = "null", dataframe = "columns", digits = NA,
-            force = TRUE, rownames = FALSE))
-        if (is.null(conn$ws)) {
-            conn$outbox[[length(conn$outbox) + 1L]] <- frame
-        } else {
-            conn$ws$send(frame)
-        }
-        invisible(NULL)
-    }
-    session$registerDataObj <- function(name, data, filterFunc) {
-        assign(name, list(data = data, filterFunc = filterFunc),
-               envir = conn$dataObjs)
-        sprintf("/%s/dataobj/%s", self$token, name)
-    }
-    session$onSessionEnded <- function(callback) {
-        conn$sessionEndCallbacks[[length(conn$sessionEndCallbacks) + 1L]] <- callback
-        invisible(NULL)
-    }
+    session <- .transportSession(conn, self$token)
     self$session <- session
     # read-side aliases: inputs / dataObjs are environments shared with conn
     self$inputs <- conn$inputs

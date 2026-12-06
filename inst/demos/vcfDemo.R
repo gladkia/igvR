@@ -37,7 +37,7 @@ end   <- 50633733
 roi <- GRanges(seqnames="22", ranges=IRanges(start=start, end=end))
      # names=c("gene_79087", "gene_644186")))
 vcf.sub <- readVcf(f, "hg19", param=roi)
-track <- VariantTrack("chr22-tiny", vcf.sub, displayMode="Collapsed")
+track <- VariantTrack("chr22-tiny", vcf.sub, displayMode="COLLAPSED")
 showGenomicRegion(igv, sprintf("chr22:%d-%d", start-10000, end+10000))
 displayTrack(igv, track)
 

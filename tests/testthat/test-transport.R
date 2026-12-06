@@ -612,6 +612,124 @@ test_that("garbage-collecting the handle stops the server and cleans up", {
   expect_identical(curlStatus(url), "000")
 })
 
+# stage 4 review: a file-backed track registers igvShiny's cleanup closure
+# with session$onSessionEnded; that closure keeps the session, and conn
+# (reachable from the server) keeps the closure. The session's closures
+# must therefore not reach `self`, or the handle never gets collected.
+test_that("a file-backed loadTrack does not keep a dropped handle alive", {
+  tr <- startTestTransport()
+  url <- tr$url
+  tracksDir <- tr$tracksDir
+  track <- igvShiny::DataFrameAnnotationTrack(
+      "gcBed", data.frame(chrom = "chr1", start = 100L, end = 200L, name = "a"))
+  igvShiny::loadTrack(tr$session, tr$id, track, validateReference = FALSE)
+  expect_length(list.files(tracksDir, pattern = "[.]bed$"), 1L)
+  rm(tr)
+  invisible(gc())
+  pump(0.2)
+  later::run_now(0.1)
+  invisible(gc())
+  expect_false(dir.exists(tracksDir))
+  expect_identical(curlStatus(url), "000")
+})
+
+# stage 4 review: TRACKS_DIR changed after the transport started; igvShiny
+# then writes into the new root, and the relocation must look there
+test_that("track files are found after TRACKS_DIR changes", {
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  newRoot <- tempfile("hermes-newroot-")
+  dir.create(newRoot)
+  old <- Sys.getenv("TRACKS_DIR", unset = NA)
+  Sys.setenv(TRACKS_DIR = newRoot)
+  on.exit({
+    if (is.na(old)) Sys.unsetenv("TRACKS_DIR") else Sys.setenv(TRACKS_DIR = old)
+    unlink(newRoot, recursive = TRUE)
+  }, add = TRUE)
+  skip_if(normalizePath(igvShiny::get_tracks_dir()) != normalizePath(newRoot),
+          "igvShiny does not read TRACKS_DIR at call time")
+  track <- igvShiny::DataFrameAnnotationTrack(
+      "movedBed", data.frame(chrom = "chr1", start = 100L, end = 200L, name = "a"))
+  igvShiny::loadTrack(tr$session, tr$id, track, validateReference = FALSE)
+  bed <- list.files(tr$tracksDir, pattern = "[.]bed$")
+  expect_length(bed, 1L)
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", bed)), "200")
+  # a payload naming a file that exists nowhere errors instead of a 404
+  expect_error(tr$session$sendCustomMessage("x", list(url = "tracks/nope.bed")),
+               "nope\\.bed")
+})
+
+# review r2: only file fields are relocated; a track NAME that starts with
+# "tracks/" is data, and messages without files never touch TRACKS_DIR
+test_that("relocation leaves non-file fields and file-less messages alone", {
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  expect_no_error(tr$session$sendCustomMessage("removeTracksByName",
+      list(trackNames = "tracks/sample", elementID = tr$id)))
+  track <- igvShiny::DataFrameAnnotationTrack(
+      "tracks/sample", data.frame(chrom = "chr1", start = 100L, end = 200L, name = "a"))
+  expect_no_error(igvShiny::loadTrack(tr$session, tr$id, track,
+                                      validateReference = FALSE))
+  expect_length(list.files(tr$tracksDir, pattern = "[.]bed$"), 1L)
+  old <- Sys.getenv("TRACKS_DIR", unset = NA)
+  Sys.setenv(TRACKS_DIR = file.path(tempfile("hermes-gone-"), "x", "y"))
+  on.exit(if (is.na(old)) Sys.unsetenv("TRACKS_DIR") else Sys.setenv(TRACKS_DIR = old),
+          add = TRUE)
+  expect_no_error(tr$session$sendCustomMessage("showGenomicRegion",
+      list(region = "chr1:1-100", elementID = tr$id)))
+})
+
+# review r3-r5: an app-relative url a user passes to a remote loader
+# ("tracks/reads.bam" for a file in TRACKS_DIR) is refused with a clear
+# error, and the user's files (and symlinks) are left untouched. Moving
+# took them from other widgets, copying went stale.
+test_that("app-relative user urls are refused and the user's files stay", {
+  root <- tempfile("hermes-userroot-")
+  dir.create(root)
+  old <- Sys.getenv("TRACKS_DIR", unset = NA)
+  Sys.setenv(TRACKS_DIR = root)
+  on.exit({
+    if (is.na(old)) Sys.unsetenv("TRACKS_DIR") else Sys.setenv(TRACKS_DIR = old)
+    unlink(root, recursive = TRUE)
+  })
+  skip_if(normalizePath(igvShiny::get_tracks_dir()) != normalizePath(root),
+          "igvShiny does not read TRACKS_DIR at call time")
+  writeLines("x", file.path(root, "r3.bam"))
+  writeLines("x", file.path(root, "r3.bam.bai"))
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr), add = TRUE)
+  expect_error(tr$session$sendCustomMessage("loadBamTrackFromURL",
+      list(elementID = tr$id, bam = "tracks/r3.bam", index = "tracks/r3.bam.bai")),
+      "app-relative url 'tracks/r3.bam' is not supported")
+  expect_error(tr$session$sendCustomMessage("loadGFF3TrackFromURL",
+      list(elementID = tr$id, dataURL = "tracks/r3.bam", indexURL = "")),
+      "not supported")
+  expect_true(all(file.exists(file.path(root, c("r3.bam", "r3.bam.bai")))))
+
+  # a symlink to a REGISTERED builder file is still the user's entry
+  reg <- igvShiny:::.trackFile(tr$session, ".bed")
+  writeLines("chr1\t1\t2", reg)
+  link <- file.path(root, "user-link.bed")
+  skip_if_not(isTRUE(file.symlink(reg, link)), "no symlinks here")
+  expect_error(tr$session$sendCustomMessage("loadBedTrackFromFile",
+      list(elementID = tr$id, bedFilepath = "tracks/user-link.bed")), "not supported")
+  expect_true(file.exists(link))   # Sys.readlink() is "" on Windows
+  expect_true(file.exists(reg))
+})
+
+# review r4: builder-written files are still MOVED out of the shared root
+test_that("builder-written track files are moved, not copied", {
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  root <- igvShiny::get_tracks_dir()
+  before <- list.files(root, pattern = "[.]bed$")
+  track <- igvShiny::DataFrameAnnotationTrack(
+      "movedOnly", data.frame(chrom = "chr1", start = 100L, end = 200L, name = "a"))
+  igvShiny::loadTrack(tr$session, tr$id, track, validateReference = FALSE)
+  expect_length(list.files(tr$tracksDir, pattern = "[.]bed$"), 1L)
+  expect_identical(list.files(root, pattern = "[.]bed$"), before)
+})
+
 # finding 6: a throwing viewer must not leak a running, handle-less server
 test_that("viewer error closes the transport and re-raises", {
   go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")

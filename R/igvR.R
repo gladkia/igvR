@@ -3,8 +3,9 @@
 #' @import httpuv
 #' @import BrowserViz
 #' @import GenomicRanges
-#' @import rtracklayer
+#' @import GenomicAlignments
 #' @import VariantAnnotation
+#' @importFrom rtracklayer export import
 #' @importFrom utils write.table
 #' @importFrom grDevices dev.off png col2rgb rgb
 #'
@@ -878,7 +879,8 @@ setMethod("showGenomicRegion", "igvR", function(session, id, region) {
     stopifnot(valid.list)
     regionString <- sprintf("%s:%d-%d", region$chrom, region$start, region$end)
   } else if (is.character(region)) {
-    regionString <- region
+    # unclass: a "json"-classed string would go out verbatim, unquoted
+    regionString <- as.vector(unclass(region))
   } else {
     stop("must be a chromLoc string, e.g., 'chr1:10-60' or a search term, e.g., 'MYC'")
   }
@@ -1003,8 +1005,20 @@ setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
 #'
 #' @param obj An object of class igvR
 #' @param track An object of some terminal (leaf) subclass of Track
+#' (the Track classes are re-exported from igvShiny)
 #' @param deleteTracksOfSameName logical, default TRUE
 #' @return  ""
+#'
+#' @details On the widget transport (\code{options(igvR.transport = "widget")})
+#' the track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
+#' deleteTracksOfSameName = ...)}, which sends igvShiny's own message to the
+#' igvShiny.js handler of the track's class; like igvShiny's senders this does
+#' not wait for the browser to finish rendering. Types igvShiny cannot load
+#' through the transport raise a clear error naming the type: a url
+#' \code{VariantTrack} (igvShiny has no browser handler for url vcf tracks)
+#' and MotifDb-named annotation elements (motif logo popups arrive in a later
+#' stage). GWAS tracks are mapped onto igvShiny's \code{loadGwasTrack} /
+#' \code{loadGwasTrackFlexibleSource} messages.
 #'
 #' @export
 #'
@@ -1027,43 +1041,50 @@ setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
 #'    displayTrack(igv, track)
 #'    }
 setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = TRUE) {
+  # M2 stage 4: on the widget path, hand the track to igvShiny's loadTrack
+  # (the Track classes are igvShiny's now). The default BrowserViz path
+  # below keeps the old message protocol.
+  # a GFF3Track with neither a table nor a url would hand both browsers an
+  # empty source after removing the same-name track
+  if (is(track, "GFF3Track") && NROW(track@tbl) == 0 &&
+      !isTRUE(nzchar(track@url) && !is.na(track@url)))
+    stop("displayTrack: a GFF3Track needs a table or a url")
+  if (!is.null(.widgetTransport(obj)))
+    return(.widgetDisplayTrack(obj, track, deleteTracksOfSameName))
+
   # branch and dispatch on the above 3 values
 
   track.info <- trackInfo(track)
-
-  if (deleteTracksOfSameName) {
-    removeTracksByName(obj, track@trackName)
-
-  }
-
   track.info$trackType <- tolower(track.info$trackType)
 
   .log("--- igvR::displayTrack, track.info")
   .log(track.info)
 
 
-  with(
+  # pick the helper first, so an unsupported track errors before the
+  # same-name track is removed
+  displayName <- with(
     track.info,
-    if (trackType == "variant" && source == "file" && fileFormat == "vcf")
-      .displayVariantTrack(obj, track)
+    if (trackType == "variant" && source %in% c("file", "url") && fileFormat == "vcf")
+      ".displayVariantTrack"
     else if (trackType == "annotation" && source == "file" && fileFormat == "bed")
-      .displayAnnotationTrack(obj, track)
+      ".displayAnnotationTrack"
     else if (trackType == "quantitative" && source == "file" && fileFormat == "bedGraph")
-      .displayQuantitativeTrack(obj, track)
+      ".displayQuantitativeTrack"
     else if (trackType == "genomicalignment" && source == "file" && fileFormat == "bam")
-      .displayAlignmentTrack(obj, track)
+      ".displayAlignmentTrack"
     else if (trackType == "remotealignment" && source == "url" && fileFormat == "bam")
-      .displayRemoteAlignmentTrack(obj, track)
+      ".displayRemoteAlignmentTrack"
     else if (trackType == "pairedendannotation" && source == "file" && fileFormat == "bedpe")
-      .displayBedpeInteractionsTrack(obj, track)
+      ".displayBedpeInteractionsTrack"
     else if (trackType == "gwas" && source == "file" && fileFormat == "gwas")
-      .displayGWASTrack(obj, track)
+      ".displayGWASTrack"
     else if (trackType == "gwas" && source == "url" && fileFormat == "gwas")
-      .displayGWASUrlTrack(obj, track)
+      ".displayGWASUrlTrack"
     else if (trackType == "annotation" && fileFormat == "gff3")
-      .displayGFF3Track(obj, track)
+      ".displayGFF3Track"
     else if (trackType == "alignment" && source == "url" && fileFormat == "cram")
-      .displayCramTrack(obj, track)
+      ".displayCramTrack"
     else
       stop(
         sprintf(
@@ -1075,6 +1096,29 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       )
   ) # with track.info
 
+  # the helper's class and, for GFF3, its data source are checked here
+  # too, so a track the helper would reject leaves the old one in place
+  required <- c(.displayVariantTrack = "VariantTrack",
+                .displayAnnotationTrack = "igvAnnotationTrack",
+                .displayQuantitativeTrack = "QuantitativeTrack",
+                .displayAlignmentTrack = "GenomicAlignmentTrack",
+                .displayRemoteAlignmentTrack = "RemoteAlignmentTrack",
+                .displayBedpeInteractionsTrack = "BedpeInteractionsTrack",
+                .displayGWASTrack = "GWASTableTrack",
+                .displayGWASUrlTrack = "GWASUrlTrack",
+                .displayGFF3Track = "GFF3Track",
+                .displayCramTrack = "CramTrack")[[displayName]]
+  if (!is(track, required))
+    stop(sprintf("displayTrack: a %s track needs a %s object, got %s",
+                 track.info$trackType, required, class(track)[1]))
+  if (is(track, "GFF3Track") && NROW(track@tbl) == 0 &&
+      !(isTRUE(!is.na(track@url)) && grepl("^https?://", track@url)))
+    stop("displayTrack: a GFF3Track needs a table or an http(s) url")
+
+  if (deleteTracksOfSameName)
+    removeTracksByName(obj, track@trackName)
+  get(displayName)(obj, track)
+
   while (!browserResponseReady(obj)) {
     service(100)
   }
@@ -1083,6 +1127,120 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 
 
 }) # displayTrack
+#----------------------------------------------------------------------------------------------------
+# M2 stage 4: the widget path of displayTrack. The track classes are
+# igvShiny's, so its loadTrack() is the loader: it builds the payload with
+# the class's builder, writes any file into igvShiny's shared tracks root
+# (the fake session's sendCustomMessage relocates it into this object's
+# own tracks directory, R/transport.R .transportRelocateFiles) and sends
+# the igvShiny.js message. Types igvShiny's loadTrack cannot serve through
+# this transport error here, naming the type and the missing feature.
+.widgetDisplayTrack <- function(obj, track, deleteTracksOfSameName) {
+  tr <- .widgetTransportRequired(obj)
+  if (!is(track, "Track"))
+    stop("displayTrack: track must be a Track object (igvShiny's classes, re-exported by igvR)")
+  .log("--- igvR::displayTrack (widget), class: %s", class(track)[1])
+
+  # user-given urls must be http(s): a "tracks/..." or other relative url
+  # has no meaning outside a Shiny app, and refusing it HERE, before the
+  # loader, keeps the same-name track (removal goes first) and avoids the
+  # transport mistaking it for one of its own files
+  urlSlots <- list(RemoteAlignmentTrack = c("bamUrl", "bamIndex"),
+                   CramTrack = c("cramUrl", "indexUrl"),
+                   GFF3Track = c("url", "indexURL"),
+                   GWASUrlTrack = "coreObject")
+  for (cls in names(urlSlots)) {
+    if (!is(track, cls)) next
+    # a table-backed GFF3 track ignores its url slots (as igvShiny does)
+    if (cls == "GFF3Track" && NROW(track@tbl) > 0) next
+    urls <- unlist(lapply(urlSlots[[cls]], function(sl) methods::slot(track, sl)))
+    urls <- urls[!is.na(urls) & nzchar(urls)]
+    bad <- urls[!grepl("^https?://", urls, ignore.case = TRUE)]
+    if (length(bad))
+      stop(sprintf(paste0("url '%s' is not supported on the widget transport: ",
+                          "give an http(s) url or a local-file track"), bad[1]),
+           call. = FALSE)
+  }
+
+  # a url VariantTrack: igvShiny's loadTrack refuses it (no browser
+  # handler for url vcf tracks yet, m1 Q10 / m2 stage 5)
+  if (is(track, "VariantTrack") && is.null(track@vcf.obj))
+    stop("VariantTrack from a url is not supported on the widget transport: ",
+         "igvShiny has no browser handler for url vcf tracks (later stage)")
+
+  # motif-logo names need the popup hook of a later stage; the default
+  # path renders them as png images served from its own webserver
+  if (is(track, "DataFrameAnnotationTrack") && !is(track, "BedpeInteractionsTrack") &&
+      "name" %in% colnames(track@coreObject) &&
+      any(grepl("MotifDb:", track@coreObject$name, ignore.case = TRUE)))
+    stop("MotifDb-named annotation elements are not supported on the widget transport: ",
+         "motif logo popups need an igvShiny popover hook (later stage)")
+
+  # GWAS: igvShiny's loadTrack methods only cover its own (standalone)
+  # GWASTrack class; igvR's GWASTableTrack/GWASUrlTrack map onto igvShiny's
+  # GWAS loaders, which send the same loadGwasTrack(FlexibleSource) shape
+  if (is(track, "GWASTableTrack"))
+    return(.widgetDisplayGWASTableTrack(tr, track, deleteTracksOfSameName))
+  if (is(track, "GWASUrlTrack"))
+    return(.widgetDisplayGWASUrlTrack(tr, track, deleteTracksOfSameName))
+
+  igvShiny::loadTrack(tr$session, tr$id, track,
+                      deleteTracksOfSameName = deleteTracksOfSameName)
+  invisible("")
+} # .widgetDisplayTrack
+
+# GWASTableTrack on the widget path: the message igvShiny's
+# display(GWASTrack) sends for a local table ("loadGwasTrackFlexibleSource",
+# dataMode "local.url"). The table is written into this object's own tracks
+# directory directly (the shared-root write of igvShiny's GWASTrack
+# constructor has no session to register cleanup with); the "tracks/..."
+# value then passes .transportRelocateFiles unchanged.
+.widgetDisplayGWASTableTrack <- function(tr, track, deleteTracksOfSameName) {
+  path <- tempfile(tmpdir = tr$tracksDir, fileext = ".gwas")
+  write.table(track@coreObject, sep = "\t", row.names = FALSE, quote = FALSE,
+              file = path)
+  if (deleteTracksOfSameName)
+    removeTracksByName(tr$session, tr$id, track@trackName)
+  config <- list(elementID = tr$id,
+                 trackName = track@trackName,
+                 dataMode = "local.url",
+                 dataUrl = file.path("tracks", basename(path)),
+                 columns = list(chromosome = track@chrom.col,
+                                position = track@pos.col,
+                                value = track@pval.col),
+                 trackHeight = track@height,
+                 autoscale = track@autoscale,
+                 min = track@min,
+                 max = track@max)
+  if (length(track@colorTable) > 0)
+    config$colorTable <- track@colorTable
+  tr$session$sendCustomMessage("loadGwasTrackFlexibleSource", config)
+  invisible("")
+} # .widgetDisplayGWASTableTrack
+
+# GWASUrlTrack on the widget path: same message igvShiny's
+# display(GWASTrack) sends for a remote table
+# ("loadGwasTrackFlexibleSource", dataMode "remote.url"); built from the
+# igvR slots, no file is written and no url is fetched here.
+.widgetDisplayGWASUrlTrack <- function(tr, track, deleteTracksOfSameName) {
+  if (deleteTracksOfSameName)
+    removeTracksByName(tr$session, tr$id, track@trackName)
+  config <- list(elementID = tr$id,
+                 trackName = track@trackName,
+                 dataMode = "remote.url",
+                 dataUrl = track@coreObject,
+                 columns = list(chromosome = track@chrom.col,
+                                position = track@pos.col,
+                                value = track@pval.col),
+                 trackHeight = track@height,
+                 autoscale = track@autoscale,
+                 min = track@min,
+                 max = track@max)
+  if (length(track@colorTable) > 0)
+    config$colorTable <- track@colorTable
+  tr$session$sendCustomMessage("loadGwasTrackFlexibleSource", config)
+  invisible("")
+} # .widgetDisplayGWASUrlTrack
 #----------------------------------------------------------------------------------------------------
 .displayVariantTrack <- function(igv, track) {
   stopifnot("VariantTrack" %in% is(track))
@@ -1482,7 +1640,9 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 #----------------------------------------------------------------------------------------------------
 .displayGWASTrack <- function(igv, track) {
   .log(sprintf("--- entering .displayGWASTrack"))
-  stopifnot("GWASTrack" %in% is(track))
+  # M2 stage 4: the class was renamed GWASTableTrack (igvShiny has its own,
+  # different GWASTrack); slots and message are unchanged
+  stopifnot("GWASTableTrack" %in% is(track))
   track.info <- trackInfo(track)
 
   temp.filename <- tempfile(fileext = ".GWAS")
@@ -1598,12 +1758,16 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     colorBy = track@colorByAttribute
   )
 
-  if (!is.na(track@url) && grepl("^http", track@url)) {
+  temp.filename <- NA_character_
+  # the table wins over a url when both are given, as in igvShiny's
+  # GFF3Track (sourceType "url" only when the table is empty)
+  if (NROW(track@tbl) == 0 && !is.na(track@url) && grepl("^http", track@url)) {
     payload$dataURL <- track@url
-    payload$indexURL <- track@indexURL
+    # an absent index must reach igvApp.js as "", never null
+    payload$indexURL <- if (is.na(track@indexURL)) "" else track@indexURL
   }
 
-  if (is.na(track@url) && NROW(track@tbl) > 0) {
+  if (NROW(track@tbl) > 0) {
     temp.filename <- tempfile(fileext = ".GFF3")
     write.table(
       track@tbl,
@@ -1761,7 +1925,8 @@ setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
   if (!is.null(.widgetTransport(obj))) {
     tr <- .widgetTransportRequired(obj)
     tr$session$sendCustomMessage("removeTracksByName",
-                                 list(trackNames = trackNames, elementID = tr$id))
+                                 list(trackNames = as.vector(unclass(trackNames)),
+                                      elementID = tr$id))
     return(invisible(""))
   }
   payload <- trackNames

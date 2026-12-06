@@ -1,7 +1,7 @@
 Package: igvR
 Type: Package
 Title: igvR: integrative genomics viewer
-Version: 1.35.9
+Version: 1.35.10
 Date: 2026-12-06
 Authors@R: c(
     person("Paul", "Shannon", role = "aut"),
@@ -10,7 +10,7 @@ Authors@R: c(
     person("Dariusz", "Scigocki", role = "aut")
   )
 Depends: R (>= 3.5.0), GenomicRanges,  GenomicAlignments, BrowserViz (>= 2.17.1)
-Imports: methods, BiocGenerics, httpuv, igvShiny (>= 1.9.52), htmlwidgets, jsonlite, openssl, utils, rtracklayer, VariantAnnotation, RColorBrewer, httr
+Imports: methods, BiocGenerics, httpuv, igvShiny (>= 1.9.52), htmlwidgets, jsonlite, openssl, utils, rtracklayer, VariantAnnotation, httr
 Suggests: 
     RUnit,
     BiocStyle,
@@ -26,26 +26,12 @@ License: MIT + file LICENSE
 LazyLoad: yes
 biocViews: Visualization, ThirdPartyClient, GenomeBrowsers
 Collate:
-   'Track.R'
-   'igvAnnotationTrack.R'
-   'UCSCBedAnnotationTrack.R'
-   'DataFrameAnnotationTrack.R'
-   'VariantTrack.R'
-   'QuantitativeTrack.R'
-   'DataFrameQuantitativeTrack.R'
-   'UCSCBedGraphQuantitativeTrack.R'
-   'GRangesAnnotationTrack.R'
-   'GRangesQuantitativeTrack.R'
-   'GenomicAlignmentTrack.R'
-   'BedpeInteractionsTrack.R'
-   'RemoteAlignmentTrack.R'
-   'GWASTrack.R'
+   'trackClasses.R'
+   'GWASTableTrack.R'
    'GWASUrlTrack.R'
-   'GFF3Track.R'
    'genomeSpec.R'
    'transport.R'
    'igvR.R'
-   'CramTrack.R'
 NeedsCompilation: no
 Packaged: 2018-03-22 20:02:10 UTC; paul
 VignetteBuilder:
