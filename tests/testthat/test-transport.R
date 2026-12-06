@@ -612,6 +612,53 @@ test_that("garbage-collecting the handle stops the server and cleans up", {
   expect_identical(curlStatus(url), "000")
 })
 
+# stage 4 review: a file-backed track registers igvShiny's cleanup closure
+# with session$onSessionEnded; that closure keeps the session, and conn
+# (reachable from the server) keeps the closure. The session's closures
+# must therefore not reach `self`, or the handle never gets collected.
+test_that("a file-backed loadTrack does not keep a dropped handle alive", {
+  tr <- startTestTransport()
+  url <- tr$url
+  tracksDir <- tr$tracksDir
+  track <- igvShiny::DataFrameAnnotationTrack(
+      "gcBed", data.frame(chrom = "chr1", start = 100L, end = 200L, name = "a"))
+  igvShiny::loadTrack(tr$session, tr$id, track, validateReference = FALSE)
+  expect_length(list.files(tracksDir, pattern = "[.]bed$"), 1L)
+  rm(tr)
+  invisible(gc())
+  pump(0.2)
+  later::run_now(0.1)
+  invisible(gc())
+  expect_false(dir.exists(tracksDir))
+  expect_identical(curlStatus(url), "000")
+})
+
+# stage 4 review: TRACKS_DIR changed after the transport started; igvShiny
+# then writes into the new root, and the relocation must look there
+test_that("track files are found after TRACKS_DIR changes", {
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  newRoot <- tempfile("hermes-newroot-")
+  dir.create(newRoot)
+  old <- Sys.getenv("TRACKS_DIR", unset = NA)
+  Sys.setenv(TRACKS_DIR = newRoot)
+  on.exit({
+    if (is.na(old)) Sys.unsetenv("TRACKS_DIR") else Sys.setenv(TRACKS_DIR = old)
+    unlink(newRoot, recursive = TRUE)
+  }, add = TRUE)
+  skip_if(normalizePath(igvShiny::get_tracks_dir()) != normalizePath(newRoot),
+          "igvShiny does not read TRACKS_DIR at call time")
+  track <- igvShiny::DataFrameAnnotationTrack(
+      "movedBed", data.frame(chrom = "chr1", start = 100L, end = 200L, name = "a"))
+  igvShiny::loadTrack(tr$session, tr$id, track, validateReference = FALSE)
+  bed <- list.files(tr$tracksDir, pattern = "[.]bed$")
+  expect_length(bed, 1L)
+  expect_identical(curlStatus(paste0(tr$url, "tracks/", bed)), "200")
+  # a payload naming a file that exists nowhere errors instead of a 404
+  expect_error(tr$session$sendCustomMessage("x", list(url = "tracks/nope.bed")),
+               "nope\\.bed")
+})
+
 # finding 6: a throwing viewer must not leak a running, handle-less server
 test_that("viewer error closes the transport and re-raises", {
   go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")

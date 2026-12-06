@@ -449,5 +449,28 @@ test_that("default path: variant, alignment and GFF3 tracks keep their frames", 
         displayTrack(obj, gff3, deleteTracksOfSameName = FALSE)
         expect_identical(sent$msgs[[3]]$cmd, "displayGFF3Track")
         expect_identical(sent$msgs[[3]]$payload$dataURL, "https://example.org/x.gff3.gz")
+
+        # review r1: a url VariantTrack (sourceType "url" since igvShiny's
+        # port) still reaches the vcf helper with both urls
+        vu <- VariantTrack("vcfUrl", list(data = "https://example.org/x.vcf.gz",
+                                          index = "https://example.org/x.vcf.gz.tbi"))
+        displayTrack(obj, vu, deleteTracksOfSameName = FALSE)
+        expect_identical(sent$msgs[[4]]$cmd, "displayVcfTrackFromUrl")
+        expect_identical(sent$msgs[[4]]$payload$dataURL, "https://example.org/x.vcf.gz")
+        expect_identical(sent$msgs[[4]]$payload$indexURL, "https://example.org/x.vcf.gz.tbi")
+
+        # review r1: a url GFF3 track without an index sends "" (null hung
+        # igvApp.js before its reply)
+        g2 <- GFF3Track("gff3noidx", url = "https://example.org/x.gff3")
+        displayTrack(obj, g2, deleteTracksOfSameName = FALSE)
+        expect_identical(sent$msgs[[5]]$payload$indexURL, "")
+
+        # review r1: an unsupported track errors BEFORE the same-name track
+        # is removed
+        n <- length(sent$msgs)
+        expect_error(displayTrack(obj, Track(trackType = "annotation", sourceType = "url",
+                                          fileFormat = "bed", trackName = "bare")),
+                     "unrecogized track type")
+        expect_length(sent$msgs, n)
       })
 })

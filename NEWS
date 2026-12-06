@@ -58,10 +58,25 @@ CHANGES IN VERSION 1.35.10
         now sends such values verbatim, as Shiny does (json_verbatim), so
         quantitative (bedGraph) tracks render in igv.js 3.8.4 instead of
         failing with "Cannot create property 'chr' on string".
+      - VariantTrack displayMode must be upper case ("COLLAPSED",
+        "EXPANDED", "SQUISHED"); "Collapsed" is rejected.
+      - RemoteAlignmentTrack(bamIndex = NULL) errors; omit bamIndex to get
+        <bamUrl>.bai.
+      - The UCSC classes validate coreObject as UCSCData.
+      - On the widget path, igvShiny's reference-genome check of track
+        chromosomes does not run (the transport's stand-in session has no
+        genome registry); a track on unknown chromosomes simply draws
+        nothing.
+      - On the widget path, displayTrack() returns once the message is sent;
+        two displayTrack() calls with the same track name in quick
+        succession can leave both tracks, because igvShiny.js does not
+        report when a load finishes (to be fixed in igvShiny).
     o The Track class itself is not re-exported (rtracklayer, which igvR
       imports, also defines a class "Track", and the re-export made every
       load print "Found more than one class"). The Track() constructor is
-      exported; use igvShiny::Track or methods::is(x, "Track").
+      exported; use igvShiny::Track or methods::is(x, "Track"). Packages
+      that extend the class (setClass(contains = "Track")) or define
+      methods for it import it from igvShiny.
 
 CHANGES IN VERSION 1.35.9
 -------------------------

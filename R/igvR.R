@@ -879,7 +879,8 @@ setMethod("showGenomicRegion", "igvR", function(session, id, region) {
     stopifnot(valid.list)
     regionString <- sprintf("%s:%d-%d", region$chrom, region$start, region$end)
   } else if (is.character(region)) {
-    regionString <- region
+    # unclass: a "json"-classed string would go out verbatim, unquoted
+    regionString <- as.vector(unclass(region))
   } else {
     stop("must be a chromLoc string, e.g., 'chr1:10-60' or a search term, e.g., 'MYC'")
   }
@@ -1049,40 +1050,36 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   # branch and dispatch on the above 3 values
 
   track.info <- trackInfo(track)
-
-  if (deleteTracksOfSameName) {
-    removeTracksByName(obj, track@trackName)
-
-  }
-
   track.info$trackType <- tolower(track.info$trackType)
 
   .log("--- igvR::displayTrack, track.info")
   .log(track.info)
 
 
-  with(
+  # pick the helper first, so an unsupported track errors before the
+  # same-name track is removed
+  displayFn <- with(
     track.info,
-    if (trackType == "variant" && source == "file" && fileFormat == "vcf")
-      .displayVariantTrack(obj, track)
+    if (trackType == "variant" && source %in% c("file", "url") && fileFormat == "vcf")
+      .displayVariantTrack
     else if (trackType == "annotation" && source == "file" && fileFormat == "bed")
-      .displayAnnotationTrack(obj, track)
+      .displayAnnotationTrack
     else if (trackType == "quantitative" && source == "file" && fileFormat == "bedGraph")
-      .displayQuantitativeTrack(obj, track)
+      .displayQuantitativeTrack
     else if (trackType == "genomicalignment" && source == "file" && fileFormat == "bam")
-      .displayAlignmentTrack(obj, track)
+      .displayAlignmentTrack
     else if (trackType == "remotealignment" && source == "url" && fileFormat == "bam")
-      .displayRemoteAlignmentTrack(obj, track)
+      .displayRemoteAlignmentTrack
     else if (trackType == "pairedendannotation" && source == "file" && fileFormat == "bedpe")
-      .displayBedpeInteractionsTrack(obj, track)
+      .displayBedpeInteractionsTrack
     else if (trackType == "gwas" && source == "file" && fileFormat == "gwas")
-      .displayGWASTrack(obj, track)
+      .displayGWASTrack
     else if (trackType == "gwas" && source == "url" && fileFormat == "gwas")
-      .displayGWASUrlTrack(obj, track)
+      .displayGWASUrlTrack
     else if (trackType == "annotation" && fileFormat == "gff3")
-      .displayGFF3Track(obj, track)
+      .displayGFF3Track
     else if (trackType == "alignment" && source == "url" && fileFormat == "cram")
-      .displayCramTrack(obj, track)
+      .displayCramTrack
     else
       stop(
         sprintf(
@@ -1093,6 +1090,10 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
         )
       )
   ) # with track.info
+
+  if (deleteTracksOfSameName)
+    removeTracksByName(obj, track@trackName)
+  displayFn(obj, track)
 
   while (!browserResponseReady(obj)) {
     service(100)
@@ -1712,12 +1713,16 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     colorBy = track@colorByAttribute
   )
 
-  if (!is.na(track@url) && grepl("^http", track@url)) {
+  temp.filename <- NA_character_
+  # the table wins over a url when both are given, as in igvShiny's
+  # GFF3Track (sourceType "url" only when the table is empty)
+  if (NROW(track@tbl) == 0 && !is.na(track@url) && grepl("^http", track@url)) {
     payload$dataURL <- track@url
-    payload$indexURL <- track@indexURL
+    # an absent index must reach igvApp.js as "", never null
+    payload$indexURL <- if (is.na(track@indexURL)) "" else track@indexURL
   }
 
-  if (is.na(track@url) && NROW(track@tbl) > 0) {
+  if (NROW(track@tbl) > 0) {
     temp.filename <- tempfile(fileext = ".GFF3")
     write.table(
       track@tbl,
@@ -1875,7 +1880,8 @@ setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
   if (!is.null(.widgetTransport(obj))) {
     tr <- .widgetTransportRequired(obj)
     tr$session$sendCustomMessage("removeTracksByName",
-                                 list(trackNames = trackNames, elementID = tr$id))
+                                 list(trackNames = as.vector(unclass(trackNames)),
+                                      elementID = tr$id))
     return(invisible(""))
   }
   payload <- trackNames
