@@ -233,6 +233,16 @@ test_that("widget path: a GFF3Track with neither table nor url sends nothing", {
   on.exit(try(client$close(), silent = TRUE), add = TRUE)
   page <- trackPage(client)
   expect_error(displayTrack(obj, GFF3Track("genes", url = "")), "table or a url")
+  # review r6: a relative user url is refused before the loader runs, so
+  # not even the same-name removal goes out (also when a private file of
+  # that basename exists)
+  writeLines("x", file.path(tr$tracksDir, "genes.gff3"))
+  expect_error(displayTrack(obj, GFF3Track("genes", url = "tracks/genes.gff3")),
+               "url 'tracks/genes.gff3' is not supported")
+  expect_error(displayTrack(obj, RemoteAlignmentTrack("r", "tracks/missing.bam")),
+               "url 'tracks/missing.bam' is not supported")
+  expect_error(displayTrack(obj, CramTrack("c", "https://example.org/x.cram", "x.crai")),
+               "url 'x.crai' is not supported")
   trackPumpUntil(function() length(page$frames) > 0L, seconds = 1)
   expect_length(page$frames, 0L)
 })

@@ -1141,6 +1141,24 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     stop("displayTrack: track must be a Track object (igvShiny's classes, re-exported by igvR)")
   .log("--- igvR::displayTrack (widget), class: %s", class(track)[1])
 
+  # user-given urls must be http(s): a "tracks/..." or other relative url
+  # has no meaning outside a Shiny app, and refusing it HERE, before the
+  # loader, keeps the same-name track (removal goes first) and avoids the
+  # transport mistaking it for one of its own files
+  urlSlots <- list(RemoteAlignmentTrack = c("bamUrl", "bamIndex"),
+                   CramTrack = c("cramUrl", "indexUrl"),
+                   GFF3Track = c("url", "indexURL"))  # GWASUrlTrack(): http checked
+  for (cls in names(urlSlots)) {
+    if (!is(track, cls)) next
+    urls <- unlist(lapply(urlSlots[[cls]], function(sl) methods::slot(track, sl)))
+    urls <- urls[!is.na(urls) & nzchar(urls)]
+    bad <- urls[!grepl("^https?://", urls)]
+    if (length(bad))
+      stop(sprintf(paste0("url '%s' is not supported on the widget transport: ",
+                          "give an http(s) url or a local-file track"), bad[1]),
+           call. = FALSE)
+  }
+
   # a url VariantTrack: igvShiny's loadTrack refuses it (no browser
   # handler for url vcf tracks yet, m1 Q10 / m2 stage 5)
   if (is(track, "VariantTrack") && is.null(track@vcf.obj))
