@@ -14,7 +14,8 @@ CHANGES IN VERSION 1.35.8
       default "browserviz" transport is unchanged. With igvShiny >= 1.11.3,
       getGenomicRegion() sends a request id and ignores replies to other
       requests and locuschange events; a failed or interrupted genome change
-      restores the previous page. Attaching igvShiny after igvR masks
+      keeps the previous transport and its pending reply (a viewer that has
+      already moved to the new page is not navigated back). Attaching igvShiny after igvR masks
       showGenomicRegion(), getGenomicRegion() and removeTracksByName(): use
       igvR:: for these.
 

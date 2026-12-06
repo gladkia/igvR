@@ -195,7 +195,9 @@ igvBrowserFile <- NULL
 # pass for this one. Older igvShiny answers from the cached locus on
 # currentGenomicRegion.<id>, the input locuschange also writes: events still
 # in flight are drained (longer than the 250 ms locuschange debounce) and the
-# cache dropped before asking; a race with a search in progress remains.
+# cache dropped before asking; a race with a search in progress remains,
+# and the 0.3 s drain comes on top of igvR.timeout. Drop this branch once
+# Imports requires igvShiny >= 1.11.3.
 .igvShinyAnswersRegionRequests <- function() {
   utils::packageVersion("igvShiny") >= "1.11.3"
 }
@@ -221,7 +223,10 @@ igvBrowserFile <- NULL
   tr$session$sendCustomMessage("getGenomicRegion",
                                list(elementID = tr$id, requestId = requestId))
   # .waitForInput validates the option; replies to other requests are
-  # discarded within the same overall timeout
+  # discarded within the same overall timeout. Inputs are one slot per
+  # name: a late reply to an earlier (timed-out) request arriving in the
+  # same service() call as this one can overwrite it, and this call then
+  # times out too.
   timeout <- getOption("igvR.timeout", 30)
   start <- Sys.time()
   left <- timeout

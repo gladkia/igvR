@@ -517,10 +517,15 @@
     if (open) {
         viewer <- getOption("viewer", utils::browseURL)
         # a throwing or interrupted viewer must not leak a running server
-        # with no handle; the condition itself propagates unchanged
-        withCallingHandlers(viewer(self$url),
-                            error = function(e) self$close(),
-                            interrupt = function(e) self$close())
+        # with no handle. Errors: tryCatch, so a condition the viewer only
+        # signals (and recovers from) does not close the transport;
+        # interrupts: a calling handler, so the interrupt itself propagates.
+        tryCatch(withCallingHandlers(viewer(self$url),
+                                     interrupt = function(e) self$close()),
+                 error = function(e) {
+                     self$close()
+                     stop(e)
+                 })
     }
     self
 } # .startTransport

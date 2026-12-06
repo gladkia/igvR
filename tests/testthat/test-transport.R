@@ -634,6 +634,20 @@ test_that("viewer error closes the transport and re-raises", {
   expect_identical(siteAfter, siteBefore)
 })
 
+test_that("an interrupted viewer closes the transport and the interrupt propagates", {
+  go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")
+  probe <- new.env(parent = emptyenv())
+  old <- options(viewer = function(url) {
+    probe$url <- url
+    stop(structure(class = c("interrupt", "condition"), list(message = "")))
+  })
+  on.exit(options(old))
+  got <- tryCatch(igvR:::.startTransport(go, open = TRUE),
+                  interrupt = function(e) "interrupted")
+  expect_identical(got, "interrupted")
+  expect_identical(curlStatus(probe$url), "000")
+})
+
 # finding 7: timeout must be a finite non-negative numeric scalar
 test_that(".waitForInput rejects invalid timeouts before waiting", {
   skip_on_os("windows") # parallel::mcparallel needs fork()
