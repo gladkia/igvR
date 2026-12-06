@@ -205,8 +205,9 @@ igvBrowserFile <- NULL
   env$requestId <- requestId
   key <- sprintf("%s.%s#%d", replyPrefix, tr$id, requestId)
   assign(key, TRUE, envir = tr$expected)
-  on.exit(suppressWarnings(rm(list = key, envir = tr$expected)), add = TRUE)
-  on.exit(suppressWarnings(rm(list = key, envir = tr$inputs)), add = TRUE)
+  on.exit(for (e in list(tr$expected, tr$inputs))
+    if (exists(key, envir = e, inherits = FALSE)) rm(list = key, envir = e),
+    add = TRUE)
   tr$session$sendCustomMessage(
       type, c(list(elementID = tr$id, requestId = requestId), fields))
   .waitForInput(tr, key)
