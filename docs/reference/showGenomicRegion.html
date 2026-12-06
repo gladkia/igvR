@@ -9,7 +9,7 @@ annotation tracks"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,15 +53,21 @@ annotation tracks</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="co"># S4 method for class 'igvR'</span></span>
-<span><span class="fu">showGenomicRegion</span><span class="op">(</span><span class="va">obj</span>, <span class="va">region</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">showGenomicRegion</span><span class="op">(</span><span class="va">session</span>, <span class="va">id</span>, <span class="va">region</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-obj">obj<a class="anchor" aria-label="anchor" href="#arg-obj"></a></dt>
-<dd><p>An object of class igvR</p></dd>
+<dl><dt id="arg-session">session<a class="anchor" aria-label="anchor" href="#arg-session"></a></dt>
+<dd><p>An object of class igvR (the generic, shared with igvShiny,
+names its first argument <code>session</code>)</p></dd>
+
+
+<dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
+<dd><p>the region when given positionally, <code>showGenomicRegion(igv, "MEF2C")</code>;
+leave it out when passing <code>region = </code></p></dd>
 
 
 <dt id="arg-region">region<a class="anchor" aria-label="anchor" href="#arg-region"></a></dt>
@@ -81,10 +87,11 @@ the region is sent to igvShiny's showGenomicRegion handler (message
 <code>list(region = regionString, elementID = "igvR")</code>), which calls
 <code>igvBrowser.search()</code>. Like igvShiny's own sender, this does not wait
 for the search to land; a following <code><a href="getGenomicRegion.html">getGenomicRegion()</a></code> reads the
-region the page has reached. igvShiny exports functions of the same name
-(<code>showGenomicRegion</code>, <code>getGenomicRegion</code>,
-<code>removeTracksByName</code>): attached after igvR, they mask igvR's; call
-<code>igvR::showGenomicRegion()</code> then.</p>
+region the page has reached.</p>
+<p><code>showGenomicRegion</code>, <code>getGenomicRegion</code> and
+<code>removeTracksByName</code> are igvShiny's S4 generics, re-exported by igvR
+with a method for the igvR class, so the order in which igvR and igvShiny
+are attached does not matter.</p>
     </div>
 
     <div class="section level2">

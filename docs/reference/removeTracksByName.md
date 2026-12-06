@@ -6,14 +6,21 @@ Remove named tracks
 
 ``` r
 # S4 method for class 'igvR'
-removeTracksByName(obj, trackNames)
+removeTracksByName(session, id, trackNames)
 ```
 
 ## Arguments
 
-- obj:
+- session:
 
-  An object of class igvR
+  An object of class igvR (the generic, shared with igvShiny, names its
+  first argument `session`)
+
+- id:
+
+  the track names when given positionally,
+  `removeTracksByName(igv, "GENES")`; leave it out when passing
+  `trackNames = `
 
 - trackNames:
 
@@ -21,7 +28,9 @@ removeTracksByName(obj, trackNames)
 
 ## Value
 
-A character vector
+`""`: on the default BrowserViz transport once the browser acknowledges
+the removal, on the widget transport (invisibly) once the request is
+sent
 
 ## Details
 

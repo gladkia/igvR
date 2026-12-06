@@ -14,19 +14,26 @@ function in unitTests/test_igvR.R.
 
 ``` r
 # S4 method for class 'igvR'
-getGenomicRegion(obj)
+getGenomicRegion(session, id)
 ```
 
 ## Arguments
 
-- obj:
+- session:
 
-  An object of class igvR
+  An object of class igvR (the generic, shared with igvShiny, names its
+  first argument `session`)
+
+- id:
+
+  not used by igvR (an igvR object is bound to one viewer); leave it out
 
 ## Value
 
-A list with four fields: chrom (character), start(numeric),
-end(numeric), string(character)
+A list with five fields: chrom (character), start (integer), end
+(integer), width (numeric) and string (character); if the browser has no
+region yet, the character string "genomic region not available, please
+try again in a few moments"
 
 ## Details
 
@@ -49,6 +56,7 @@ if (interactive()) {
    setGenome(igv, "hg38")
    showGenomicRegion(igv, "MEF2C")
    getGenomicRegion(igv)
-     # list(chrom="chr5", start=88717241, end=88884466, string="chr5:88,717,241-88,884,466")
+     # list(chrom="chr5", start=88717241, end=88884466, width=167226,
+     #      string="chr5:88,717,241-88,884,466")
    }
 ```
