@@ -1044,6 +1044,11 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   # M2 stage 4: on the widget path, hand the track to igvShiny's loadTrack
   # (the Track classes are igvShiny's now). The default BrowserViz path
   # below keeps the old message protocol.
+  # a GFF3Track with neither a table nor a url would hand both browsers an
+  # empty source after removing the same-name track
+  if (is(track, "GFF3Track") && NROW(track@tbl) == 0 &&
+      !isTRUE(nzchar(track@url) && !is.na(track@url)))
+    stop("displayTrack: a GFF3Track needs a table or a url")
   if (!is.null(.widgetTransport(obj)))
     return(.widgetDisplayTrack(obj, track, deleteTracksOfSameName))
 

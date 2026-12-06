@@ -477,7 +477,7 @@ test_that("default path: variant, alignment and GFF3 tracks keep their frames", 
                                              fileFormat = "bed", trackName = "sample")),
                      "needs a igvAnnotationTrack")
         # review r2: a blank GFF3 url would hang the browser handler
-        expect_error(displayTrack(obj, GFF3Track("blank", url = "")), "table or an http")
+        expect_error(displayTrack(obj, GFF3Track("blank", url = "")), "table or a")
         expect_length(sent$msgs, n)
       })
 })

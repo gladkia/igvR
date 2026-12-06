@@ -175,9 +175,13 @@
 # igvShiny's CURRENT root before the one at creation, since TRACKS_DIR can
 # change after the transport started. A named file found in none of them
 # (nor already in tracksDir) is an error, not a silent 404.
+# builder-written files, then app-relative urls a user can give remote
+# loaders ("tracks/reads.bam" for a file put into TRACKS_DIR): bam/cram +
+# index (alignment), dataURL/indexURL (GFF3)
 .transportFileFields <- c("bedFilepath", "bedpeFilepath", "vcfDataFilepath",
                           "gwasDataFilepath", "bamDataFilepath", "filePath",
-                          "url", "dataUrl")
+                          "url", "dataUrl",
+                          "bam", "cram", "index", "dataURL", "indexURL")
 
 .transportRelocateFiles <- function(message, tracksRoots, tracksDir) {
     if (is.list(message)) {

@@ -679,6 +679,26 @@ test_that("relocation leaves non-file fields and file-less messages alone", {
       list(region = "chr1:1-100", elementID = tr$id)))
 })
 
+# review r3: app-relative urls a user passes to remote loaders
+# ("tracks/reads.bam" for a file in TRACKS_DIR) are relocated too, data
+# and index, so the private /tracks/ route serves them
+test_that("app-relative bam, cram and GFF3 urls are served from the private route", {
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr))
+  root <- igvShiny::get_tracks_dir()
+  files <- c("r3.bam", "r3.bam.bai", "r3.cram", "r3.cram.crai", "r3.gff3")
+  for (f in files) writeLines("x", file.path(root, f))
+  on.exit(unlink(file.path(root, files)), add = TRUE)
+  tr$session$sendCustomMessage("loadBamTrackFromURL",
+      list(elementID = tr$id, bam = "tracks/r3.bam", index = "tracks/r3.bam.bai"))
+  tr$session$sendCustomMessage("loadCramTrackFromURL",
+      list(elementID = tr$id, cram = "tracks/r3.cram", index = "tracks/r3.cram.crai"))
+  tr$session$sendCustomMessage("loadGFF3TrackFromURL",
+      list(elementID = tr$id, dataURL = "tracks/r3.gff3", indexURL = ""))
+  for (f in files)
+    expect_identical(curlStatus(paste0(tr$url, "tracks/", f)), "200", info = f)
+})
+
 # finding 6: a throwing viewer must not leak a running, handle-less server
 test_that("viewer error closes the transport and re-raises", {
   go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")
