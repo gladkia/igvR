@@ -2,61 +2,30 @@
 % Please edit documentation in R/genomeSpec.R
 \name{parseAndValidateGenomeSpec}
 \alias{parseAndValidateGenomeSpec}
-\title{parseAndValidateGenomeSpec}
-\usage{
-parseAndValidateGenomeSpec(
-  genomeName,
-  initialLocus = "all",
-  stockGenome = TRUE,
-  dataMode = NA,
-  fasta = NA,
-  fastaIndex = NA,
-  genomeAnnotation = NA
-)
-}
-\arguments{
-\item{genomeName}{character usually one short code of a supported ("stock") genome (e.g., "hg38") or for
-a user-supplied custom genome, the name you wish to use}
-
-\item{initialLocus}{character default "all", otherwise "chrN:start-end" or a recognized gene symbol}
-
-\item{stockGenome}{logical default TRUE}
-
-\item{dataMode}{character either "stock", "localFile" or "http"}
-
-\item{fasta}{character when supplying a custom (non-stock) genome, either a file path or a URL}
-
-\item{fastaIndex}{character when supplying a custom (non-stock) genome, either a file path or a URL,
-essential for all but the very small custom genomes.}
-
-\item{genomeAnnotation}{character when supplying a custom (non-stock) genome, a file path or URL pointing
-to a genome annotation file in a gff3 format}
-}
+\title{Validate a genome specification (from igvShiny)}
 \value{
-an options list directly usable by igvApp.js, and thus igv.js
+a list of genome options, with \code{validated = TRUE}
 }
 \description{
-a helper function for internal use by the igvShiny constructor, but possible also
-of use to those building an igvShiny app, to test their genome specification for validity
+\code{parseAndValidateGenomeSpec} is igvShiny's function,
+re-exported by igvR: it checks a stock genome name, or a custom genome's
+fasta, index and optional annotation (local files or URLs), and returns the
+genome options list igvShiny and igvR's widget transport use.
 }
 \examples{
-\dontrun{
-genomeSpec <- parseAndValidateGenomeSpec("hg38", "APOE") # the simplest case
-base.url <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome"
-fasta.file <- sprintf("\%s/\%s", base.url, "Sars_cov_2.ASM985889v3.dna.toplevel.fa")
-fastaIndex.file <- sprintf("\%s/\%s", base.url, "Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai")
-annotation.file <- sprintf("\%s/\%s", base.url, "Sars_cov_2.ASM985889v3.101.gff3")
-custom.genome.title <- "SARS-CoV-2"
-genomeOptions <- parseAndValidateGenomeSpec(genomeName = custom.genome.title,
-                                            initialLocus = "all",
-                                            stockGenome = FALSE,
-                                            dataMode = "http",
-                                            fasta = fasta.file,
-                                            fastaIndex = fastaIndex.file,
-                                            genomeAnnotation = annotation.file)
-}
-
+dir <- system.file(package = "igvR", "extdata", "sarsGenome")
+fasta <- file.path(dir, "Sars_cov_2.ASM985889v3.dna.toplevel.fa")
+spec <- parseAndValidateGenomeSpec(genomeName = "SARS-CoV-2",
+                                   initialLocus = "all",
+                                   stockGenome = FALSE,
+                                   dataMode = "localFiles",
+                                   fasta = fasta,
+                                   fastaIndex = paste0(fasta, ".fai"))
+spec$validated
 }
 \seealso{
-[currently.supported.stock.genomes()] for stock genomes we support.
+\code{\link[igvShiny]{parseAndValidateGenomeSpec}} for the
+arguments; \code{\link[igvShiny]{get_css_genomes}} for the stock genome names
+it accepts (\code{currently.supported.stock.genomes()} is the list for the
+default BrowserViz transport and can name genomes this function rejects)
 }

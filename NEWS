@@ -1,3 +1,19 @@
+CHANGES IN VERSION 1.35.12
+-------------------------
+
+    o parseAndValidateGenomeSpec() is now igvShiny's, re-exported (IGVS-42);
+      igvR's own copy is removed, so library(igvShiny) after library(igvR)
+      no longer masks it. Imports igvShiny (>= 1.11.6). Accepted drift:
+      - stock genome names are checked against igv.js 3.x's genomes3.json
+        registry (igvShiny::get_css_genomes(); the built-in list when
+        offline), not igvR's genomes.json list: names only in the legacy
+        list, e.g. "chm13v1.1", are now rejected (use "hs1", which needs the
+        registry: offline only the built-in list is accepted). The default
+        BrowserViz transport and getSupportedGenomes() are unchanged.
+      - a custom-genome URL still has to answer HEAD with 2xx; a connection
+        failure (DNS, refused proxy) now raises httr's error instead of
+        failing the stopifnot().
+
 CHANGES IN VERSION 1.35.11
 -------------------------
 
