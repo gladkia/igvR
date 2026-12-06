@@ -1,3 +1,11 @@
+CHANGES IN VERSION 1.35.13
+-------------------------
+
+    o Add examples to the nine exported man pages that had none (BiocCheck
+      requires runnable examples on at least 80% of them). Browser-driving
+      examples run only in interactive sessions; none touches the network
+      in R CMD check.
+
 CHANGES IN VERSION 1.35.12
 -------------------------
 

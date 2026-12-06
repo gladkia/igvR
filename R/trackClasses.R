@@ -58,6 +58,12 @@
 #' arguments and defaults; NEWS for 1.35.10 lists the behaviour differences
 #' from igvR's former own implementations.
 #' @seealso \code{igvShiny::Track}, \code{igvShiny::loadTrack}
+#' @examples
+#' tbl <- data.frame(chrom = "chr5", start = 88883100, end = 88883150,
+#'                   name = "a", stringsAsFactors = FALSE)
+#' track <- DataFrameAnnotationTrack("demo", tbl, color = "blue")
+#' is(track, "DataFrameAnnotationTrack")
+#' trackInfo(track)
 NULL
 
 # trackInfo/trackSize: igvShiny's S4 generics and their Track methods,

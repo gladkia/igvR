@@ -18,3 +18,12 @@
 \description{
 Specify (supply) the javascript function run on track click event
 }
+\examples{
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   setTrackClickFunction(igv, list(arguments = "track, popoverData",
+                                   body = "return 'clicked';"))
+}
+
+}

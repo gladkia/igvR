@@ -22,3 +22,12 @@ leave it out when passing \code{newState = }}
 \description{
 Hide or show igv track labels
 }
+\examples{
+if (interactive()) {
+   igv <- igvR()
+   setGenome(igv, "hg38")
+   showTrackLabels(igv, FALSE)
+   showTrackLabels(igv, TRUE)
+}
+
+}
