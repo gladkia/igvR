@@ -71,10 +71,12 @@ currently.supported.stock.genomes <- function(test = FALSE) {
 #' @description \code{parseAndValidateGenomeSpec} is igvShiny's function,
 #' re-exported by igvR: it checks a stock genome name, or a custom genome's
 #' fasta, index and optional annotation (local files or URLs), and returns the
-#' genome options list igvShiny and igvR's widget transport use. See
-#' \code{igvShiny::parseAndValidateGenomeSpec} for the arguments.
+#' genome options list igvShiny and igvR's widget transport use.
 #' @return a list of genome options, with \code{validated = TRUE}
-#' @seealso [currently.supported.stock.genomes()]
+#' @seealso \code{\link[igvShiny]{parseAndValidateGenomeSpec}} for the
+#' arguments; \code{\link[igvShiny]{get_css_genomes}} for the stock genome names
+#' it accepts (\code{currently.supported.stock.genomes()} is the list for the
+#' default BrowserViz transport and can name genomes this function rejects)
 #' @examples
 #' dir <- system.file(package = "igvR", "extdata", "sarsGenome")
 #' fasta <- file.path(dir, "Sars_cov_2.ASM985889v3.dna.toplevel.fa")

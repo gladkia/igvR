@@ -10,8 +10,7 @@ a list of genome options, with \code{validated = TRUE}
 \code{parseAndValidateGenomeSpec} is igvShiny's function,
 re-exported by igvR: it checks a stock genome name, or a custom genome's
 fasta, index and optional annotation (local files or URLs), and returns the
-genome options list igvShiny and igvR's widget transport use. See
-\code{igvShiny::parseAndValidateGenomeSpec} for the arguments.
+genome options list igvShiny and igvR's widget transport use.
 }
 \examples{
 dir <- system.file(package = "igvR", "extdata", "sarsGenome")
@@ -25,5 +24,8 @@ spec <- parseAndValidateGenomeSpec(genomeName = "SARS-CoV-2",
 spec$validated
 }
 \seealso{
-[currently.supported.stock.genomes()]
+\code{\link[igvShiny]{parseAndValidateGenomeSpec}} for the
+arguments; \code{\link[igvShiny]{get_css_genomes}} for the stock genome names
+it accepts (\code{currently.supported.stock.genomes()} is the list for the
+default BrowserViz transport and can name genomes this function rejects)
 }
