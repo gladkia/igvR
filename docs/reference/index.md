@@ -2,34 +2,11 @@
 
 ## All functions
 
-- [`BedpeInteractionsTrack()`](BedpeInteractionsTrack-class.md) :
-  Constructor for BedpeInteractionsTrack
-- [`CramTrack()`](CramTrack-class.md) : Constructor for CramTrack
-- [`DataFrameAnnotationTrack()`](DataFrameAnnotationTrack-class.md) :
-  Constructor for DataFrameAnnotationTrack
-- [`DataFrameQuantitativeTrack()`](DataFrameQuantitativeTrack-class.md)
-  : Constructor for DataFrameQuantitativeTrack
-- [`GFF3Track()`](GFF3Track-class.md) : Constructor for GFF3Track
-- [`GRangesAnnotationTrack()`](GRangesAnnotationTrack-class.md) :
-  Constructor for GRangesAnnotationTrack
-- [`GRangesQuantitativeTrack()`](GRangesQuantitativeTrack-class.md) :
-  Constructor for GRangesQuantitativeTrack
-- [`GWASTrack()`](GWASTrack-class.md) : Constructor for GWASTrack
+- [`GWASTableTrack()`](GWASTableTrack-class.md) : Constructor for
+  GWASTableTrack
+- [`GWASTrack()`](GWASTrack.md) : Deprecated alias for GWASTableTrack
 - [`GWASUrlTrack()`](GWASUrlTrack-class.md) : Constructor for
   GWASUrlTrack
-- [`GenomicAlignmentTrack()`](GenomicAlignmentTrack-class.md) :
-  Constructor for GenomicAlignmentTrack
-- [`QuantitativeTrack()`](QuantitativeTrack-class.md) : Constructor for
-  QuantitativeTrack
-- [`RemoteAlignmentTrack()`](RemoteAlignmentTrack-class.md) :
-  Constructor for RemoteAlignmentTrack
-- [`Track()`](Track-class.md) : Constructor for Track
-- [`UCSCBedAnnotationTrack()`](UCSCBedAnnotationTrack-class.md) :
-  Constructor for UCSCBedAnnotationTrack
-- [`UCSCBedGraphQuantitativeTrack()`](UCSCBedGraphQuantitativeTrack-class.md)
-  : Constructor for UCSCBedGraphQuantitativeTrack
-- [`VariantTrack()`](VariantTrack-class.md) : Constructor for
-  VariantTrack
 - [`closeWebSocket(`*`<igvR>`*`)`](closeWebSocket.md) : Close the igvR
   browser connection
 - [`currently.supported.stock.genomes()`](currently.supported.stock.genomes.md)
@@ -45,9 +22,39 @@
   by our use of igv.js
 - [`getTrackNames(`*`<igvR>`*`)`](getTrackNames.md) : Get the names of
   all the tracks currently displayed in igv
-- [`igvAnnotationTrack()`](igvAnnotationTrack-class.md) : Constructor
-  for igvAnnotationTrack
 - [`igvR()`](igvR-class.md) : Create an igvR object
+- [`igvR-track-classes`](igvR-track-classes.md)
+  [`Track`](igvR-track-classes.md)
+  [`igvAnnotationTrack`](igvR-track-classes.md)
+  [`DataFrameAnnotationTrack`](igvR-track-classes.md)
+  [`GRangesAnnotationTrack`](igvR-track-classes.md)
+  [`UCSCBedAnnotationTrack`](igvR-track-classes.md)
+  [`QuantitativeTrack`](igvR-track-classes.md)
+  [`DataFrameQuantitativeTrack`](igvR-track-classes.md)
+  [`GRangesQuantitativeTrack`](igvR-track-classes.md)
+  [`UCSCBedGraphQuantitativeTrack`](igvR-track-classes.md)
+  [`VariantTrack`](igvR-track-classes.md)
+  [`GenomicAlignmentTrack`](igvR-track-classes.md)
+  [`RemoteAlignmentTrack`](igvR-track-classes.md)
+  [`CramTrack`](igvR-track-classes.md)
+  [`BedpeInteractionsTrack`](igvR-track-classes.md)
+  [`GFF3Track`](igvR-track-classes.md)
+  [`Track-class`](igvR-track-classes.md)
+  [`igvAnnotationTrack-class`](igvR-track-classes.md)
+  [`DataFrameAnnotationTrack-class`](igvR-track-classes.md)
+  [`GRangesAnnotationTrack-class`](igvR-track-classes.md)
+  [`UCSCBedAnnotationTrack-class`](igvR-track-classes.md)
+  [`QuantitativeTrack-class`](igvR-track-classes.md)
+  [`DataFrameQuantitativeTrack-class`](igvR-track-classes.md)
+  [`GRangesQuantitativeTrack-class`](igvR-track-classes.md)
+  [`UCSCBedGraphQuantitativeTrack-class`](igvR-track-classes.md)
+  [`VariantTrack-class`](igvR-track-classes.md)
+  [`GenomicAlignmentTrack-class`](igvR-track-classes.md)
+  [`RemoteAlignmentTrack-class`](igvR-track-classes.md)
+  [`CramTrack-class`](igvR-track-classes.md)
+  [`BedpeInteractionsTrack-class`](igvR-track-classes.md)
+  [`GFF3Track-class`](igvR-track-classes.md) : Track classes re-exported
+  from igvShiny
 - [`parseAndValidateGenomeSpec()`](parseAndValidateGenomeSpec.md) :
   parseAndValidateGenomeSpec
 - [`ping(`*`<igvR>`*`)`](ping.md) : Test the connection between your R
@@ -71,34 +78,12 @@
   any curently loaded annotation tracks
 - [`showTrackLabels(`*`<igvR>`*`)`](showTrackLabels.md) : Hide or show
   igv track labels
-- [`trackInfo(`*`<Track>`*`)`](trackInfo.md) : Get basic info about a
-  track: its type, file format, source and S4 class name
-- [`trackSize(`*`<BedpeInteractionsTrack>`*`)`](trackSize-BedpeInteractionsTrack-method.md)
-  : Retrieve the size of the BedpeInteractionsTrack
-- [`trackSize(`*`<DataFrameAnnotationTrack>`*`)`](trackSize-DataFrameAnnotationTrack-method.md)
-  : Retrieve the size of the DataFrameAnnotationTrack
-- [`trackSize(`*`<DataFrameQuantitativeTrack>`*`)`](trackSize-DataFrameQuantitativeTrack-method.md)
-  : Retrieve the size of the DataFrameQuantitativeTrack
-- [`trackSize(`*`<GFF3Track>`*`)`](trackSize-GFF3Track-method.md) :
-  Retrieve the size of the GFF3Track
-- [`trackSize(`*`<GRangesAnnotationTrack>`*`)`](trackSize-GRangesAnnotationTrack-method.md)
-  : Retrieve the size of the GRangesAnnotationTrack
-- [`trackSize(`*`<GRangesQuantitativeTrack>`*`)`](trackSize-GRangesQuantitativeTrack-method.md)
-  : Retrieve the size of the GRangesQuantitativeTrack
-- [`trackSize(`*`<GWASTrack>`*`)`](trackSize-GWASTrack-method.md) :
-  Retrieve the size of the GWASTrack
+- [`trackInfo`](trackInfo.md) : Basic facts about a track (from
+  igvShiny)
+- [`trackSize(`*`<GWASTableTrack>`*`)`](trackSize-GWASTableTrack-method.md)
+  : Retrieve the size of the GWASTableTrack
 - [`trackSize(`*`<GWASUrlTrack>`*`)`](trackSize-GWASUrlTrack-method.md)
   : Retrieve the size of the GWASUrlTrack
-- [`trackSize(`*`<GenomicAlignmentTrack>`*`)`](trackSize-GenomicAlignmentTrack-method.md)
-  : Retrieve the size of the GenomicAlignmentTrack
-- [`trackSize(`*`<UCSCBedAnnotationTrack>`*`)`](trackSize-UCSCBedAnnotationTrack-method.md)
-  : Retrieve the size of theUCSCBedAnnotationTrack
-- [`trackSize(`*`<UCSCBedGraphQuantitativeTrack>`*`)`](trackSize-UCSCBedGraphQuantitativeTrack-method.md)
-  : Retrieve the size of the UCSCBedGraphQuantitativeTrack
-- [`trackSize(`*`<VariantTrack>`*`)`](trackSize-VariantTrack-method.md)
-  : Retrieve the size of the VariantTrack
-- [`trackSize(`*`<QuantitativeTrack>`*`)`](trackSize.md) : Retrieve the
-  size of the QuantitativeTrack
 - [`url.exists()`](url.exists.md) : url.exists
 - [`zoomIn(`*`<igvR>`*`)`](zoomIn.md) : zoom the genome view in by a
   factor of 2

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.9</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -161,7 +161,7 @@ are some of the currently supported tracks:</p>
 <li>VariantTrack</li>
 </ul>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GenomicAlignmentTrack-class.html">GenomicAlignmentTrack</a></span><span class="op">(</span>trackName<span class="op">=</span><span class="st">"ctcf bam"</span>, <span class="va">alignments</span>, visibilityWindow<span class="op">=</span><span class="fl">10000000</span>, trackHeight<span class="op">=</span><span class="fl">200</span><span class="op">)</span> </span>
+<code class="sourceCode R"><span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GenomicAlignmentTrack</a></span><span class="op">(</span>trackName<span class="op">=</span><span class="st">"ctcf bam"</span>, <span class="va">alignments</span>, visibilityWindow<span class="op">=</span><span class="fl">10000000</span>, trackHeight<span class="op">=</span><span class="fl">200</span><span class="op">)</span> </span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/ctcfBam-02.png" class="r-plt" alt="" width="678"></p>
 </div>
@@ -198,7 +198,7 @@ the columns and classes shown here:</p>
 <span><span class="co">#        chrom       start         end       score </span></span>
 <span><span class="co">#  "character"   "integer"   "integer"   "integer" </span></span>
 <span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/DataFrameQuantitativeTrack-class.html">DataFrameQuantitativeTrack</a></span><span class="op">(</span><span class="st">"macs2 peaks"</span>, <span class="va">tbl.pk</span>, color<span class="op">=</span><span class="st">"red"</span>, autoscale<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">DataFrameQuantitativeTrack</a></span><span class="op">(</span><span class="st">"macs2 peaks"</span>, <span class="va">tbl.pk</span>, color<span class="op">=</span><span class="st">"red"</span>, autoscale<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/ctcfBam-03.png" class="r-plt" alt="" width="679"></p>
 </div>
@@ -252,7 +252,7 @@ identify matches in the hg19 genome in our region of interest.</p>
 <p>This will show that there are many more potential binding sites,
 based on sequence alone, that is indicated by ChIP.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/DataFrameQuantitativeTrack-class.html">DataFrameQuantitativeTrack</a></span><span class="op">(</span><span class="st">"MA0139.1 scores"</span>, <span class="va">tbl.matches</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>,<span class="fl">2</span>,<span class="fl">3</span>,<span class="fl">5</span><span class="op">)</span><span class="op">]</span>,</span>
+<code class="sourceCode R"><span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">DataFrameQuantitativeTrack</a></span><span class="op">(</span><span class="st">"MA0139.1 scores"</span>, <span class="va">tbl.matches</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>,<span class="fl">2</span>,<span class="fl">3</span>,<span class="fl">5</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>                                    color<span class="op">=</span><span class="st">"random"</span>, autoscale<span class="op">=</span><span class="cn">FALSE</span>, min<span class="op">=</span><span class="fl">8</span>, max<span class="op">=</span><span class="fl">12</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/ctcfBam-04.png" class="r-plt" alt="" width="680"></p>
@@ -278,7 +278,7 @@ GRanges rather than bed-like data.frames.</p>
 <span><span class="va">bigwig.file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span>package<span class="op">=</span><span class="st">"igvR"</span>, <span class="st">"extdata"</span>, <span class="st">"ctcf-gata2"</span>, <span class="st">"gata2-region-h3k4me3.bw"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">bw.slice</span> <span class="op">&lt;-</span> <span class="fu">import</span><span class="op">(</span><span class="va">bigwig.file</span>, which<span class="op">=</span><span class="va">gr.roi</span><span class="op">)</span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GRangesQuantitativeTrack-class.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k4me3"</span>, <span class="va">bw.slice</span>, autoscale<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k4me3"</span>, <span class="va">bw.slice</span>, autoscale<span class="op">=</span><span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/ctcfBam-05.png" class="r-plt" alt="" width="681"></p>
 </div>

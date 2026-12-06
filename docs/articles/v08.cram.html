@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.9</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -122,7 +122,7 @@ Project.</p>
 <span><span class="va">cram.url</span> <span class="op">&lt;-</span> <span class="st">"https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/phase3/data/HG00096/exome_alignment/HG00096.mapped.ILLUMINA.bwa.GBR.exome.20120522.bam.cram"</span></span>
 <span><span class="va">index.url</span> <span class="op">&lt;-</span> <span class="st">"https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/phase3/data/HG00096/exome_alignment/HG00096.mapped.ILLUMINA.bwa.GBR.exome.20120522.bam.cram.crai"</span></span>
 <span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/CramTrack-class.html">CramTrack</a></span><span class="op">(</span>trackName <span class="op">=</span> <span class="st">"Remote CRAM (HG00096)"</span>,</span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">CramTrack</a></span><span class="op">(</span>trackName <span class="op">=</span> <span class="st">"Remote CRAM (HG00096)"</span>,</span>
 <span>                   cramUrl <span class="op">=</span> <span class="va">cram.url</span>,</span>
 <span>                   indexUrl <span class="op">=</span> <span class="va">index.url</span><span class="op">)</span></span>
 <span></span>
@@ -166,7 +166,7 @@ URL in <code>igvR</code>.</p>
 <span><span class="va">local.cram.url</span> <span class="op">&lt;-</span> <span class="st">"http://localhost:8000/my_sample.cram"</span></span>
 <span><span class="va">local.index.url</span> <span class="op">&lt;-</span> <span class="st">"http://localhost:8000/my_sample.cram.crai"</span></span>
 <span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/CramTrack-class.html">CramTrack</a></span><span class="op">(</span>trackName <span class="op">=</span> <span class="st">"Local CRAM (via localhost)"</span>,</span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">CramTrack</a></span><span class="op">(</span>trackName <span class="op">=</span> <span class="st">"Local CRAM (via localhost)"</span>,</span>
 <span>                   cramUrl <span class="op">=</span> <span class="va">local.cram.url</span>,</span>
 <span>                   indexUrl <span class="op">=</span> <span class="va">local.index.url</span><span class="op">)</span></span>
 <span></span>

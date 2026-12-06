@@ -1,6 +1,7 @@
 # Constructor for GWASUrlTrack
 
-`GWASUrlTrack` creates an `IGV` manhattan track GWAS data
+`GWASUrlTrack` creates an `IGV` manhattan track from GWAS data at a
+remote url
 
 ## Usage
 

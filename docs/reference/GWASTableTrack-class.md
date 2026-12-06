@@ -1,11 +1,13 @@
-# Constructor for GWASTrack
+# Constructor for GWASTableTrack
 
-`GWASTrack` creates an `IGV` manhattan track GWAS data
+`GWASTableTrack` creates an `IGV` manhattan track from a GWAS
+data.frame. Formerly named `GWASTrack`; the old name remains for one
+release as a deprecated alias.
 
 ## Usage
 
 ``` r
-GWASTrack(
+GWASTableTrack(
   trackName,
   table,
   chrom.col,
@@ -73,7 +75,7 @@ GWASTrack(
 
 ## Value
 
-A GWASTrack object
+A GWASTableTrack object
 
 ## Examples
 
@@ -83,7 +85,7 @@ file <- system.file(package = "igvR", "extdata", "gwas-5k.tsv")
   tbl.gwas <- read.table(file, sep = "\t", header = TRUE, quote = "")
   dim(tbl.gwas)
 #> [1] 4949   34
-  track <- GWASTrack("gwas 5k", tbl.gwas, chrom.col = 12, pos.col = 13, pval.col = 28)
+  track <- GWASTableTrack("gwas 5k", tbl.gwas, chrom.col = 12, pos.col = 13, pval.col = 28)
 
   if (interactive()) {
     igv <- igvR()

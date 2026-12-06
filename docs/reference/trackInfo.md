@@ -1,14 +1,9 @@
-# Get basic info about a track: its type, file format, source and S4 class name
+# Basic facts about a track (from igvShiny)
 
-Get basic info about a track: its type, file format, source and S4 class
-name
-
-## Usage
-
-``` r
-# S4 method for class 'Track'
-trackInfo(obj)
-```
+`trackInfo` and `trackSize` are igvShiny's S4 generics, re-exported by
+igvR. `trackInfo` returns a list with trackType, fileFormat, source and
+class; `trackSize` the number of features (NA when the track holds no
+data of its own).
 
 ## Arguments
 
@@ -18,4 +13,28 @@ trackInfo(obj)
 
 ## Value
 
-A list with four fields: trackType, fileFormat, source, class name
+`trackInfo`: a list with four fields. `trackSize`: the number of
+features, or NA.
+
+## Examples
+
+``` r
+tbl <- data.frame(chrom = "chr1", start = 100, end = 200,
+                  stringsAsFactors = FALSE)
+track <- DataFrameAnnotationTrack("demo", tbl)
+trackInfo(track)
+#> $trackType
+#> [1] "annotation"
+#> 
+#> $fileFormat
+#> [1] "bed"
+#> 
+#> $source
+#> [1] "file"
+#> 
+#> $class
+#> [1] "DataFrameAnnotationTrack"
+#> 
+trackSize(track)
+#> [1] 1
+```

@@ -17,4 +17,4 @@ trackSize(obj)
 
 ## Value
 
-The number of elements
+NA_integer\_: the size of a remote GWAS table is not known locally

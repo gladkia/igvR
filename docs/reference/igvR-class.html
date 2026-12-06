@@ -13,7 +13,7 @@ genome, any number of genome tracks may be created, displayed, and navigated."><
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.9</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,7 @@ genome, any number of genome tracks may be created, displayed, and navigated.</p
 <span class="r-in"><span>                     strand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"*"</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                     stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>   <span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="DataFrameAnnotationTrack-class.html">DataFrameAnnotationTrack</a></span><span class="op">(</span><span class="st">"dataframeTest"</span>, <span class="va">tbl</span>, color <span class="op">=</span> <span class="st">"red"</span>, displayMode <span class="op">=</span> <span class="st">"EXPANDED"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>   <span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="igvR-track-classes.html">DataFrameAnnotationTrack</a></span><span class="op">(</span><span class="st">"dataframeTest"</span>, <span class="va">tbl</span>, color <span class="op">=</span> <span class="st">"red"</span>, displayMode <span class="op">=</span> <span class="st">"EXPANDED"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>   <span class="fu"><a href="displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></span>
 <span class="r-in"><span>   <span class="fu"><a href="showGenomicRegion.html">showGenomicRegion</a></span><span class="op">(</span><span class="va">igv</span>, <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"chr5:%d-%d"</span>, <span class="va">base.loc</span> <span class="op">-</span> <span class="fl">100</span>, <span class="va">base.loc</span> <span class="op">+</span> <span class="fl">350</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span>   <span class="op">}</span> <span class="co"># if interactive</span></span></span>

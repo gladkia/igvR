@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.9</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -158,7 +158,7 @@ magnitudes the track will display.</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu">mcols</span><span class="op">(</span><span class="va">gr.broadpeak</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="co">#  "name"        "score"       "signalValue" "pValue"      "qValue"</span></span>
 <span><span class="fu">mcols</span><span class="op">(</span><span class="va">gr.broadpeak</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">gr.broadpeak</span><span class="op">$</span><span class="va">score</span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GRangesQuantitativeTrack-class.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac bp"</span>, <span class="va">gr.broadpeak</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"brown"</span><span class="op">)</span></span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac bp"</span>, <span class="va">gr.broadpeak</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"brown"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -172,7 +172,7 @@ reduction of mcols is needed.</p>
 <code class="sourceCode R"><span><span class="va">file.bigWig</span> <span class="op">&lt;-</span> <span class="fu">resource</span><span class="op">(</span><span class="va">x.bigWig</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="va">gr.roi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">roi</span>, <span class="fu"><a href="https://rdrr.io/pkg/GenomicRanges/man/GRanges-class.html" class="external-link">GRanges</a></span><span class="op">(</span>seqnames <span class="op">=</span> <span class="va">chrom</span>, <span class="fu">IRanges</span><span class="op">(</span><span class="va">start</span>, <span class="va">end</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">gr.bw</span> <span class="op">&lt;-</span> <span class="fu">import</span><span class="op">(</span><span class="va">file.bigWig</span>, which <span class="op">=</span> <span class="va">gr.roi</span>, format <span class="op">=</span> <span class="st">"bigWig"</span><span class="op">)</span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GRangesQuantitativeTrack-class.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac.bw"</span>, <span class="va">gr.bw</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"gray"</span><span class="op">)</span></span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac.bw"</span>, <span class="va">gr.bw</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"gray"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/annotationHub-02.png" class="r-plt" alt="" width="95%"></p>
 </div>
