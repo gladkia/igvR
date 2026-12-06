@@ -10,7 +10,8 @@
 \arguments{
 \item{obj}{An object of class igvR}
 
-\item{track}{An object of some terminal (leaf) subclass of Track}
+\item{track}{An object of some terminal (leaf) subclass of Track
+(the Track classes are re-exported from igvShiny)}
 
 \item{deleteTracksOfSameName}{logical, default TRUE}
 }
@@ -19,6 +20,18 @@
 }
 \description{
 display the specified track in igv
+}
+\details{
+On the widget transport (\code{options(igvR.transport = "widget")})
+the track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
+deleteTracksOfSameName = ...)}, which sends igvShiny's own message to the
+igvShiny.js handler of the track's class; like igvShiny's senders this does
+not wait for the browser to finish rendering. Types igvShiny cannot load
+through the transport raise a clear error naming the type: a url
+\code{VariantTrack} (igvShiny has no browser handler for url vcf tracks)
+and MotifDb-named annotation elements (motif logo popups arrive in a later
+stage). GWAS tracks are mapped onto igvShiny's \code{loadGwasTrack} /
+\code{loadGwasTrackFlexibleSource} messages.
 }
 \examples{
 if (interactive()) {

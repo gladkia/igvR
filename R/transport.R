@@ -456,8 +456,11 @@
     session$ns <- function(x) x
     session$sendCustomMessage <- function(type, message) {
         message <- .transportRelocateFiles(message, conn$tracksRoot, conn$tracksDir)
+        # json_verbatim, as in Shiny's own sender: igvShiny's inline-table
+        # payloads are jsonlite "json" strings that must go out unencoded
         frame <- as.character(jsonlite::toJSON(
             list(type = type, message = message), auto_unbox = TRUE,
+            json_verbatim = TRUE,
             null = "null", na = "null", dataframe = "columns", digits = NA,
             force = TRUE, rownames = FALSE))
         if (is.null(conn$ws)) {

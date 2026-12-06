@@ -10,7 +10,7 @@
 \item{obj}{An object of class GWASUrlTrack}
 }
 \value{
-The number of elements
+NA_integer_: the size of a remote GWAS table is not known locally
 }
 \description{
 Retrieve the size of the GWASUrlTrack

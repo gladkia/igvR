@@ -1,3 +1,68 @@
+CHANGES IN VERSION 1.35.10
+-------------------------
+
+    o Track classes now come from igvShiny (M2 stage 4). igvR's duplicate
+      track sources were deleted; the classes, constructors, trackInfo() and
+      trackSize() are imported and re-exported from igvShiny, so
+      library(igvR) keeps the same track API. Objects built by the
+      constructors are igvShiny objects. On the widget transport
+      (igvR.transport = "widget"), displayTrack() now delegates to
+      igvShiny::loadTrack(); the default "browserviz" transport keeps the
+      old message protocol and accepts the same classes.
+    o GWAS rename (step 1 of 2): igvR's GWASTrack class and constructor are
+      now GWASTableTrack (igvShiny has its own, different GWASTrack class,
+      which igvR does NOT re-export). GWASTrack() stays for one release as
+      a deprecated alias: it warns and returns a GWASTableTrack.
+      GWASUrlTrack keeps its name. Both extend igvShiny's Track.
+    o Track behaviour drift (accepted, from igvShiny's ports):
+      - Track(): trackType/sourceType/fileFormat are match.arg'd (the first
+        choice is the default; the whole choice vector is no longer stored),
+        the choice lists are wider, and onScreenOrder, color, height,
+        autoTrackHeight, minTrackHeight, maxTrackHeight, visibilityWindow
+        have defaults (NA, "gray", 50, FALSE, 50, 500, 100000); arguments
+        are validated with checkmate.
+      - color = "random" picks from igvShiny's randomcoloR palette, not
+        RColorBrewer Dark2 (RColorBrewer dropped from Imports).
+      - igvAnnotationTrack() now returns the fitting subclass
+        (DataFrameAnnotationTrack, UCSCBedAnnotationTrack or
+        GRangesAnnotationTrack) instead of a data-less base object, and
+        accepts GRanges.
+      - UCSCBedGraphQuantitativeTrack honours trackHeight (igvR always
+        used 50).
+      - GFF3Track: displayMode, trackHeight, visibilityWindow have defaults
+        ("EXPANDED", 50, 100000); a url track stores sourceType "url"; an
+        empty table without a url is an error; the table must have 9
+        columns; the colorTable "default" key rename matches exactly.
+      - VariantTrack: a url track stores sourceType "url" (was "file");
+        the url list must have exactly the names data and index; the
+        anchorColor slot is filled; vcf.obj is validated as VCF or NULL.
+      - RemoteAlignmentTrack: bamIndex defaults to <bamUrl>.bai in the
+        constructor (was NULL, substituted at display time).
+      - DataFrameAnnotationTrack: the bed9/itemRgb strand warning is logged
+        through futile.logger instead of warning().
+      - trackSize() now reports the real feature count for quantitative,
+        alignment and bedpe tracks (the old methods read a nonexistent
+        vcf.obj slot and returned NA).
+      - On the widget path, annotation tracks are served as bed files and
+        quantitative tracks travel inline (igvShiny's loaders); GRanges
+        annotation/quantitative tables are converted to bed/bedGraph with
+        0-based starts; displayMode, row heights, maxRows, searchable and
+        visibilityWindow reach igv.js; alignment colors are no longer
+        converted to hex; a url VariantTrack and MotifDb-named annotation
+        elements error clearly (later stages).
+      - GWAS on the widget path sends igvShiny's
+        loadGwasTrackFlexibleSource message; the table is written into the
+        object's own tracks directory.
+      - Fixed inline tables on the widget transport: igvShiny's builders
+        put a JSON string (class "json") into the message; the transport
+        now sends such values verbatim, as Shiny does (json_verbatim), so
+        quantitative (bedGraph) tracks render in igv.js 3.8.4 instead of
+        failing with "Cannot create property 'chr' on string".
+    o The Track class itself is not re-exported (rtracklayer, which igvR
+      imports, also defines a class "Track", and the re-export made every
+      load print "Found more than one class"). The Track() constructor is
+      exported; use igvShiny::Track or methods::is(x, "Track").
+
 CHANGES IN VERSION 1.35.9
 -------------------------
 
