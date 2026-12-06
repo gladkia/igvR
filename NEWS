@@ -1,3 +1,25 @@
+CHANGES IN VERSION 1.35.8
+-------------------------
+
+    o Navigation on the widget transport (M2 stage 3): with the internal option
+      igvR.transport = "widget", showGenomicRegion(), removeTracksByName() and
+      getGenomicRegion() now send igvShiny's own messages to the igvShiny.js
+      handlers (getGenomicRegion waits, bounded by getOption("igvR.timeout", 30),
+      for the currentGenomicRegion.igvR input and returns the same list as before).
+      setGenome() and setCustomGenome() re-render the widget with the spec from
+      igvShiny::parseAndValidateGenomeSpec(): a new transport is opened in the
+      viewer and the old one closed once the new page reports igvReady; custom
+      local genome files keep working. getSupportedGenomes() answers from the
+      built-in offerings without a browser round-trip or network access. The
+      default "browserviz" transport is unchanged. With igvShiny >= 1.11.3,
+      getGenomicRegion() sends a request id and ignores replies to other
+      requests and locuschange events (with an older igvShiny it waits 0.3 s
+      for events in flight first, on top of igvR.timeout); a failed or interrupted genome change
+      keeps the previous transport and its pending reply (a viewer that has
+      already moved to the new page is not navigated back). Attaching igvShiny after igvR masks
+      showGenomicRegion(), getGenomicRegion() and removeTracksByName(): use
+      igvR:: for these.
+
 CHANGES IN VERSION 1.35.7
 -------------------------
 

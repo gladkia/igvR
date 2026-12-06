@@ -58,6 +58,19 @@ An empty string, an error message if any of the urls could not be reached
 \description{
 Specify the reference genome you wish to use, via full specification of all urls
 }
+\details{
+On the widget transport (\code{options(igvR.transport = "widget")})
+the genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
+remote URLs stay remote, local files are served from the object's own tracks
+directory. The widget is re-rendered (new transport opened in the viewer, old
+one closed once the new page reports igvReady; the igvR object is kept), with
+the wait bounded by \code{getOption("igvR.timeout", 30)}. Arguments igvShiny's
+spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
+non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
+raise an error instead of being silently ignored. igvShiny also keeps a copy
+of local genome files in its shared tracks directory; a failed re-render
+does not remove it.
+}
 \examples{
 if (interactive()) {
    igv <- igvR()
