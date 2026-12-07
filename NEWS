@@ -1,3 +1,9 @@
+CHANGES IN VERSION 1.35.16
+-------------------------
+
+    o inst/demos/trackClickDemos.R builds its own synthetic eQTL table instead
+      of loading a data file that was never part of the package.
+
 CHANGES IN VERSION 1.35.15
 -------------------------
 
