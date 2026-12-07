@@ -333,6 +333,31 @@ setMethod("closeWebSocket", "igvR", function(obj) {
   invisible(obj)
 }) # closeWebSocket
 #----------------------------------------------------------------------------------------------------
+#' Print a short summary of an igvR object
+#'
+#' @rdname show-igvR
+#' @aliases show,igvR-method
+#'
+#' @description Prints the transport state: not started, open (with its
+#' port) or closed. The page URL is not printed: it carries the session token.
+#'
+#' @param object An object of class igvR
+#'
+#' @return \code{NULL} (invisible), called for the printed summary
+#'
+#' @importFrom methods show
+#' @export
+#'
+#' @examples
+#' show(methods::new("igvR"))
+setMethod("show", "igvR", function(object) {
+  tr <- object@widgetTransport$transport
+  state <- if (is.null(tr)) "not started" else if (isTRUE(tr$closed)) "closed" else
+    sprintf("open on port %d", as.integer(tr$port))
+  cat(sprintf("igvR object (igvShiny widget), %s\n", state))
+  invisible(NULL)
+}) # show
+#----------------------------------------------------------------------------------------------------
 #' Test the connection between your R session and the webapp
 #'
 #' @rdname ping

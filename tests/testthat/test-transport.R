@@ -885,6 +885,17 @@ test_that("igvR has no BrowserViz superclass", {
   expect_false(extends("igvR", "BrowserViz"))
 })
 
+test_that("show() prints the transport state without the tokenised URL", {
+  expect_output(show(methods::new("igvR")), "igvR object \\(igvShiny widget\\), not started")
+  w <- startWidgetIgvR()
+  on.exit(w$restore(), add = TRUE)
+  out <- capture.output(show(w$obj))
+  expect_match(out, "open on port [0-9]+")
+  expect_false(grepl(w$obj@widgetTransport$transport$token, out, fixed = TRUE))
+  closeWebSocket(w$obj)
+  expect_output(show(w$obj), "closed")
+})
+
 test_that("setTrackClickFunction errors: not available yet on the widget", {
   obj <- methods::new("igvR")
   expect_error(
