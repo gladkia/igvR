@@ -15,8 +15,5 @@
 An empty string (invisible), the browser's reply
 }
 \description{
-On the default BrowserViz transport this is the inherited
-BrowserViz method, unchanged. On the widget transport
-(\code{options(igvR.transport = "widget")}) the shim sets the page's
-\code{document.title}.
+The shim in the page sets the page's \code{document.title}.
 }

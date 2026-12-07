@@ -1,3 +1,23 @@
+CHANGES IN VERSION 1.35.14
+-------------------------
+
+    o The igvShiny widget is now the only transport (M2 stage 7). The
+      BrowserViz transport and its option (igvR.transport = "browserviz")
+      are removed: igvR() errors if that option is still set; any other
+      value is ignored. BrowserViz is dropped from Depends, the igvR class
+      no longer extends it, so is(igv, "BrowserViz") is now FALSE.
+      setBrowserWindowTitle() and closeWebSocket() keep working (igvR
+      defines these generics itself). The bundled inst/browserCode page,
+      myQP and the .display* helpers are gone.
+    o setTrackClickFunction() and enableMotifLogoPopups() are not available
+      on the igvShiny widget yet (they need an igvShiny popover hook that
+      is not designed); they error with a notice and return in a later
+      igvR release.
+    o igvR(portRange, host, browserFile): these BrowserViz-only arguments
+      are deprecated and ignored (the port is chosen at random); supplying
+      any of them prints one message. They will be removed in the next
+      release.
+
 CHANGES IN VERSION 1.35.13
 -------------------------
 
@@ -272,4 +292,3 @@ NEW FEATURES
 
      o built with version 2.3.2 of igv.js
      
-

@@ -26,6 +26,6 @@ spec$validated
 \seealso{
 \code{\link[igvShiny]{parseAndValidateGenomeSpec}} for the
 arguments; \code{\link[igvShiny]{get_css_genomes}} for the stock genome names
-it accepts (\code{currently.supported.stock.genomes()} is the list for the
-default BrowserViz transport and can name genomes this function rejects)
+it accepts (\code{currently.supported.stock.genomes()} is igvR's legacy
+built-in list and can name genomes this function rejects)
 }

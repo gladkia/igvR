@@ -38,8 +38,8 @@ The track classes, their constructors and
 \code{trackInfo}/\code{trackSize} are igvShiny's (>= 1.9.52), re-exported
 unchanged so \code{library(igvR)} provides the same track API as before.
 Objects built by these constructors are igvShiny objects
-(\code{attr(class(x), "package") == "igvShiny"}); both igvR transports
-accept them. See the igvShiny documentation of each constructor for
+(\code{attr(class(x), "package") == "igvShiny"}); igvR's widget transport
+accepts them. See the igvShiny documentation of each constructor for
 arguments and defaults; NEWS for 1.35.10 lists the behaviour differences
 from igvR's former own implementations.
 }

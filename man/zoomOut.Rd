@@ -14,7 +14,7 @@ names its first argument \code{session})}
 \item{id}{not used by igvR (an igvR object is bound to one viewer); leave it out}
 }
 \value{
-\code{""}; on the widget transport invisibly, once the request is sent
+\code{""}, invisibly, once the request is sent
 }
 \description{
 zoom the genome view out by a factor of 2
@@ -23,8 +23,7 @@ zoom the genome view out by a factor of 2
 \code{zoomIn}, \code{zoomOut}, \code{getTrackNames},
 \code{setTrackHeight}, \code{showTrackLabels} and \code{saveToSVG} are
 igvShiny's S4 generics, re-exported by igvR with a method for the igvR
-class. On the widget transport (\code{options(igvR.transport = "widget")})
-they send igvShiny's own messages.
+class. They send igvShiny's own messages.
 }
 \examples{
 if (interactive()) {

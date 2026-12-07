@@ -22,7 +22,7 @@ A character vector
 Get the names of all the tracks currently displayed in igv
 }
 \details{
-On the widget transport the names come from igvShiny's
+The names come from igvShiny's
 getTrackNames handler, after the track loads and removals already sent;
 unnamed views (the ideogram, the ruler) are left out. The wait is bounded
 by \code{getOption("igvR.timeout", 30)}.

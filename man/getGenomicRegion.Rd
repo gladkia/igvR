@@ -28,13 +28,11 @@ if you are running in programmatic mode, as we do when testing igvR, then cautio
 See the test_displayAlignment function in unitTests/test_igvR.R.
 }
 \details{
-On the widget transport (\code{options(igvR.transport = "widget")})
-the request goes to igvShiny's getGenomicRegion handler; the wait is bounded
+The request goes to igvShiny's getGenomicRegion handler; the wait is bounded
 by \code{getOption("igvR.timeout", 30)}. The request carries an id and the
 reply (input \code{currentGenomicRegionReply.igvR}) reports the region after
 the searches already issued; locuschange events and replies to other
-requests are ignored. The reply is parsed exactly
-like the default path's, so the returned shape is unchanged.
+requests are ignored.
 }
 \examples{
 if (interactive()) {

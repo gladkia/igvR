@@ -433,9 +433,9 @@ test_that("igvR(quiet = FALSE) turns on .log output", {
   st <- igvR:::.igvR.logState
   old <- st$quiet
   on.exit(st$quiet <- old)
-  local_mocked_bindings(BrowserViz = function(...) stop("constructor stub"))
+  local_mocked_bindings(.startTransport = function(...) stop("constructor stub"))
   st$quiet <- TRUE
-  expect_error(suppressMessages(igvR(quiet = FALSE)), "constructor stub")
+  expect_error(igvR(quiet = FALSE), "constructor stub")
   expect_false(st$quiet)
   expect_error(igvR(quiet = TRUE), "constructor stub")
   expect_true(st$quiet)
@@ -843,16 +843,15 @@ test_that("shim.js queues early frames per message type (node, no browser)", {
 })
 
 #----------------------------------------------------------------------------------------------------
-# M2 stage 2: widget transport behind options(igvR.transport = "widget").
-# All browser-free: a recording viewer stands in for the RStudio Viewer,
-# a websocket client stands in for the page where needed.
+# M2 stage 7: the widget transport is the only transport. All
+# browser-free: a recording viewer stands in for the RStudio Viewer, a
+# websocket client stands in for the page where needed.
 
-# start igvR() on the widget path without opening anything real
+# start igvR() without opening anything real
 startWidgetIgvR <- function(title = "hermes widget test") {
   seen <- new.env(parent = emptyenv())
   seen$url <- NULL
-  old <- options(igvR.transport = "widget",
-                 viewer = function(url) {
+  old <- options(viewer = function(url) {
                    seen$url <- url
                    invisible(NULL)
                  })
@@ -864,46 +863,72 @@ startWidgetIgvR <- function(title = "hermes widget test") {
   list(obj = obj, seen = seen, restore = function() options(old))
 }
 
-test_that("default transport: igvR() does not start a widget transport", {
-  # stub the BrowserViz constructor so no server/browser is needed; the
-  # default path must reach it (and never .startTransport).
-  stub <- new.env(parent = emptyenv())
-  stub$called <- FALSE
-  old <- options(igvR.transport = NULL)
+test_that("asking for the removed BrowserViz transport errors", {
+  old <- options(igvR.transport = "browserviz")
   on.exit(options(old))
-  with_mocked_bindings(
-      expect_error(igvR(), "constructor stub"),
-      BrowserViz = function(...) {
-        stub$called <- TRUE
-        stop("constructor stub")
-      },
-      .startTransport = function(...) stop("default path must not start a transport"),
-      .package = "igvR")
-  expect_true(stub$called)
-  # and a bare igvR object carries no widget transport
-  obj <- methods::new("igvR")
-  expect_null(igvR:::.widgetTransport(obj))
+  expect_error(igvR(), "BrowserViz transport was removed")
 })
 
-test_that("invalid igvR.transport option values are rejected", {
-  for (bad in list("shiny", "", c("widget", "widget"), 42)) {
-    old <- options(igvR.transport = bad)
-    expect_error(igvR(), "igvR.transport")
+test_that("any other igvR.transport option value is ignored", {
+  w <- startWidgetIgvR()
+  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
+  on.exit(w$restore(), add = TRUE)
+  for (val in list("widget", "shiny", "", c("widget", "widget"), 42)) {
+    old <- options(igvR.transport = val)
+    expect_no_error(obj <- igvR(title = "ignored option"))
     options(old)
+    closeWebSocket(obj)
   }
 })
 
-test_that("widget path: igvR() starts the transport and hands the URL to the viewer", {
+test_that("igvR has no BrowserViz superclass", {
+  expect_false(extends("igvR", "BrowserViz"))
+})
+
+test_that("setTrackClickFunction errors: not available yet on the widget", {
+  obj <- methods::new("igvR")
+  expect_error(
+      setTrackClickFunction(obj, list(arguments = "track, popoverData", body = "return 1;")),
+      "setTrackClickFunction() is not available yet on the igvShiny widget; it returns in a later igvR release",
+      fixed = TRUE)
+})
+
+test_that("enableMotifLogoPopups errors: not available yet on the widget", {
+  obj <- methods::new("igvR")
+  expect_error(
+      enableMotifLogoPopups(obj, TRUE),
+      "enableMotifLogoPopups() is not available yet on the igvShiny widget; it returns in a later igvR release",
+      fixed = TRUE)
+})
+
+test_that("deprecated igvR() arguments: one message naming the supplied ones", {
+  local_mocked_bindings(.startTransport = function(...) stop("constructor stub"))
+  # none supplied: no message
+  expect_silent(try(igvR(), silent = TRUE))
+  # one supplied: exactly one message naming it
+  msgs <- testthat::capture_messages(try(igvR(portRange = 9000:9010), silent = TRUE))
+  expect_length(msgs, 1L)
+  expect_match(msgs, "portRange")
+  expect_match(msgs, "ignored")
+  expect_match(msgs, "removed in the next release")
+  # all three supplied: still exactly ONE message, naming all three
+  msgs <- testthat::capture_messages(
+      try(igvR(portRange = 9000:9010, host = "localhost", browserFile = "x.html"),
+          silent = TRUE))
+  expect_length(msgs, 1L)
+  expect_match(msgs, "portRange, host, browserFile")
+})
+
+test_that("igvR() starts the transport and hands the URL to the viewer", {
   w <- startWidgetIgvR()
   on.exit(try(closeWebSocket(w$obj), silent = TRUE))
   on.exit(w$restore(), add = TRUE)
   obj <- w$obj
   expect_true(is(obj, "igvR"))
-  expect_true(is(obj, "BrowserViz"))  # class kept until stage 7
+  expect_false(is(obj, "BrowserViz"))
   tr <- igvR:::.widgetTransport(obj)
   expect_false(is.null(tr))
   expect_identical(w$seen$url, tr$url)
-  expect_identical(obj@uri, tr$url)
   expect_identical(curlStatus(tr$url), "200")
 })
 
@@ -951,78 +976,6 @@ test_that("widget path: setBrowserWindowTitle sends setWindowTitle to the page",
   })
   setBrowserWindowTitle(obj, "hermes new title")
   expect_identical(got$title, "hermes new title")
-})
-
-test_that("widget path: a request made while a polled send is pending keeps its reply", {
-  skip_if_not_installed("websocket")
-  skip_if_not_installed("later")
-  w <- startWidgetIgvR()
-  on.exit(try(closeWebSocket(w$obj), silent = TRUE))
-  on.exit(w$restore(), add = TRUE)
-  obj <- w$obj
-  tr <- igvR:::.widgetTransport(obj)
-  client <- openTestClient(tr)
-  on.exit(try(client$close(), silent = TRUE), add = TRUE)
-  # the page answers every igvR frame: "pong" for ping, page$title for
-  # anything else; with page$holdPing, the ping reply waits in
-  # page$replyPing until the test releases it. onMessage ADDS a handler,
-  # so there is exactly one, switched through `page`.
-  page <- new.env(parent = emptyenv())
-  page$title <- "title-1"
-  page$holdPing <- FALSE
-  client$onMessage(function(event) {
-    frame <- jsonlite::fromJSON(event$data)
-    if (!identical(frame$type, "igvR"))
-      return()
-    reply <- function(value) {
-      client$send(as.character(jsonlite::toJSON(
-          list(name = paste0("browserResponse.", frame$message$id), value = value),
-          auto_unbox = TRUE)))
-    }
-    if (!identical(frame$message$cmd, "ping"))
-      reply(page$title)
-    else if (page$holdPing)
-      page$replyPing <- function() reply("pong")
-    else
-      reply("pong")
-  })
-
-  # r1 ordering: the polled reply is read after ping returns
-  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t")))
-  expect_identical(ping(obj), "pong")
-  while (!browserResponseReady(obj)) service(100)
-  expect_identical(getBrowserResponse(obj), "title-1")
-
-  # r2 ordering: the polled reply is harvested WHILE ping waits, and
-  # ping's own reply arrives after that
-  # ping's own reply is released only after the poll has harvested the
-  # title reply, so the order does not depend on timing
-  page$title <- "title-2"
-  page$holdPing <- TRUE
-  page$replyPing <- NULL
-  harvested <- NA
-  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t2")))
-  harvestThenRelease <- function() {
-    if (browserResponseReady(obj) && !is.null(page$replyPing)) {
-      harvested <<- TRUE
-      page$replyPing()
-    } else {
-      later::later(harvestThenRelease, 0.05)
-    }
-  }
-  later::later(harvestThenRelease, 0.05)
-  expect_identical(ping(obj), "pong")
-  expect_true(harvested)
-  expect_identical(getBrowserResponse(obj), "title-2")
-})
-
-test_that("widget path: closing with a polled reply outstanding errors, never spins", {
-  w <- startWidgetIgvR()
-  on.exit(w$restore())
-  obj <- w$obj
-  send(obj, list(cmd = "setWindowTitle", payload = list(title = "t")))
-  closeWebSocket(obj)
-  expect_error(browserResponseReady(obj), "closed")
 })
 
 test_that("widget path: closeWebSocket stops the server and removes the dirs", {

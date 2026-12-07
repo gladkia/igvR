@@ -13,7 +13,8 @@
 \item{status}{TRUE or FALSE}
 }
 \value{
-No return value, called for side effects
+No return value: this method currently raises an error (see the
+limitations above)
 }
 \description{
 Some tracks represent transcription factor binding sites, traditionally represented
@@ -28,6 +29,9 @@ pwm (motif logo, a matrix) when the binding site track element is clicked.
 
 Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
               It only works with DataFrameAnnotationTrack objects (for now)
+              Not available yet on the igvShiny widget transport: it needs
+              an igvShiny popover hook that is not designed yet; the method
+              returns in a later igvR release.
 }
 \examples{
 if (interactive()) {

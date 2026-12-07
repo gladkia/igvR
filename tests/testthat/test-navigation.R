@@ -44,7 +44,7 @@ navViewer <- function() {
 
 startNavIgvR <- function() {
   v <- navViewer()
-  old <- options(igvR.transport = "widget", viewer = v$fn)
+  old <- options(viewer = v$fn)
   obj <- tryCatch(igvR(title = "hermes nav test"),
                   error = function(e) {
                     options(old)
@@ -164,11 +164,10 @@ test_that("widget path: showGenomicRegion sends igvShiny's message verbatim", {
   expect_identical(frame$message$region, "NC_045512.2:100-600")
   expect_identical(frame$message$elementID, "igvR")
   expect_identical(sort(names(frame$message)), c("elementID", "region"))
-  # no BrowserViz-protocol frame went out, and nothing was polled
+  # no shim request/reply frame went out (fire-and-forget message)
   expect_length(navFramesOfType(page, "igvR"), 0L)
-  expect_false(browserResponseReady(obj))
 
-  # a list region is converted exactly like the default path does
+  # a list region is converted to the same chromLoc string
   showGenomicRegion(obj, list(chrom = "NC_045512.2", start = 100, end = 600))
   ok <- navPumpUntil(function() length(navFramesOfType(page, "showGenomicRegion")) == 2L)
   expect_true(ok)
@@ -329,7 +328,6 @@ test_that("widget path: removeTracksByName sends igvShiny's message verbatim", {
   frame <- navFramesOfType(page, "removeTracksByName")[[2]]
   expect_identical(frame$message$trackNames, c("GENES", "other"))
   expect_length(navFramesOfType(page, "igvR"), 0L)
-  expect_false(browserResponseReady(obj))
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -350,7 +348,6 @@ test_that("widget path: getSupportedGenomes answers offline, no round-trip", {
   expect_identical(genomes, currently.supported.stock.genomes(test = TRUE))
   expect_identical(genomes, igvShiny::get_basic_genomes())
   expect_length(page$frames, 0L)
-  expect_false(browserResponseReady(obj))
 })
 
 test_that("genome lists agree: igvR built-in offerings vs igvShiny get_basic_genomes", {
@@ -487,16 +484,12 @@ test_that("widget path: a failed re-render keeps the old transport live", {
   expect_identical(navCurlStatus(oldUrl), "200")
 })
 
-test_that("widget path: an interrupted re-render rolls back, reply state included", {
+test_that("widget path: an interrupted re-render rolls back to the old transport", {
   skip_if_not_installed("websocket")
   w <- startNavIgvR()
   on.exit(closeNavIgvR(w))
   obj <- w$obj
-  env <- obj@widgetTransport
   old <- igvR:::.widgetTransport(obj)
-  # a send() on the old transport still waits for its reply
-  env$pendingId <- 7L
-  env$response <- "pending"
   started <- new.env()
   # Esc / Ctrl-C during the igvReady wait: an interrupt, not an error
   local_mocked_bindings(.waitForInput = function(tr, name, ...) {
@@ -512,8 +505,6 @@ test_that("widget path: an interrupted re-render rolls back, reply state include
   expect_identical(igvR:::.widgetTransport(obj), old)
   expect_false(isTRUE(old$closed))
   expect_true(isTRUE(started$tr$closed))
-  expect_identical(env$pendingId, 7L)
-  expect_identical(env$response, "pending")
 })
 
 test_that("widget path: setCustomGenome rejects arguments igvShiny's spec cannot carry", {
@@ -548,85 +539,6 @@ test_that("widget path: setCustomGenome rejects arguments igvShiny's spec cannot
 })
 
 #----------------------------------------------------------------------------------------------------
-# 6. Default path: every delegated method forwards to the existing
-# BrowserViz code exactly as today and never touches the widget
-# transport. No browser: send / browserResponseReady / getBrowserResponse
-# are mocked to record the BrowserViz protocol frames; .startTransport is
-# mocked to fail loudly if any method tries to start a transport.
-test_that("default path: navigation methods never touch the widget transport", {
-  obj <- methods::new("igvR")
-  sent <- new.env(parent = emptyenv())
-  sent$msgs <- list()
-  reply <- new.env(parent = emptyenv())
-  reply$value <- ""
-  with_mocked_bindings(
-      send = function(obj, msg) {
-        sent$msgs[[length(sent$msgs) + 1L]] <- msg
-        invisible(NULL)
-      },
-      browserResponseReady = function(obj) TRUE,
-      getBrowserResponse = function(obj) reply$value,
-      .startTransport = function(...) stop("default path must not start a transport"),
-      .package = "igvR",
-      code = {
-        # showGenomicRegion: same BrowserViz frame as today
-        expect_identical(showGenomicRegion(obj, "chr1:10-60"), "")
-        expect_length(sent$msgs, 1L)
-        expect_identical(sent$msgs[[1]]$cmd, "showGenomicRegion")
-        expect_identical(sent$msgs[[1]]$callback, "handleResponse")
-        expect_identical(sent$msgs[[1]]$status, "request")
-        expect_identical(sent$msgs[[1]]$payload, list(regionString = "chr1:10-60"))
-
-        # removeTracksByName
-        expect_identical(removeTracksByName(obj, c("a", "b")), "")
-        expect_length(sent$msgs, 2L)
-        expect_identical(sent$msgs[[2]]$cmd, "removeTracksByName")
-        expect_identical(sent$msgs[[2]]$payload, c("a", "b"))
-
-        # getGenomicRegion: parses the reply exactly like today
-        reply$value <- "chr5:88,717,241-88,884,466"
-        x <- getGenomicRegion(obj)
-        expect_identical(sent$msgs[[3]]$cmd, "getGenomicRegion")
-        expect_identical(x$chrom, "chr5")
-        expect_identical(x$start, 88717241L)
-        expect_identical(x$end, 88884466L)
-        expect_identical(x$width, 167226)
-        expect_identical(x$string, "chr5:88,717,241-88,884,466")
-        reply$value <- ""
-        expect_identical(getGenomicRegion(obj),
-                         "genomic region not available, please try again in a few moments")
-
-        # setGenome: membership check against the offline built-in list,
-        # then the same BrowserViz frame as today
-        local_mocked_bindings(HEAD = function(url, ...) stop("offline"), .package = "httr")
-        expect_identical(setGenome(obj, "hg38"), "")
-        expect_identical(sent$msgs[[5]]$cmd, "setGenome")
-        expect_identical(sent$msgs[[5]]$payload, "hg38")
-        expect_error(setGenome(obj, "noSuchGenome"))
-
-        # setCustomGenome: full payload forwarded unchanged
-        setCustomGenome(obj, id = "sars", genomeName = "SARS-CoV-2",
-                        fastaURL = "https://x/s.fa", fastaIndexURL = "https://x/s.fa.fai",
-                        initialLocus = "all")
-        msg <- sent$msgs[[6]]
-        expect_identical(msg$cmd, "setCustomGenome")
-        expect_identical(msg$payload$id, "sars")
-        expect_identical(msg$payload$genomeName, "SARS-CoV-2")
-        expect_identical(msg$payload$fastaURL, "https://x/s.fa")
-        expect_identical(msg$payload$fastaIndexURL, "https://x/s.fa.fai")
-        expect_identical(msg$payload$initialLocus, "all")
-        expect_identical(msg$payload$visibilityWindow, 1000000)
-
-        # getSupportedGenomes: unchanged offline fallback, no transport
-        expect_identical(getSupportedGenomes(obj),
-                         currently.supported.stock.genomes(test = TRUE))
-      })
-  # six BrowserViz requests, none of them widget frames
-  expect_length(sent$msgs, 6L)
-  expect_null(igvR:::.widgetTransport(obj))
-})
-
-#----------------------------------------------------------------------------------------------------
 # M2 stage 5: zoomIn, zoomOut, showTrackLabels and setTrackHeight send
 # igvShiny's own messages (its ANY methods on the transport session);
 # getTrackNames and saveToSVG wait for the requestId reply.
@@ -656,7 +568,6 @@ test_that("widget path: stage 5 commands send igvShiny's messages", {
   # igvShiny's validation applies: a non-positive height is refused unsent
   expect_error(setTrackHeight(obj, "a", 0))
   expect_length(page$frames, 4L)
-  expect_false(browserResponseReady(obj))
 })
 
 test_that("widget path: getTrackNames and saveToSVG return the page's reply", {

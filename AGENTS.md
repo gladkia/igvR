@@ -11,7 +11,5 @@ This is an R package for **Bioconductor**. All code changes must adhere to Bioco
    The preferred method for running comprehensive checks (R CMD check, tests, linters, etc.) is via `gDRstyle::checkPackage()`. Ensure the package passes these checks before finalizing any commits.
 4. **Dependencies**: 
    R dependencies are defined in the `DESCRIPTION` file. If a new package is required, add it to the appropriate section (`Imports:`, `Suggests:`, `Depends:`).
-5. **Front-end / JavaScript**: 
-   The JavaScript code is located in `inst/browserCode/`. If modifications are made to the JavaScript source, the bundle must be rebuilt. You can do this by running `make browserCode` from the package root.
-6. **General Make Targets**:
-   The `makefile` provides useful targets: `make roxy` (document), `make build`, `make vig` (build vignettes), and `make quick` (browserCode, roxy, install).
+5. **General Make Targets**:
+   The `makefile` provides useful targets: `make roxy` (document), `make build`, `make vig` (build vignettes), and `make quick` (roxy, install).

@@ -1,4 +1,4 @@
-# M2 stage 3b/5: showGenomicRegion, getGenomicRegion, removeTracksByName,
+# M2 stage 3b/5/7: showGenomicRegion, getGenomicRegion, removeTracksByName,
 # zoomIn, zoomOut, getTrackNames, setTrackHeight, showTrackLabels and
 # saveToSVG are igvShiny's S4 generics with an igvR method, so attaching
 # igvShiny after igvR no longer masks igvR's functions.
@@ -17,34 +17,50 @@ test_that("igvR adds methods to igvShiny's generics, it defines none of its own"
   }
 })
 
-test_that("either package's generic reaches the igvR method, positional or named", {
-  obj <- methods::new("igvR")
+# a bare igvR object whose widgetTransport slot holds a recording fake
+# session: no server, no browser. `reply` is what .waitForInput returns
+# for a waiting request; `sendCustomMessage` records every frame.
+fakeTransportIgvR <- function() {
   sent <- new.env(parent = emptyenv())
   sent$msgs <- list()
-  with_mocked_bindings(
-      send = function(obj, msg) {
-        sent$msgs[[length(sent$msgs) + 1L]] <- msg
-        invisible(NULL)
-      },
-      browserResponseReady = function(obj) TRUE,
-      getBrowserResponse = function(obj) "chr5:88,717,241-88,884,466",
-      .package = "igvR",
-      code = {
-        igvShiny::showGenomicRegion(obj, "chr1:10-60")
-        igvR::showGenomicRegion(obj, region = "chr1:10-60")
-        igvShiny::removeTracksByName(obj, c("a", "b"))
-        igvR::removeTracksByName(obj, trackNames = c("a", "b"))
-        x <- igvShiny::getGenomicRegion(obj)
-        igvR::showGenomicRegion(obj, id = "chr1:10-60")
-        y <- igvR::getGenomicRegion(obj)
-      })
+  tr <- list(id = "igvR",
+             inputs = new.env(parent = emptyenv()),
+             expected = new.env(parent = emptyenv()),
+             session = list(sendCustomMessage = function(type, message) {
+               sent$msgs[[length(sent$msgs) + 1L]] <- list(type = type, message = message)
+               invisible(NULL)
+             }))
+  env <- new.env(parent = emptyenv())
+  env$transport <- tr
+  obj <- methods::new("igvR", widgetTransport = env)
+  list(obj = obj, sent = sent)
+}
+
+test_that("either package's generic reaches the igvR method, positional or named", {
+  f <- fakeTransportIgvR()
+  obj <- f$obj
+  sent <- f$sent
+  local_mocked_bindings(
+      .waitForInput = function(tr, name, ...) list(region = "chr5:88,717,241-88,884,466"),
+      .package = "igvR")
+  igvShiny::showGenomicRegion(obj, "chr1:10-60")
+  igvR::showGenomicRegion(obj, region = "chr1:10-60")
+  igvShiny::removeTracksByName(obj, c("a", "b"))
+  igvR::removeTracksByName(obj, trackNames = c("a", "b"))
+  x <- igvShiny::getGenomicRegion(obj)
+  igvR::showGenomicRegion(obj, id = "chr1:10-60")
+  y <- igvR::getGenomicRegion(obj)
+  # 3 showGenomicRegion + 2 removeTracksByName + 2 getGenomicRegion frames
   expect_length(sent$msgs, 7L)
+  types <- vapply(sent$msgs, function(m) m$type, "")
+  expect_identical(types, c(rep("showGenomicRegion", 2L), rep("removeTracksByName", 2L),
+                            "getGenomicRegion", "showGenomicRegion", "getGenomicRegion"))
   expect_identical(sent$msgs[[1]], sent$msgs[[2]])
   expect_identical(sent$msgs[[1]], sent$msgs[[6]])
   expect_identical(x, y)
-  expect_identical(sent$msgs[[1]]$payload, list(regionString = "chr1:10-60"))
+  expect_identical(sent$msgs[[1]]$message, list(region = "chr1:10-60", elementID = "igvR"))
   expect_identical(sent$msgs[[3]], sent$msgs[[4]])
-  expect_identical(sent$msgs[[3]]$payload, c("a", "b"))
+  expect_identical(sent$msgs[[3]]$message$trackNames, c("a", "b"))
   expect_identical(x$chrom, "chr5")
 
   # the value must come exactly once
@@ -67,46 +83,45 @@ test_that("the igvShiny session method still answers through igvR's export", {
   expect_identical(sent$message, list(region = "MEF2C", elementID = "igvShiny_0"))
 })
 
-test_that("stage 5 generics reach the igvR method on the default transport", {
-  obj <- methods::new("igvR")
-  sent <- new.env(parent = emptyenv())
-  sent$msgs <- list()
+test_that("stage 5 generics reach the igvR method and send igvShiny's messages", {
+  f <- fakeTransportIgvR()
+  obj <- f$obj
+  sent <- f$sent
   svg <- tempfile(fileext = ".svg")
   on.exit(unlink(svg))
-  with_mocked_bindings(
-      send = function(obj, msg) {
-        sent$msgs[[length(sent$msgs) + 1L]] <- msg
-        invisible(NULL)
+  local_mocked_bindings(
+      .waitForInput = function(tr, name, ...) {
+        if (grepl("^trackNamesReply", name))
+          list(trackNames = c("GENES"))
+        else
+          list(svg = "<svg/>")
       },
-      browserResponseReady = function(obj) TRUE,
-      getBrowserResponse = function(obj) "<svg/>",
-      .package = "igvR",
-      code = {
-        igvShiny::zoomIn(obj)
-        zoomOut(obj)
-        showTrackLabels(obj, FALSE)
-        igvShiny::showTrackLabels(obj, newState = TRUE)
-        setTrackHeight(obj, "GENES", 120)
-        setTrackHeight(obj, "GENES", newHeight = 120)
-        igvShiny::setTrackHeight(obj, trackName = "GENES", newHeight = 120)
-        setTrackHeight(obj, 120, trackName = "GENES")
-        setTrackHeight(obj, factor("GENES"), 120)
-        getTrackNames(obj)
-        res <- saveToSVG(obj, svg)
-      })
-  cmds <- vapply(sent$msgs, function(m) m$cmd, "")
-  expect_identical(cmds, c("zoomIn", "zoomOut", "showTrackLabels", "showTrackLabels",
-                           rep("setBrowserTrackHeight", 5L), "getTrackNames", "getSVG"))
-  expect_identical(sent$msgs[[3]]$payload, list(newState = FALSE))
-  expect_identical(sent$msgs[[4]]$payload, list(newState = TRUE))
+      .package = "igvR")
+  igvShiny::zoomIn(obj)
+  zoomOut(obj)
+  showTrackLabels(obj, FALSE)
+  igvShiny::showTrackLabels(obj, newState = TRUE)
+  setTrackHeight(obj, "GENES", 120)
+  setTrackHeight(obj, "GENES", newHeight = 120)
+  igvShiny::setTrackHeight(obj, trackName = "GENES", newHeight = 120)
+  setTrackHeight(obj, 120, trackName = "GENES")
+  expect_identical(getTrackNames(obj), "GENES")
+  res <- saveToSVG(obj, svg)
+  types <- vapply(sent$msgs, function(m) m$type, "")
+  expect_identical(types, c("zoomIn", "zoomOut", "showTrackLabels", "showTrackLabels",
+                            rep("setTrackHeight", 4L), "getTrackNames", "saveToSVG"))
+  expect_identical(sent$msgs[[3]]$message, list(elementID = "igvR", newState = FALSE))
+  expect_identical(sent$msgs[[4]]$message, list(elementID = "igvR", newState = TRUE))
   for (i in 5:8)
-    expect_identical(sent$msgs[[i]]$payload, list(trackName = "GENES", newHeight = 120))
-  expect_identical(sent$msgs[[9]]$payload, list(trackName = factor("GENES"), newHeight = 120))
+    expect_identical(sent$msgs[[i]]$message[c("trackName", "newHeight")],
+                     list(trackName = "GENES", newHeight = 120))
   expect_identical(readLines(svg), "<svg/>")
   expect_identical(res, sprintf("6 characters written to %s", svg))
 
   # wrong argument shapes fail before anything is sent
   n <- length(sent$msgs)
+  # igvShiny's sender validates the name: a factor is refused unsent
+  expect_error(setTrackHeight(obj, factor("GENES"), 120), "trackName")
   expect_error(zoomIn(obj, "igvShiny_0"), "without id")
   expect_error(getTrackNames(obj, requestId = 3), "without requestId")
   expect_error(showTrackLabels(obj), "newState once")
@@ -114,6 +129,15 @@ test_that("stage 5 generics reach the igvR method on the default transport", {
   expect_error(setTrackHeight(obj, "GENES", "OTHER", 120), "once each")
   expect_error(saveToSVG(obj), "file name")
   expect_length(sent$msgs, n)
+})
+
+test_that("setBrowserWindowTitle and closeWebSocket are igvR's own generics", {
+  for (f in c("setBrowserWindowTitle", "closeWebSocket")) {
+    fdef <- getExportedValue("igvR", f)
+    expect_true(methods::isGeneric(f, where = asNamespace("igvR")))
+    expect_identical(fdef@package, "igvR")
+    expect_false(is.null(methods::getMethod(fdef, "igvR", optional = TRUE)))
+  }
 })
 
 test_that("attach order of igvR and igvShiny does not matter", {

@@ -29,7 +29,7 @@ RUN Rscript -e " \
 # Layer 1c: simple packages — no heavy C++ deps
 RUN Rscript -e "BiocManager::install(c('RUnit', 'BiocGenerics', 'GenomicRanges', \
                                         'httpuv', 'RColorBrewer', 'httr', \
-                                        'knitr', 'rmarkdown', 'seqLogo', 'BrowserViz', \
+                                        'knitr', 'rmarkdown', 'seqLogo', \
                                         'randomcoloR'), \
                                       update=FALSE, ask=FALSE)"
 

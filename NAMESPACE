@@ -17,6 +17,7 @@ export(Track)
 export(UCSCBedAnnotationTrack)
 export(UCSCBedGraphQuantitativeTrack)
 export(VariantTrack)
+export(closeWebSocket)
 export(currently.supported.stock.genomes)
 export(getGenomicRegion)
 export(getTrackNames)
@@ -25,6 +26,7 @@ export(igvR)
 export(parseAndValidateGenomeSpec)
 export(removeTracksByName)
 export(saveToSVG)
+export(setBrowserWindowTitle)
 export(setTrackHeight)
 export(showGenomicRegion)
 export(showTrackLabels)
@@ -70,7 +72,6 @@ exportMethods(trackSize)
 exportMethods(zoomIn)
 exportMethods(zoomOut)
 import(BiocGenerics)
-import(BrowserViz)
 import(GenomicAlignments)
 import(GenomicRanges)
 import(VariantAnnotation)
@@ -91,40 +92,37 @@ importClassesFrom(igvShiny,UCSCBedAnnotationTrack)
 importClassesFrom(igvShiny,UCSCBedGraphQuantitativeTrack)
 importClassesFrom(igvShiny,VariantTrack)
 importClassesFrom(igvShiny,igvAnnotationTrack)
-importFrom(grDevices,col2rgb)
-importFrom(grDevices,dev.off)
-importFrom(grDevices,png)
-importFrom(grDevices,rgb)
-importFrom(igvShiny,BedpeInteractionsTrack)
-importFrom(igvShiny,CramTrack)
-importFrom(igvShiny,DataFrameAnnotationTrack)
-importFrom(igvShiny,DataFrameQuantitativeTrack)
-importFrom(igvShiny,GFF3Track)
-importFrom(igvShiny,GRangesAnnotationTrack)
-importFrom(igvShiny,GRangesQuantitativeTrack)
-importFrom(igvShiny,GenomicAlignmentTrack)
-importFrom(igvShiny,QuantitativeTrack)
-importFrom(igvShiny,RemoteAlignmentTrack)
-importFrom(igvShiny,Track)
-importFrom(igvShiny,UCSCBedAnnotationTrack)
-importFrom(igvShiny,UCSCBedGraphQuantitativeTrack)
-importFrom(igvShiny,VariantTrack)
-importFrom(igvShiny,getGenomicRegion)
-importFrom(igvShiny,getTrackNames)
-importFrom(igvShiny,igvAnnotationTrack)
-importFrom(igvShiny,parseAndValidateGenomeSpec)
-importFrom(igvShiny,removeTracksByName)
-importFrom(igvShiny,saveToSVG)
-importFrom(igvShiny,setTrackHeight)
-importFrom(igvShiny,showGenomicRegion)
-importFrom(igvShiny,showTrackLabels)
-importFrom(igvShiny,trackInfo)
-importFrom(igvShiny,trackSize)
-importFrom(igvShiny,zoomIn)
-importFrom(igvShiny,zoomOut)
-importFrom(methods,callNextMethod)
-importFrom(methods,is)
-importFrom(methods,new)
-importFrom(rtracklayer,export)
-importFrom(rtracklayer,import)
+importFrom(igvShiny,
+  BedpeInteractionsTrack,
+  CramTrack,
+  DataFrameAnnotationTrack,
+  DataFrameQuantitativeTrack,
+  GFF3Track,
+  GRangesAnnotationTrack,
+  GRangesQuantitativeTrack,
+  GenomicAlignmentTrack,
+  QuantitativeTrack,
+  RemoteAlignmentTrack,
+  Track,
+  UCSCBedAnnotationTrack,
+  UCSCBedGraphQuantitativeTrack,
+  VariantTrack,
+  getGenomicRegion,
+  getTrackNames,
+  igvAnnotationTrack,
+  parseAndValidateGenomeSpec,
+  removeTracksByName,
+  saveToSVG,
+  setTrackHeight,
+  showGenomicRegion,
+  showTrackLabels,
+  trackInfo,
+  trackSize,
+  zoomIn,
+  zoomOut
+)
+importFrom(methods,
+  is,
+  new
+)
 importFrom(utils,write.table)

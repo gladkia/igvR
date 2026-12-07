@@ -11,9 +11,10 @@ colleagues for their fine work in igv.js, and their unfailing
 responsiveness to all requests and questions.
 
 
-igvR is based upon the Bioconductor R package
-[BrowserViz](https://gladkia.github.io/BrowserViz/) - of which it
-is a subclass.  It  offers easy interactive visual exploration of
+igvR renders the htmlwidget of the Bioconductor R package
+[igvShiny](https://github.com/gladkia/igvShiny) in the RStudio/Positron
+Viewer or your default browser, driven from the R console over a local
+WebSocket.  It offers easy interactive visual exploration of
 genomic data from R, including
 
   -   Bed (annotation) and BedGraph (quantitative)
@@ -41,10 +42,3 @@ merge igvR and igvShiny.
 The package is fully documented
 [here](https://gladkia.github.io/igvR/index.html), with full function reference and
 many examples in vignettes (see the **Articles** menu).
-
-
-
-
-
-
-

@@ -59,8 +59,7 @@ An empty string, an error message if any of the urls could not be reached
 Specify the reference genome you wish to use, via full specification of all urls
 }
 \details{
-On the widget transport (\code{options(igvR.transport = "widget")})
-the genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
+The genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
 remote URLs stay remote, local files are served from the object's own tracks
 directory. The widget is re-rendered (new transport opened in the viewer, old
 one closed once the new page reports igvReady; the igvR object is kept), with

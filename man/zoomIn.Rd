@@ -14,7 +14,7 @@ names its first argument \code{session})}
 \item{id}{not used by igvR (an igvR object is bound to one viewer); leave it out}
 }
 \value{
-\code{""}; on the widget transport invisibly, once the request is sent
+\code{""}, invisibly, once the request is sent
 }
 \description{
 zoom the genome view in by a factor of 2

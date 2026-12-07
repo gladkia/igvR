@@ -1,13 +1,9 @@
 default:
-	@echo quick [browserCode roxy install], build, check, biocCheck
+	@echo quick [roxy install], build, check, biocCheck
 
-quick:	browserCode roxy install
+quick:	roxy install
 
-all:  browserCode roxy vig build install check
-
-
-browserCode:
-	(cd inst/browserCode; make build.js)
+all:  roxy vig build install check
 
 roxy:
 	R -e "devtools::document()"
@@ -49,4 +45,3 @@ test-podman:
 
 build-test-env:
 	podman build -t igvr-test-env -f Containerfile .
-
