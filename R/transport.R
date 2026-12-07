@@ -27,9 +27,9 @@
 #     (checked again after normalizePath), otherwise 404.
 
 #----------------------------------------------------------------------------------------------------
-# internal logging state and .log(): same behaviour as BrowserViz's
-# internal log() (0 args: nothing; 1 arg: print; >1 args with a character
-# first argument: printf), gated on a package-local quiet flag.
+# internal logging state and .log(): 0 args: nothing; 1 arg: print;
+# >1 args with a character first argument: printf. Gated on a
+# package-local quiet flag.
 .igvR.logState <- new.env(parent = emptyenv())
 .igvR.logState$quiet <- TRUE
 
@@ -51,10 +51,13 @@
 
 #----------------------------------------------------------------------------------------------------
 # test guard: browser-dependent tests run only where a browser is
-# available (the BrowserViz authors' machine, or an interactive session).
-# Single place where the BrowserViz helper is still referenced.
+# available (the original BrowserViz authors' machine, or an interactive
+# session). Same meaning as BrowserViz::webBrowserAvailableForTesting,
+# which this replaces (M2 stage 7): BrowserViz is no longer a dependency.
 .browserAvailableForTesting <- function() {
-    BrowserViz::webBrowserAvailableForTesting()
+    authorsDevelopmentMachine <- grepl("hagfish", Sys.info()["nodename"])
+    interactiveUse <- interactive()
+    authorsDevelopmentMachine || interactiveUse
 } # .browserAvailableForTesting
 
 #----------------------------------------------------------------------------------------------------

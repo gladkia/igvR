@@ -19,8 +19,7 @@
 Test the connection between your R session and the webapp
 }
 \details{
-On the widget transport (\code{options(igvR.transport = "widget")})
-the shim in the page answers the ping; the reply arrives as a
+The shim in the page answers the ping; the reply arrives as a
 WebSocket input and the wait is bounded by \code{getOption("igvR.timeout", 30)}.
 }
 \examples{

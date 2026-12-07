@@ -1,6 +1,5 @@
-# M2 stage 4: the Track classes are igvShiny's, re-exported by igvR;
-# displayTrack delegates to igvShiny::loadTrack on the widget path and
-# keeps the BrowserViz frames on the default path. All browser-free:
+# M2 stage 4/7: the Track classes are igvShiny's, re-exported by igvR;
+# displayTrack delegates to igvShiny::loadTrack. All browser-free:
 # a recording viewer stands in for the RStudio Viewer, a websocket client
 # stands in for the page (same harness as test-navigation.R: httpuv is
 # pumped with httpuv::service(), the client's later loop with
@@ -152,7 +151,7 @@ startTrackIgvR <- function() {
     seen$urls <- c(seen$urls, url)
     invisible(NULL)
   }
-  old <- options(igvR.transport = "widget", viewer = viewer)
+  old <- options(viewer = viewer)
   obj <- tryCatch(igvR(title = "hermes track test"),
                   error = function(e) {
                     options(old)
@@ -210,9 +209,8 @@ test_that("widget path: annotation track sends loadBedTrackFromFile with a serve
   fname <- basename(frame$message$bedFilepath)
   expect_true(file.exists(file.path(tr$tracksDir, fname)))
   expect_false(file.exists(file.path(igvShiny::get_tracks_dir(), fname)))
-  # no BrowserViz-protocol frame went out, nothing was polled
+  # no shim request/reply frame went out (fire-and-forget load)
   expect_length(framesOfType(page, "igvR"), 0L)
-  expect_false(browserResponseReady(obj))
 
   # deleteTracksOfSameName = FALSE sends no removal
   displayTrack(obj, track, deleteTracksOfSameName = FALSE)
@@ -370,148 +368,4 @@ test_that("widget path: types that cannot work error clearly, nothing is sent", 
   expect_error(displayTrack(obj, motifTrack), "MotifDb")
   expect_error(displayTrack(obj, "not a track"), "Track object")
   expect_length(page$frames, 0L)
-})
-
-#----------------------------------------------------------------------------------------------------
-# 4. Default path: the old BrowserViz frames, with the re-exported classes
-# (send / browserResponseReady / getBrowserResponse mocked, as in
-# test-navigation.R "default path").
-
-test_that("default path: displayTrack sends the old BrowserViz frames for igvShiny classes", {
-  obj <- methods::new("igvR")
-  sent <- new.env(parent = emptyenv())
-  sent$msgs <- list()
-  with_mocked_bindings(
-      send = function(obj, msg) {
-        sent$msgs[[length(sent$msgs) + 1L]] <- msg
-        invisible(NULL)
-      },
-      browserResponseReady = function(obj) TRUE,
-      getBrowserResponse = function(obj) "",
-      .startTransport = function(...) stop("default path must not start a transport"),
-      .package = "igvR",
-      code = {
-        tbl <- data.frame(chrom = rep("chr1", 2), start = c(100, 300), end = c(200, 400),
-                          name = c("a", "b"), stringsAsFactors = FALSE)
-        ann <- DataFrameAnnotationTrack("ann", tbl, color = "red", displayMode = "SQUISHED")
-        expect_identical(displayTrack(obj, ann), "")
-        # removal first, then the display frame (the old protocol)
-        expect_identical(sent$msgs[[1]]$cmd, "removeTracksByName")
-        expect_identical(sent$msgs[[1]]$payload, "ann")
-        expect_identical(sent$msgs[[2]]$cmd, "displayBedTrackFromUrl")
-        expect_identical(sent$msgs[[2]]$callback, "handleResponse")
-        expect_identical(sent$msgs[[2]]$status, "request")
-        expect_identical(sent$msgs[[2]]$payload$name, "ann")
-        expect_identical(sent$msgs[[2]]$payload$color, "red")
-        expect_identical(sent$msgs[[2]]$payload$displayMode, "SQUISHED")
-        expect_true(grepl("^http.*\\?.*\\.bed$", sent$msgs[[2]]$payload$dataURL))
-
-        bg <- data.frame(chrom = rep("chr1", 2), start = c(100, 300), end = c(200, 400),
-                         value = c(0.5, 2), stringsAsFactors = FALSE)
-        quant <- DataFrameQuantitativeTrack("quant", bg, autoscale = TRUE)
-        displayTrack(obj, quant, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[3]]$cmd, "displayQuantitativeTrackFromUrl")
-        expect_identical(sent$msgs[[3]]$payload$name, "quant")
-        expect_true(sent$msgs[[3]]$payload$autoscale)
-
-        gwasTbl <- data.frame(chrom = c("1", "2"), pos = c(1000, 2000),
-                              pval = c(0.01, 0.5), stringsAsFactors = FALSE)
-        gwas <- GWASTableTrack("gwas", gwasTbl, chrom.col = 1, pos.col = 2, pval.col = 3)
-        displayTrack(obj, gwas, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[4]]$cmd, "displayGWASTrackFromUrl")
-        expect_identical(sent$msgs[[4]]$payload$chromCol, 1)
-        expect_identical(sent$msgs[[4]]$payload$posCol, 2)
-        expect_identical(sent$msgs[[4]]$payload$pvalCol, 3)
-
-        gwasUrl <- GWASUrlTrack("gwasUrl", "https://example.org/gwas.tsv.gz",
-                                chrom.col = 12, pos.col = 13, pval.col = 28)
-        displayTrack(obj, gwasUrl, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[5]]$cmd, "displayGWASTrackFromUrl")
-        expect_identical(sent$msgs[[5]]$payload$dataURL, "https://example.org/gwas.tsv.gz")
-
-        bedpe <- BedpeInteractionsTrack("bedpe",
-            data.frame(chrom1 = "chr1", start1 = 100, end1 = 200,
-                       chrom2 = "chr1", start2 = 300, end2 = 400))
-        displayTrack(obj, bedpe, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[6]]$cmd, "displayBedpeInteractionsTrackFromUrl")
-
-        cram <- CramTrack("cram", "https://example.org/x.cram", "https://example.org/x.cram.crai")
-        displayTrack(obj, cram, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[7]]$cmd, "displayCramTrackFromUrl")
-        expect_identical(sent$msgs[[7]]$payload$dataURL, "https://example.org/x.cram")
-
-        remote <- RemoteAlignmentTrack("remote", "https://example.org/x.bam")
-        displayTrack(obj, remote, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[8]]$cmd, "displayAlignmentTrackFromUrl")
-        # R4: bamIndex now defaults to <bamUrl>.bai in the constructor
-        expect_identical(sent$msgs[[8]]$payload$indexURL, "https://example.org/x.bam.bai")
-      })
-  expect_null(igvR:::.widgetTransport(obj))
-})
-
-test_that("default path: variant, alignment and GFF3 tracks keep their frames", {
-  skip_if_not_installed("VariantAnnotation")
-  obj <- methods::new("igvR")
-  sent <- new.env(parent = emptyenv())
-  sent$msgs <- list()
-  with_mocked_bindings(
-      send = function(obj, msg) {
-        sent$msgs[[length(sent$msgs) + 1L]] <- msg
-        invisible(NULL)
-      },
-      browserResponseReady = function(obj) TRUE,
-      getBrowserResponse = function(obj) "",
-      .package = "igvR",
-      code = {
-        f <- system.file("extdata", "chr22.vcf.gz", package = "VariantAnnotation")
-        vcf <- VariantAnnotation::readVcf(f, "hg19")
-        vt <- VariantTrack("vcf", vcf)
-        displayTrack(obj, vt, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[1]]$cmd, "displayVcfTrackFromUrl")
-        expect_identical(sent$msgs[[1]]$payload$name, "vcf")
-
-        gal <- GenomicAlignments::GAlignments(
-            seqnames = S4Vectors::Rle("chr1"), pos = 100L, cigar = "10M",
-            strand = S4Vectors::Rle(BiocGenerics::strand("+")),
-            seqinfo = GenomeInfoDb::Seqinfo("chr1", seqlengths = 20000L))
-        at <- GenomicAlignmentTrack("gal", gal)
-        displayTrack(obj, at, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[2]]$cmd, "displayAlignmentTrackFromUrl")
-
-        gff3 <- GFF3Track("gff3", url = "https://example.org/x.gff3.gz",
-                          indexURL = "https://example.org/x.gff3.gz.tbi")
-        displayTrack(obj, gff3, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[3]]$cmd, "displayGFF3Track")
-        expect_identical(sent$msgs[[3]]$payload$dataURL, "https://example.org/x.gff3.gz")
-
-        # review r1: a url VariantTrack (sourceType "url" since igvShiny's
-        # port) still reaches the vcf helper with both urls
-        vu <- VariantTrack("vcfUrl", list(data = "https://example.org/x.vcf.gz",
-                                          index = "https://example.org/x.vcf.gz.tbi"))
-        displayTrack(obj, vu, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[4]]$cmd, "displayVcfTrackFromUrl")
-        expect_identical(sent$msgs[[4]]$payload$dataURL, "https://example.org/x.vcf.gz")
-        expect_identical(sent$msgs[[4]]$payload$indexURL, "https://example.org/x.vcf.gz.tbi")
-
-        # review r1: a url GFF3 track without an index sends "" (null hung
-        # igvApp.js before its reply)
-        g2 <- GFF3Track("gff3noidx", url = "https://example.org/x.gff3")
-        displayTrack(obj, g2, deleteTracksOfSameName = FALSE)
-        expect_identical(sent$msgs[[5]]$payload$indexURL, "")
-
-        # review r1: an unsupported track errors BEFORE the same-name track
-        # is removed
-        n <- length(sent$msgs)
-        expect_error(displayTrack(obj, Track(trackType = "annotation", sourceType = "url",
-                                          fileFormat = "bed", trackName = "bare")),
-                     "unrecogized track type")
-        expect_length(sent$msgs, n)
-        # review r2: metadata of a supported branch, wrong class
-        expect_error(displayTrack(obj, Track(trackType = "annotation", sourceType = "file",
-                                             fileFormat = "bed", trackName = "sample")),
-                     "needs a igvAnnotationTrack")
-        # review r2: a blank GFF3 url would hang the browser handler
-        expect_error(displayTrack(obj, GFF3Track("blank", url = "")), "table or a")
-        expect_length(sent$msgs, n)
-      })
 })

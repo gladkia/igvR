@@ -59,7 +59,7 @@ currently.supported.stock.genomes <- function(test = FALSE) {
     return(basic.offerings)
 
   current.genomes.raw <- readLines(current.genomes.file, warn = FALSE, skipNul = TRUE)
-  tbl.genomes <- fromJSON(current.genomes.raw)
+  tbl.genomes <- jsonlite::fromJSON(current.genomes.raw)
   tbl.genomes$id
 
 } # currently.supported.stock.genomes
@@ -80,8 +80,8 @@ currently.supported.stock.genomes <- function(test = FALSE) {
 #' @return a list of genome options, with \code{validated = TRUE}
 #' @seealso \code{\link[igvShiny]{parseAndValidateGenomeSpec}} for the
 #' arguments; \code{\link[igvShiny]{get_css_genomes}} for the stock genome names
-#' it accepts (\code{currently.supported.stock.genomes()} is the list for the
-#' default BrowserViz transport and can name genomes this function rejects)
+#' it accepts (\code{currently.supported.stock.genomes()} is igvR's legacy
+#' built-in list and can name genomes this function rejects)
 #' @examples
 #' dir <- system.file(package = "igvR", "extdata", "sarsGenome")
 #' fasta <- file.path(dir, "Sars_cov_2.ASM985889v3.dna.toplevel.fa")

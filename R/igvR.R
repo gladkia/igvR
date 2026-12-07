@@ -1,13 +1,10 @@
-#' @importFrom methods new is callNextMethod
+#' @importFrom methods new is
 #' @import BiocGenerics
 #' @import httpuv
-#' @import BrowserViz
 #' @import GenomicRanges
 #' @import GenomicAlignments
 #' @import VariantAnnotation
-#' @importFrom rtracklayer export import
 #' @importFrom utils write.table
-#' @importFrom grDevices dev.off png col2rgb rgb
 #'
 #' @name igvR-class
 #' @rdname igvR-class
@@ -16,35 +13,14 @@
 .igvR <- setClass(
   "igvR",
   representation = representation(widgetTransport = "environment"),
-  contains = "BrowserViz",
-  prototype = prototype(uri = "http://localhost", 9000,
-                        widgetTransport = new.env(parent = emptyenv()))
+  prototype = prototype(widgetTransport = new.env(parent = emptyenv()))
 )
 
 
 #----------------------------------------------------------------------------------------------------
-igvBrowserFile <- NULL
-
-.onLoad <- function(...) {
-  igvBrowserFile <<- system.file(package = "igvR", "browserCode", "dist", "igvApp.html") #nolint
-}
-
-#----------------------------------------------------------------------------------------------------
-# M2 stage 2: internal transport selection. "browserviz" (default) keeps
-# the BrowserViz path exactly as before; "widget" starts the stage 1
-# igvShiny-widget transport instead. Internal option, not user-facing API.
-.transportChoice <- function() {
-  choice <- getOption("igvR.transport", "browserviz")
-  if (!is.character(choice) || length(choice) != 1L ||
-      !choice %in% c("browserviz", "widget"))
-    stop("option 'igvR.transport' must be \"browserviz\" or \"widget\"")
-  choice
-} # .transportChoice
-
-# the widget transport handle of an igvR object, or NULL on the default
-# BrowserViz path. A CLOSED handle is still returned: the object was
-# created on the widget path and must never fall back to BrowserViz
-# dispatch (there is no BrowserViz connection to fall back to).
+# the widget transport handle of an igvR object, or NULL on a bare
+# (unconnected) object. A CLOSED handle is still returned: callers that
+# need a live transport use .widgetTransportOpen / .widgetTransportRequired.
 .widgetTransport <- function(obj) {
   obj@widgetTransport$transport
 } # .widgetTransport
@@ -55,10 +31,11 @@ igvBrowserFile <- NULL
   if (is.null(tr) || isTRUE(tr$closed)) NULL else tr
 } # .widgetTransportOpen
 
-# widget path of the constructor: no BrowserViz server, no browserFile.
-# The genome is igv.js's default ("hg38"); setGenome/setCustomGenome
-# re-render it (stage 3). Local genome files, when given, are handed
-# to the transport, which serves them from its own tracks directory.
+# constructor: an httpuv server on a random port serves the igvShiny
+# widget page plus the transport shim. The genome is igv.js's default
+# ("hg38"); setGenome/setCustomGenome re-render it. Local genome files,
+# when given, are handed to the transport, which serves them from its
+# own tracks directory.
 .igvRWidget <- function(title, quiet, genomeOptions = NULL) {
   if (is.null(genomeOptions))
     genomeOptions <- parseAndValidateGenomeSpec("hg38", initialLocus = "all")
@@ -67,21 +44,15 @@ igvBrowserFile <- NULL
   tr <- .startTransport(genomeOptions, id = "igvR", title = title, open = TRUE)
   env <- new.env(parent = emptyenv())
   env$transport <- tr
-  env$response <- NULL
   env$counter <- 0L
   env$title <- title
-  # an .igvR object without a BrowserViz connection: only the new slot
-  # carries state; the inherited BrowserViz methods are never dispatched
-  # (send / browserResponseReady / service / ... below branch on it).
-  .igvR(uri = tr$url, port = tr$port, quiet = quiet, widgetTransport = env)
+  .igvR(widgetTransport = env)
 } # .igvRWidget
 
 #----------------------------------------------------------------------------------------------------
-# widget-path replies: the shim answers a request by posting an input
+# widget replies: the shim answers a request by posting an input
 # named browserResponse.<id>. .waitForInput pumps httpuv (with a timeout,
-# R1) until it arrives and returns it. It is NOT stored as the current
-# browser response: env$response belongs to the polled send() /
-# browserResponseReady() path.
+# R1) until it arrives and returns it.
 .widgetRequest <- function(obj, cmd, payload) {
   tr <- .widgetTransportOpen(obj)
   if (is.null(tr))
@@ -89,23 +60,16 @@ igvBrowserFile <- NULL
   env <- obj@widgetTransport
   env$counter <- env$counter + 1L
   id <- as.character(env$counter)
-  # waits on its OWN id and leaves env$pendingId / env$response alone:
-  # a send() pending (or harvested) while this request pumps httpuv keeps
-  # its reply for the browserResponseReady() polling loop
   tr$session$sendCustomMessage("igvR",
                                list(cmd = cmd, id = id, payload = payload))
   name <- paste0("browserResponse.", id)
   value <- .waitForInput(tr, name)
   rm(list = name, envir = tr$inputs)
-  # the reply is returned, never stored: env$response belongs to the
-  # polled send() path, and a reply harvested there while this request
-  # waited must not be overwritten
   value
 } # .widgetRequest
 
 #----------------------------------------------------------------------------------------------------
-# M2 stage 3: the widget transport handle, erroring when it is missing or
-# closed (there is no BrowserViz connection to fall back to).
+# the widget transport handle, erroring when it is missing or closed.
 .widgetTransportRequired <- function(obj) {
   tr <- .widgetTransportOpen(obj)
   if (is.null(tr))
@@ -113,46 +77,40 @@ igvBrowserFile <- NULL
   tr
 } # .widgetTransportRequired
 
-# M2 stage 3: re-render the widget with a new genome spec on the widget
-# path. Design: start a NEW transport for the spec (igvShiny has no
-# "change genome" message; its own apps re-render the widget with new
-# genomeOptions), open it in the viewer, wait for the new page to report
-# igvReady (bounded by getOption("igvR.timeout", 30)), then close the old
-# transport. The igvR object is kept: its widgetTransport slot (an
-# environment, shared by all copies of the object) points at the new
-# transport as soon as it exists, so the page can connect while the wait
-# runs. On any failure the old transport is restored, live and untouched.
-# Custom localFiles genome files are copied into the NEW transport's own
-# tracks directory by .startTransport (stage 2 machinery).
-# Returns the new transport. The live state travels in the shared
-# widgetTransport environment slot: S4 objects are copied on modification,
-# so slot assignment here could not update the caller's object (the same
-# is true of the BrowserViz path's inherited state).
+# Re-render the widget with a new genome spec. Design: start a NEW
+# transport for the spec (igvShiny has no "change genome" message; its
+# own apps re-render the widget with new genomeOptions), open it in the
+# viewer, wait for the new page to report igvReady (bounded by
+# getOption("igvR.timeout", 30)), then close the old transport. The igvR
+# object is kept: its widgetTransport slot (an environment, shared by all
+# copies of the object) points at the new transport as soon as it exists,
+# so the page can connect while the wait runs. On any failure the old
+# transport is restored, live and untouched. Custom localFiles genome
+# files are copied into the NEW transport's own tracks directory by
+# .startTransport. Returns the new transport. The live state travels in
+# the shared widgetTransport environment slot: S4 objects are copied on
+# modification, so slot assignment here could not update the caller's
+# object.
 .widgetSetGenome <- function(obj, genomeOptions) {
   old <- .widgetTransportRequired(obj)
   env <- obj@widgetTransport
-  saved <- list(response = env$response, pendingId = env$pendingId)
   title <- if (is.null(env$title)) "igvR" else env$title
   tr <- .startTransport(genomeOptions, id = "igvR", title = title, open = TRUE)
   # on.exit, not tryCatch: an interrupt (Esc, Ctrl-C) during the wait must
-  # roll back too; the old transport gets its pending reply state back
+  # roll back too
   done <- FALSE
   on.exit(if (!done) {
     tr$close()
     env$transport <- old
-    env$response <- saved$response
-    env$pendingId <- saved$pendingId
   })
   env$transport <- tr
-  env$response <- NULL
-  env$pendingId <- NULL
   .waitForInput(tr, "igvReady")
   done <- TRUE
   old$close()
   tr
 } # .widgetSetGenome
 
-# M2 stage 3: custom-genome arguments -> igvShiny genome spec. Remote
+# custom-genome arguments -> igvShiny genome spec. Remote
 # URLs ("http"/"https") stay remote; local files are served by the
 # transport from the object's own tracks directory. Arguments igvShiny's
 # spec has no place for are reported, not silently dropped.
@@ -213,9 +171,8 @@ igvBrowserFile <- NULL
   .waitForInput(tr, key)
 } # .igvShinyRequest
 
-# M2 stage 3: the displayed region on the widget path, as a chromLoc string
-# ("" for a reply without one); igvShiny answers after the searches already
-# issued.
+# the displayed region, as a chromLoc string ("" for a reply without
+# one); igvShiny answers after the searches already issued.
 .widgetGenomicRegion <- function(obj) {
   region <- .igvShinyRequest(obj, "getGenomicRegion",
                            "currentGenomicRegionReply")$region
@@ -252,27 +209,37 @@ setGeneric("displayTrack", signature = "obj", function(obj, track, deleteTracksO
   standardGeneric("displayTrack"))
 setGeneric("enableMotifLogoPopups", signature = "obj", function(obj, status)
   standardGeneric("enableMotifLogoPopups"))
+# setBrowserWindowTitle and closeWebSocket were BrowserViz generics until
+# M2 stage 7; igvR defines them itself now (same argument names), so
+# setBrowserWindowTitle(igv, "x") and closeWebSocket(igv) keep working.
+#' @rdname setBrowserWindowTitle
+#' @export
+setGeneric("setBrowserWindowTitle", signature = "obj", function(obj, newTitle)
+  standardGeneric("setBrowserWindowTitle"))
+#' @rdname closeWebSocket
+#' @export
+setGeneric("closeWebSocket", signature = "obj", function(obj)
+  standardGeneric("closeWebSocket"))
 #nolint end
-#----------------------------------------------------------------------------------------------------
-setupMessageHandlers <- function() {
-  addRMessageHandler("handleResponse", "handleResponse")
-
-} # setupMessageHandlers
 #----------------------------------------------------------------------------------------------------
 #' Create an igvR object
 #'
 #' @description
 #' The igvR class provides an R interface to igv.js, a rich, interactive, full-featured, javascript
-#' browser-based genome browser.  One constructs an igvR instance on a specified port (default 9000),
-#' the browser code is loaded, and a websocket connection openend.  After specifying the reference
-#' genome, any number of genome tracks may be created, displayed, and navigated.
+#' browser-based genome browser. igvR renders igvShiny's htmlwidget: \code{igvR()} starts a local
+#' web server on a random port, serves the widget page and opens it in the RStudio/Positron Viewer
+#' or the default browser, with a WebSocket connection between R and the page. After specifying
+#' the reference genome, any number of genome tracks may be created, displayed, and navigated.
 #'
 #' @rdname igvR-class
 #'
-#' @param portRange The constructor looks for a free websocket port in this range.  15000:15100 by default
-#' @param host character, often "localhost" but (as with RStudio Server deployment) can be a remote host
+#' @param portRange deprecated and ignored: the port is chosen at random. Will be removed in the
+#'   next release
+#' @param host deprecated and ignored: the server always binds 127.0.0.1. Will be removed in the
+#'   next release
 #' @param title Used for the web browser window, "igvR" by default
-#' @param browserFile The full path to the bundled html, js and libraries, and css which constitute the browser app
+#' @param browserFile deprecated and ignored: the page is igvShiny's widget, served by igvR itself.
+#'   Will be removed in the next release
 #' @param quiet A logical variable controlling verbosity during execution
 #'
 #' @return An object of the igvR class
@@ -302,102 +269,37 @@ setupMessageHandlers <- function() {
 #'    } # if interactive
 #'
 #' #---------------------------------------------------------------------------------------------------
-igvR <- function(portRange = 15000:15100,
-                 host = "localhost",
+igvR <- function(portRange = NULL,
+                 host = NULL,
                  title = "igvR",
-                 browserFile = igvBrowserFile,
+                 browserFile = NULL,
                  quiet = TRUE) {
   .igvR.logState$quiet <- quiet
 
-  # M2 stage 2: internal option igvR.transport selects the transport.
-  # The default "browserviz" path below is unchanged.
-  if (.transportChoice() == "widget")
-    return(.igvRWidget(title, quiet))
+  # M2 stage 7: the BrowserViz transport was removed; asking for it is an
+  # error. Any other value of the option is ignored (widget is the only
+  # transport).
+  if (identical(getOption("igvR.transport"), "browserviz"))
+    stop("the BrowserViz transport was removed in this version of igvR; ",
+         "igvR renders the igvShiny widget")
 
-  if (!quiet) {
-    message(sprintf("want to load %s", igvBrowserFile))
-  }
+  # M2 stage 6/7: BrowserViz-only arguments are deprecated; ONE message
+  # names all supplied ones. The port is chosen at random.
+  deprecated <- c(portRange = !missing(portRange), host = !missing(host),
+                  browserFile = !missing(browserFile))
+  if (any(deprecated))
+    message(sprintf("%s ignored: the port is chosen at random; these arguments will be removed in the next release",
+                    toString(names(deprecated)[deprecated])))
 
-  obj <- .igvR(
-    BrowserViz(
-      host,
-      portRange,
-      title,
-      browserFile = browserFile,
-      quiet,
-      httpQueryProcessingFunction = myQP
-    )
-  )
-  setBrowserWindowTitle(obj, title)
-
-  obj
-
+  .igvRWidget(title, quiet)
 } # igvR: constructor
-#----------------------------------------------------------------------------------------------------
-# M2 stage 2 dispatch. On the default BrowserViz path these methods
-# forward to the inherited BrowserViz implementations unchanged; on the
-# widget path they use the stage 1 transport (send queues/sends a frame
-# over the shim WebSocket, responses arrive as inputs, service pumps
-# httpuv). Stage 3 delegates navigation (showGenomicRegion,
-# getGenomicRegion, removeTracksByName, setGenome, setCustomGenome,
-# getSupportedGenomes) to igvShiny's handlers; track methods still use
-# the BrowserViz message protocol until stages 4-6 delegate them.
-setMethod("send", "igvR", function(obj, msg) {
-  if (is.null(.widgetTransport(obj)))
-    return(callNextMethod())
-  tr <- .widgetTransportOpen(obj)
-  if (is.null(tr))
-    stop("the widget transport is closed")
-  env <- obj@widgetTransport
-  env$response <- NULL
-  env$counter <- env$counter + 1L
-  env$pendingId <- as.character(env$counter)
-  tr$session$sendCustomMessage("igvR",
-                               list(cmd = msg$cmd, id = env$pendingId,
-                                    payload = msg$payload))
-  invisible(NULL)
-}) # send
-
-setMethod("browserResponseReady", "igvR", function(obj) {
-  if (is.null(.widgetTransport(obj)))
-    return(callNextMethod())
-  env <- obj@widgetTransport
-  # harvest a pending shim reply: the existing polling loops
-  # (while (!browserResponseReady(obj)) service(100)) then work
-  # unchanged on the widget path
-  if (is.null(env$response) && !is.null(env$pendingId)) {
-    tr <- .widgetTransportOpen(obj)
-    # closed while a reply was outstanding: the reply can never arrive,
-    # so the polling loop must stop instead of spinning forever
-    if (is.null(tr))
-      stop("the widget transport is closed")
-    name <- paste0("browserResponse.", env$pendingId)
-    if (exists(name, envir = tr$inputs, inherits = FALSE)) {
-      env$response <- get(name, envir = tr$inputs)
-      rm(list = name, envir = tr$inputs)
-      env$pendingId <- NULL
-    }
-  }
-  !is.null(env$response)
-}) # browserResponseReady
-
-setMethod("getBrowserResponse", "igvR", function(obj) {
-  if (is.null(.widgetTransport(obj)))
-    return(callNextMethod())
-  obj@widgetTransport$response
-}) # getBrowserResponse
-
-
 #----------------------------------------------------------------------------------------------------
 #' Set the browser window (page) title
 #'
 #' @rdname setBrowserWindowTitle
 #' @aliases setBrowserWindowTitle,igvR-method
 #'
-#' @description On the default BrowserViz transport this is the inherited
-#' BrowserViz method, unchanged. On the widget transport
-#' (\code{options(igvR.transport = "widget")}) the shim sets the page's
-#' \code{document.title}.
+#' @description The shim in the page sets the page's \code{document.title}.
 #'
 #' @param obj An object of class igvR
 #' @param newTitle character string, the new window title
@@ -406,8 +308,6 @@ setMethod("getBrowserResponse", "igvR", function(obj) {
 #'
 #' @export
 setMethod("setBrowserWindowTitle", "igvR", function(obj, newTitle) {
-  if (is.null(.widgetTransport(obj)))
-    return(callNextMethod())
   invisible(.widgetRequest(obj, "setWindowTitle", list(title = newTitle)))
 }) # setBrowserWindowTitle
 
@@ -417,11 +317,8 @@ setMethod("setBrowserWindowTitle", "igvR", function(obj, newTitle) {
 #' @rdname closeWebSocket
 #' @aliases closeWebSocket,igvR-method
 #'
-#' @description On the default BrowserViz transport this is the inherited
-#' BrowserViz method, unchanged. On the widget transport
-#' (\code{options(igvR.transport = "widget")}) it stops the httpuv server,
-#' closes the WebSocket and removes the object's site and tracks
-#' directories. Calling it again is a no-op.
+#' @description Stops the httpuv server, closes the WebSocket and removes
+#' the object's site and tracks directories. Calling it again is a no-op.
 #'
 #' @param obj An object of class igvR
 #'
@@ -431,10 +328,35 @@ setMethod("setBrowserWindowTitle", "igvR", function(obj, newTitle) {
 setMethod("closeWebSocket", "igvR", function(obj) {
   tr <- obj@widgetTransport$transport
   if (is.null(tr))
-    return(callNextMethod())
+    return(invisible(obj))
   tr$close()
   invisible(obj)
 }) # closeWebSocket
+#----------------------------------------------------------------------------------------------------
+#' Print a short summary of an igvR object
+#'
+#' @rdname show-igvR
+#' @aliases show,igvR-method
+#'
+#' @description Prints the transport state: not started, open (with its
+#' port) or closed. The page URL is not printed: it carries the session token.
+#'
+#' @param object An object of class igvR
+#'
+#' @return \code{NULL} (invisible), called for the printed summary
+#'
+#' @importFrom methods show
+#' @export
+#'
+#' @examples
+#' show(methods::new("igvR"))
+setMethod("show", "igvR", function(object) {
+  tr <- object@widgetTransport$transport
+  state <- if (is.null(tr)) "not started" else if (isTRUE(tr$closed)) "closed" else
+    sprintf("open on port %d", as.integer(tr$port))
+  cat(sprintf("igvR object (igvShiny widget), %s\n", state))
+  invisible(NULL)
+}) # show
 #----------------------------------------------------------------------------------------------------
 #' Test the connection between your R session and the webapp
 #'
@@ -446,8 +368,7 @@ setMethod("closeWebSocket", "igvR", function(obj) {
 #'
 #' @return "pong"
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the shim in the page answers the ping; the reply arrives as a
+#' @details The shim in the page answers the ping; the reply arrives as a
 #' WebSocket input and the wait is bounded by \code{getOption("igvR.timeout", 30)}.
 #'
 #' @export
@@ -458,21 +379,7 @@ setMethod("closeWebSocket", "igvR", function(obj) {
 #'    ping(igv)
 #'    }
 setMethod("ping", "igvR", function(obj, msecDelay = 0) {
-  if (!is.null(.widgetTransport(obj)))
-    return(.widgetRequest(obj, "ping", msecDelay))
-  send(
-    obj,
-    list(
-      cmd = "ping",
-      callback = "handleResponse",
-      status = "request",
-      payload = msecDelay
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  getBrowserResponse(obj)
+  .widgetRequest(obj, "ping", msecDelay)
 }) # ping
 
 #----------------------------------------------------------------------------------------------------
@@ -486,8 +393,7 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 #'
 #' @return An empty string, an error message if the requested genome is not yet supported
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the widget is re-rendered with the spec from
+#' @details The widget is re-rendered with the spec from
 #' \code{igvShiny::parseAndValidateGenomeSpec()} (new transport opened in the
 #' viewer, old one closed once the new page reports igvReady; the igvR object
 #' is kept). The wait is bounded by \code{getOption("igvR.timeout", 30)}.
@@ -503,32 +409,11 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 setMethod("setGenome", "igvR", function(obj, genomeName) {
   .log("igvR::setGenome")
   stopifnot(genomeName %in% getSupportedGenomes(obj))
-
-  # M2 stage 3: on the widget path, re-render the igvShiny widget with the
-  # new genome spec; the default BrowserViz path below is unchanged.
-  if (!is.null(.widgetTransport(obj))) {
-    if (identical(genomeName, "custom"))
-      stop("use setCustomGenome() for a custom genome")
-    spec <- igvShiny::parseAndValidateGenomeSpec(genomeName, initialLocus = "all")
-    invisible(.widgetSetGenome(obj, spec))
-    return(invisible(""))
-  }
-
-  payload <- genomeName
-  send(
-    obj,
-    list(
-      cmd = "setGenome",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  invisible(getBrowserResponse(obj))
-
+  if (identical(genomeName, "custom"))
+    stop("use setCustomGenome() for a custom genome")
+  spec <- igvShiny::parseAndValidateGenomeSpec(genomeName, initialLocus = "all")
+  invisible(.widgetSetGenome(obj, spec))
+  invisible("")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -548,8 +433,9 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #' @param cytobandURL character string, default NA, a cytoband ideogram file in UCSC format, e.g.
 #'   "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"
 #' @param geneAnnotationName character string, e.g. "Refseq Genes", default NA
-#' @param geneAnnotationURL character string, e.g.
-#'   "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz", default NA
+#' @param geneAnnotationURL character string, URL or local path of a GFF3 file
+#'   (igvShiny loads the annotation as GFF3), default NA. Same kind as fastaURL:
+#'   an http(s) URL with remote fasta files, a local path with local ones
 #' @param geneAnnotationTrackHeight numeric, pixels, e.g. 500.  default 200
 #' @param geneAnnotationTrackColor character string, any legal CSS color, default "darkblue"
 #' @param initialLocus character string, e.g. "chr5:88,621,308-89,001,037" or "MEF2C"
@@ -557,8 +443,7 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #'
 #' @return An empty string, an error message if any of the urls could not be reached
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
+#' @details The genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
 #' remote URLs stay remote, local files are served from the object's own tracks
 #' directory. The widget is re-rendered (new transport opened in the viewer, old
 #' one closed once the new page reports igvReady; the igvR object is kept), with
@@ -579,14 +464,7 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #'                    genomeName = "Human (GRCh38/hg38)",
 #'                    fastaURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa",
 #'                    fastaIndexURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
-#'                    chromosomeAliasURL = NA,
-#'                    cytobandURL = "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt",
-#'                    geneAnnotationName = "Refseq Genes",
-#'                    geneAnnotationURL = "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
-#'                    geneAnnotationTrackHeight = 300,
-#'                    geneAnnotationTrackColor = "darkgreen",
-#'                    initialLocus = "chr5:88,621,308-89,001,037",
-#'                    visibilityWindow = 5000000)
+#'                    initialLocus = "chr5:88,621,308-89,001,037")
 #'    }
 #'
 setMethod("setCustomGenome", "igvR", function(obj,
@@ -603,49 +481,14 @@ setMethod("setCustomGenome", "igvR", function(obj,
                                               initialLocus = "all",
                                               visibilityWindow = 1000000) {
   .log("igvR::setCustomGenome")
-
-  # M2 stage 3: on the widget path, re-render the igvShiny widget with the
-  # custom genome spec; the default BrowserViz path below is unchanged.
-  if (!is.null(.widgetTransport(obj))) {
-    spec <- .widgetCustomGenomeSpec(genomeName, fastaURL, fastaIndexURL,
-                                    chromosomeAliasURL, cytobandURL,
-                                    geneAnnotationName, geneAnnotationURL,
-                                    geneAnnotationTrackHeight,
-                                    geneAnnotationTrackColor,
-                                    initialLocus, visibilityWindow)
-    invisible(.widgetSetGenome(obj, spec))
-    return(invisible(""))
-  }
-
-  payload <- list(
-    id = id,
-    genomeName = genomeName,
-    fastaURL = fastaURL,
-    fastaIndexURL = fastaIndexURL,
-    chromosomeAliasURL = chromosomeAliasURL,
-    cytobandURL = cytobandURL,
-    geneAnnotationName = geneAnnotationName,
-    geneAnnotationURL = geneAnnotationURL,
-    geneAnnotationTrackHeight = geneAnnotationTrackHeight,
-    geneAnnotationTrackColor = geneAnnotationTrackColor,
-    initialLocus = initialLocus,
-    visibilityWindow = visibilityWindow
-  )
-
-  send(
-    obj,
-    list(
-      cmd = "setCustomGenome",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  invisible(getBrowserResponse(obj))
-
+  spec <- .widgetCustomGenomeSpec(genomeName, fastaURL, fastaIndexURL,
+                                  chromosomeAliasURL, cytobandURL,
+                                  geneAnnotationName, geneAnnotationURL,
+                                  geneAnnotationTrackHeight,
+                                  geneAnnotationTrackColor,
+                                  initialLocus, visibilityWindow)
+  invisible(.widgetSetGenome(obj, spec))
+  invisible("")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -658,8 +501,7 @@ setMethod("setCustomGenome", "igvR", function(obj,
 #'
 #' @return A character vector, the short form names of the currently supported genomes
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' this answers from the built-in offerings without a browser round-trip or
+#' @details This answers from the built-in offerings without a browser round-trip or
 #' network access (the same list as \code{currently.supported.stock.genomes(test = TRUE)}
 #' and \code{igvShiny::get_basic_genomes()}). Stock genomes still need network
 #' access in the browser itself when loaded.
@@ -673,24 +515,7 @@ setMethod("setCustomGenome", "igvR", function(obj,
 #'    }
 #'
 setMethod("getSupportedGenomes", "igvR", function(obj) {
-  # M2 stage 3: the widget path answers offline from the built-in list;
-  # the default BrowserViz path below is unchanged.
-  if (!is.null(.widgetTransport(obj)))
-    return(igvShiny::get_basic_genomes())
-  basic.offerings <- c("hg38",
-                       "hg19",
-                       "mm10",
-                       "tair10",
-                       "rhos",
-                       "custom",
-                       "dm6",
-                       "sacCer3")
-  current.genomes.file <- "https://igv.org/genomes/genomes.json"
-  if (!url.exists(current.genomes.file))
-    return(basic.offerings)
-  current.genomes.raw <- readLines(current.genomes.file, warn = FALSE, skipNul = TRUE)
-  tbl.genomes <- fromJSON(current.genomes.raw)
-  tbl.genomes$id
+  igvShiny::get_basic_genomes()
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -716,13 +541,11 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #' width (numeric) and string (character); if the browser has no region yet, the
 #' character string "genomic region not available, please try again in a few moments"
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the request goes to igvShiny's getGenomicRegion handler; the wait is bounded
+#' @details The request goes to igvShiny's getGenomicRegion handler; the wait is bounded
 #' by \code{getOption("igvR.timeout", 30)}. The request carries an id and the
 #' reply (input \code{currentGenomicRegionReply.igvR}) reports the region after
 #' the searches already issued; locuschange events and replies to other
-#' requests are ignored. The reply is parsed exactly
-#' like the default path's, so the returned shape is unchanged.
+#' requests are ignored.
 #'
 #' @export
 #'
@@ -740,29 +563,10 @@ setMethod("getGenomicRegion", "igvR", function(session, id) {
   if (!missing(id))
     stop("an igvR object is bound to one viewer: call getGenomicRegion(igv) without id",
          call. = FALSE)
-  obj <- session
-  # M2 stage 3: on the widget path, request the region from igvShiny's
-  # getGenomicRegion handler (see .igvShinyRequest).
-  if (!is.null(.widgetTransport(obj)))
-    return(.genomicRegionFromChromLocString(.widgetGenomicRegion(obj)))
-  payload <- ""
-  send(
-    obj,
-    list(
-      cmd = "getGenomicRegion",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  x <- getBrowserResponse(obj)
-  .genomicRegionFromChromLocString(x)
+  .genomicRegionFromChromLocString(.widgetGenomicRegion(session))
 })
 
-# shared reply parsing for both transports: the browser's chromLoc string
+# reply parsing: the browser's chromLoc string
 # becomes the list(chrom, start, end, width, string) igvR has always
 # returned; a reply that is not a plausible chromLoc string (e.g. an empty
 # or "success" string from a prior call) yields the retry hint instead.
@@ -808,8 +612,7 @@ setMethod("getGenomicRegion", "igvR", function(session, id) {
 #'
 #' @return  ""
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the region is sent to igvShiny's showGenomicRegion handler (message
+#' @details The region is sent to igvShiny's showGenomicRegion handler (message
 #' \code{list(region = regionString, elementID = "igvR")}), which calls
 #' \code{igvBrowser.search()}. Like igvShiny's own sender, this does not wait
 #' for the search to land; a following \code{getGenomicRegion()} reads the
@@ -837,7 +640,6 @@ setMethod("getGenomicRegion", "igvR", function(session, id) {
 #'    }
 #'
 setMethod("showGenomicRegion", "igvR", function(session, id, region) {
-  obj <- session
   region <- .positionalArg(id, region, "region")
   if (is.list(region)) {
     valid.list <- all(c("chrom", "start", "end") %in% names(region))
@@ -849,30 +651,12 @@ setMethod("showGenomicRegion", "igvR", function(session, id, region) {
   } else {
     stop("must be a chromLoc string, e.g., 'chr1:10-60' or a search term, e.g., 'MYC'")
   }
-  # M2 stage 3: on the widget path, send the SAME message igvShiny's
-  # showGenomicRegion ANY method sends (m2-ref/igvShiny/R/igvShiny.R:498):
+  # the SAME message igvShiny's showGenomicRegion ANY method sends:
   # type "showGenomicRegion", list(region = ..., elementID = id).
-  if (!is.null(.widgetTransport(obj))) {
-    tr <- .widgetTransportRequired(obj)
-    tr$session$sendCustomMessage("showGenomicRegion",
-                                 list(region = regionString, elementID = tr$id))
-    return(invisible(""))
-  }
-  payload <- list(regionString = regionString)
-  send(
-    obj,
-    list(
-      cmd = "showGenomicRegion",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  getBrowserResponse(obj)
-
+  tr <- .widgetTransportRequired(session)
+  tr$session$sendCustomMessage("showGenomicRegion",
+                               list(region = regionString, elementID = tr$id))
+  invisible("")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -885,13 +669,12 @@ setMethod("showGenomicRegion", "igvR", function(session, id, region) {
 #' names its first argument \code{session})
 #' @param id not used by igvR (an igvR object is bound to one viewer); leave it out
 #'
-#' @return  \code{""}; on the widget transport invisibly, once the request is sent
+#' @return  \code{""}, invisibly, once the request is sent
 #'
 #' @details \code{zoomIn}, \code{zoomOut}, \code{getTrackNames},
 #' \code{setTrackHeight}, \code{showTrackLabels} and \code{saveToSVG} are
 #' igvShiny's S4 generics, re-exported by igvR with a method for the igvR
-#' class. On the widget transport (\code{options(igvR.transport = "widget")})
-#' they send igvShiny's own messages.
+#' class. They send igvShiny's own messages.
 #'
 #' @importFrom igvShiny zoomIn zoomOut getTrackNames setTrackHeight showTrackLabels saveToSVG
 #' @export zoomIn zoomOut getTrackNames setTrackHeight showTrackLabels saveToSVG
@@ -907,8 +690,9 @@ setMethod("showGenomicRegion", "igvR", function(session, id, region) {
 #'
 setMethod("zoomOut", "igvR", function(session, id) {
   .noViewerId(id, "zoomOut")
-  .widgetOrBrowserViz(session, function(tr) igvShiny::zoomOut(tr$session, tr$id),
-                      "zoomOut", "")
+  tr <- .widgetTransportRequired(session)
+  igvShiny::zoomOut(tr$session, tr$id)
+  invisible("")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -921,7 +705,7 @@ setMethod("zoomOut", "igvR", function(session, id) {
 #' names its first argument \code{session})
 #' @param id not used by igvR (an igvR object is bound to one viewer); leave it out
 #'
-#' @return  \code{""}; on the widget transport invisibly, once the request is sent
+#' @return  \code{""}, invisibly, once the request is sent
 #'
 #' @export
 #'
@@ -935,8 +719,9 @@ setMethod("zoomOut", "igvR", function(session, id) {
 #'
 setMethod("zoomIn", "igvR", function(session, id) {
   .noViewerId(id, "zoomIn")
-  .widgetOrBrowserViz(session, function(tr) igvShiny::zoomIn(tr$session, tr$id),
-                      "zoomIn", "")
+  tr <- .widgetTransportRequired(session)
+  igvShiny::zoomIn(tr$session, tr$id)
+  invisible("")
 })
 
 # an igvR object is bound to one viewer: igvShiny's `id` must stay unused
@@ -944,25 +729,6 @@ setMethod("zoomIn", "igvR", function(session, id) {
   if (!missing(id))
     stop(sprintf("an igvR object is bound to one viewer: call %s(igv) without id", name),
          call. = FALSE)
-}
-
-# widget transport: run send(tr) and return "" invisibly; default
-# BrowserViz transport: send cmd with payload and wait for the reply
-.widgetOrBrowserViz <- function(obj, send, cmd, payload) {
-  if (!is.null(.widgetTransport(obj))) {
-    send(.widgetTransportRequired(obj))
-    return(invisible(""))
-  }
-  .browserVizRequest(obj, cmd, payload)
-}
-
-.browserVizRequest <- function(obj, cmd, payload) {
-  send(obj, list(cmd = cmd, callback = "handleResponse", status = "request",
-                 payload = payload))
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  getBrowserResponse(obj)
 }
 
 #----------------------------------------------------------------------------------------------------
@@ -974,34 +740,25 @@ setMethod("zoomIn", "igvR", function(session, id) {
 #' @param obj An object of class igvR
 #' @param javascriptFunction expressed as a 2-element named list: body + args
 #'
-#' @return  ""
+#' @return No return value: this method currently raises an error (see details)
+#'
+#' @details Not available yet on the igvShiny widget transport: it needs an
+#' igvShiny popover hook that is not designed yet. The method returns in a
+#' later igvR release.
 #'
 #' @export
 #'
 #' @examples
 #' if (interactive()) {
 #'    igv <- igvR()
-#'    setGenome(igv, "hg38")
-#'    setTrackClickFunction(igv, list(arguments = "track, popoverData",
-#'                                    body = "return 'clicked';"))
+#'    # errors until igvShiny gains a popover hook (later igvR release)
+#'    try(setTrackClickFunction(igv, list(arguments = "track, popoverData",
+#'                                        body = "return 'clicked';")))
 #' }
 #'
 setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
-  payload <- list(jsFunction = javascriptFunction)
-  send(
-    obj,
-    list(
-      cmd = "setTrackClickFunction",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  invisible(getBrowserResponse(obj))
-
+  stop("setTrackClickFunction() is not available yet on the igvShiny widget; ",
+       "it returns in a later igvR release")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1016,8 +773,7 @@ setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
 #' @param deleteTracksOfSameName logical, default TRUE
 #' @return  ""
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
+#' @details The track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
 #' deleteTracksOfSameName = ...)}, which sends igvShiny's own message to the
 #' igvShiny.js handler of the track's class; like igvShiny's senders this does
 #' not wait for the browser to finish rendering. Types igvShiny cannot load
@@ -1048,94 +804,15 @@ setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
 #'    displayTrack(igv, track)
 #'    }
 setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = TRUE) {
-  # M2 stage 4: on the widget path, hand the track to igvShiny's loadTrack
-  # (the Track classes are igvShiny's now). The default BrowserViz path
-  # below keeps the old message protocol.
-  # a GFF3Track with neither a table nor a url would hand both browsers an
+  # a GFF3Track with neither a table nor a url would hand the browser an
   # empty source after removing the same-name track
   if (is(track, "GFF3Track") && NROW(track@tbl) == 0 &&
       !isTRUE(nzchar(track@url) && !is.na(track@url)))
     stop("displayTrack: a GFF3Track needs a table or a url")
-  if (!is.null(.widgetTransport(obj)))
-    return(.widgetDisplayTrack(obj, track, deleteTracksOfSameName))
-
-  # branch and dispatch on the above 3 values
-
-  track.info <- trackInfo(track)
-  track.info$trackType <- tolower(track.info$trackType)
-
-  .log("--- igvR::displayTrack, track.info")
-  .log(track.info)
-
-
-  # pick the helper first, so an unsupported track errors before the
-  # same-name track is removed
-  displayName <- with(
-    track.info,
-    if (trackType == "variant" && source %in% c("file", "url") && fileFormat == "vcf")
-      ".displayVariantTrack"
-    else if (trackType == "annotation" && source == "file" && fileFormat == "bed")
-      ".displayAnnotationTrack"
-    else if (trackType == "quantitative" && source == "file" && fileFormat == "bedGraph")
-      ".displayQuantitativeTrack"
-    else if (trackType == "genomicalignment" && source == "file" && fileFormat == "bam")
-      ".displayAlignmentTrack"
-    else if (trackType == "remotealignment" && source == "url" && fileFormat == "bam")
-      ".displayRemoteAlignmentTrack"
-    else if (trackType == "pairedendannotation" && source == "file" && fileFormat == "bedpe")
-      ".displayBedpeInteractionsTrack"
-    else if (trackType == "gwas" && source == "file" && fileFormat == "gwas")
-      ".displayGWASTrack"
-    else if (trackType == "gwas" && source == "url" && fileFormat == "gwas")
-      ".displayGWASUrlTrack"
-    else if (trackType == "annotation" && fileFormat == "gff3")
-      ".displayGFF3Track"
-    else if (trackType == "alignment" && source == "url" && fileFormat == "cram")
-      ".displayCramTrack"
-    else
-      stop(
-        sprintf(
-          "unrecogized track type, trackType: %s, source: %s, fileFormat: %s",
-          trackType,
-          source,
-          fileFormat
-        )
-      )
-  ) # with track.info
-
-  # the helper's class and, for GFF3, its data source are checked here
-  # too, so a track the helper would reject leaves the old one in place
-  required <- c(.displayVariantTrack = "VariantTrack",
-                .displayAnnotationTrack = "igvAnnotationTrack",
-                .displayQuantitativeTrack = "QuantitativeTrack",
-                .displayAlignmentTrack = "GenomicAlignmentTrack",
-                .displayRemoteAlignmentTrack = "RemoteAlignmentTrack",
-                .displayBedpeInteractionsTrack = "BedpeInteractionsTrack",
-                .displayGWASTrack = "GWASTableTrack",
-                .displayGWASUrlTrack = "GWASUrlTrack",
-                .displayGFF3Track = "GFF3Track",
-                .displayCramTrack = "CramTrack")[[displayName]]
-  if (!is(track, required))
-    stop(sprintf("displayTrack: a %s track needs a %s object, got %s",
-                 track.info$trackType, required, class(track)[1]))
-  if (is(track, "GFF3Track") && NROW(track@tbl) == 0 &&
-      !(isTRUE(!is.na(track@url)) && grepl("^https?://", track@url)))
-    stop("displayTrack: a GFF3Track needs a table or an http(s) url")
-
-  if (deleteTracksOfSameName)
-    removeTracksByName(obj, track@trackName)
-  get(displayName)(obj, track)
-
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-
-  invisible(getBrowserResponse(obj))
-
-
+  .widgetDisplayTrack(obj, track, deleteTracksOfSameName)
 }) # displayTrack
 #----------------------------------------------------------------------------------------------------
-# M2 stage 4: the widget path of displayTrack. The track classes are
+# the body of displayTrack. The track classes are
 # igvShiny's, so its loadTrack() is the loader: it builds the payload with
 # the class's builder, writes any file into igvShiny's shared tracks root
 # (the fake session's sendCustomMessage relocates it into this object's
@@ -1249,563 +926,6 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   invisible("")
 } # .widgetDisplayGWASUrlTrack
 #----------------------------------------------------------------------------------------------------
-.displayVariantTrack <- function(igv, track) {
-  stopifnot("VariantTrack" %in% is(track))
-
-  # we support direct and indirect variant tracks here:
-  #    direct: a bioconductor VCF object is included in the track
-  #  indirect: a URL and an indexURL to a vcf file on a http server is specified
-  # in both cases the overall approach is the same: igv.js loads an http-served vcf
-  # to make this work, a direct vcf is written to disk, below, and then served up
-  # by the simple webserver built in to httpuv. since httpuv http requests do
-  # not support range requests, the entire vcf file is by necessity loaded into
-  # the browser.  we warn the user if they provide us with a big vcf object
-
-  direct.unhosted.vcf <- !(is.list(track@vcf.url) &&
-                             all(c("data", "index") %in% names(track@vcf.url)))
-
-  if (direct.unhosted.vcf) {
-    if (length(track@vcf.obj) > 10e5)
-      .log(sprintf(
-        "vcf objects above %d rows may take a long time to render in igvR",
-        10e5
-      ))
-    temp.filename <- tempfile(fileext = ".vcf")
-    .log(sprintf(
-      "   writing vcf of size %d to %s",
-      length(track@vcf.obj),
-      temp.filename
-    ))
-    writeVcf(track@vcf.obj, temp.filename)
-    dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
-    indexURL <- ""
-  } else {
-    dataURL <- track@vcf.url$data
-    indexURL <- track@vcf.url$index
-  }
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    indexURL = indexURL,
-    displayMode = track@displayMode,
-    visibilityWindow = track@visibilityWindow,
-    color = track@color,
-    homvarColor = track@homvarColor,
-    hetvarColor = track@hetvarColor,
-    homrefColor = track@homrefColor,
-    trackHeight = 200
-  )
-
-  send(
-    igv,
-    list(
-      cmd = "displayVcfTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-} # .displayVariantTrack
-#----------------------------------------------------------------------------------------------------
-.displayAlignmentTrack <- function(igv, track) {
-  stopifnot("GenomicAlignmentTrack" %in% is(track))
-
-  if (length(track@alignment) > 10e5)
-    .log(sprintf(
-      "alignment objects above %d rows may take a long time to render in igvR",
-      10e5
-    ))
-  temp.filename <- tempfile(fileext = ".bam")
-  .log(sprintf(
-    "   writing bam file of size %d to %s",
-    length(track@alignment),
-    temp.filename
-  ))
-  export(track@alignment, temp.filename, format = "BAM")
-  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
-  .log(sprintf("bam url: %s", dataURL))
-  indexURL <- sprintf("%s.bai", dataURL)
-  .log(sprintf("bam track height: %d", track@height))
-
-  # this will fail if color is neither a recognized name nor an #RRBBGG hex string
-
-  hex.color <- rgb(t(col2rgb(track@color)) / 255)
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    indexURL = indexURL,
-    color = hex.color,
-    visibilityWindow = track@visibilityWindow,
-    trackHeight = track@height
-  )
-
-  send(
-    igv,
-    list(
-      cmd = "displayAlignmentTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-} # .displayAlignmentTrack
-#----------------------------------------------------------------------------------------------------
-.displayRemoteAlignmentTrack <- function(igv, track) {
-  stopifnot("RemoteAlignmentTrack" %in% is(track))
-
-  dataURL <- track@bamUrl
-  .log(sprintf("bam url: %s", dataURL))
-  indexURL <- track@bamIndex
-  if (is.null(indexURL))
-    indexURL <- sprintf("%s.bai", dataURL)
-  .log(sprintf("bam track height: %d", track@height))
-
-  # this will fail if color is neither a recognized name nor an #RRBBGG hex string
-
-  hex.color <- rgb(t(col2rgb(track@color)) / 255)
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    indexURL = indexURL,
-    color = hex.color,
-    visibilityWindow = track@visibilityWindow,
-    trackHeight = track@height
-  )
-
-  send(
-    igv,
-    list(
-      cmd = "displayAlignmentTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-} # .displayRemoteAlignmentTrack
-
-.displayCramTrack <- function(igv, track) {
-  stopifnot("CramTrack" %in% is(track))
-
-  dataURL <- track@cramUrl
-  indexURL <- track@indexUrl
-
-  # Color handling
-  hex.color <- tryCatch(
-    rgb(t(col2rgb(track@color)) / 255),
-    error = function(e) "gray"
-  )
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    indexURL = indexURL,
-    color = hex.color,
-    visibilityWindow = track@visibilityWindow,
-    trackHeight = track@height
-  )
-
-  # Send to a NEW javascript handler
-  send(
-    igv,
-    list(
-      cmd = "displayCramTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-}
-
-#----------------------------------------------------------------------------------------------------
-.writeMotifLogoImagesUpdateTrackNames <- function(tbl, igvApp.uri) {
-  rows.with.motifdb <- grep("motifdb::", tbl$name, ignore.case = TRUE)
-
-  if (length(rows.with.motifdb) == 0)
-    return(tbl)
-
-  for (i in rows.with.motifdb) {
-    motif.id <- sub("motifdb::", "", tbl$name[i], ignore.case = TRUE)
-    pwm <- MotifDb::MotifDb[[motif.id]]
-    if (is.null(pwm))
-      next
-
-    filename <- tempfile(fileext = ".png")
-    png(filename, width = 250, height = 250)
-    seqLogo::seqLogo(pwm, xaxis = FALSE, yaxis = FALSE)
-    dev.off()
-    new.url <- sprintf("%s?%s", igvApp.uri, conv_fpath_to_uri_fpath(filename))
-    tbl$name[i] <- sprintf(new.url)
-  }
-
-  tbl
-
-} # .writeMotifLogoImagesUpdateTrackNames
-#----------------------------------------------------------------------------------------------------
-.displayAnnotationTrack <- function(igv, track) {
-  stopifnot("igvAnnotationTrack" %in% is(track))
-  track.info <- trackInfo(track)
-
-  temp.filename <- tempfile(fileext = ".bed")
-
-  if (track.info$class == "DataFrameAnnotationTrack") {
-    tbl <- track@coreObject
-    tbl <- tbl[order(tbl[, 1], tbl[, 2], decreasing = FALSE), ]
-    motifDb.entries <- grep("MotifDb:", tbl$name, ignore.case = TRUE)
-    if (length(motifDb.entries) > 0)
-      tbl <- .writeMotifLogoImagesUpdateTrackNames(tbl, igv@uri)
-    write.table(
-      tbl,
-      row.names = FALSE,
-      col.names = FALSE,
-      quote = FALSE,
-      sep = "\t",
-      file = temp.filename
-    )
-  } else if (track.info$class == "UCSCBedAnnotationTrack") {
-    gr.bed <- track@coreObject
-    export(gr.bed, temp.filename, format = "BED")
-  } else if (track.info$class == "GRangesAnnotationTrack") {
-    gr.bed <- track@coreObject
-    export(gr.bed, temp.filename, format = "BED")
-  } else {
-    stop("cannot display annotation track of class %s",
-         track.info$class)
-  }
-
-  .log(sprintf(
-    "-------- displayAnnotationTrack, trackName: %s",
-    track@trackName
-  ))
-  .log(sprintf(
-    "igvR:::.displayAnnotationTrack, temp.filename: %s",
-    temp.filename
-  ))
-  .log(sprintf("       file.exists? %s", file.exists(temp.filename)))
-
-  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
-  indexURL <- ""
-
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    indexURL = indexURL,
-    displayMode = track@displayMode,
-    color = track@color,
-    trackHeight = track@height
-  )
-
-  send(
-    igv,
-    list(
-      cmd = "displayBedTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-
-} # .displayAnnotationTrack
-#----------------------------------------------------------------------------------------------------
-.displayQuantitativeTrack <- function(igv, track) {
-  stopifnot("QuantitativeTrack" %in% is(track))
-  track.info <- trackInfo(track)
-  stopifnot(
-    track.info$class %in% c(
-      "DataFrameQuantitativeTrack",
-      "UCSCBedGraphQuantitativeTrack",
-      "GRangesQuantitativeTrack"
-    )
-  )
-
-  temp.filename <- tempfile(fileext = ".bedgraph")
-
-  if (track.info$class == "DataFrameQuantitativeTrack") {
-    tbl <- track@coreObject
-    tbl <- tbl[order(tbl[, 1], tbl[, 2], decreasing = FALSE), ]
-    .log(sprintf("writing data.frame quantitative track to %s", temp.filename))
-    write.table(
-      tbl,
-      row.names = FALSE,
-      col.names = FALSE,
-      quote = FALSE,
-      sep = "\t",
-      file = temp.filename
-    )
-  } else if (track.info$class == "UCSCBedGraphQuantitativeTrack") {
-    gr.bedGraph <- track@coreObject
-    export(gr.bedGraph, temp.filename, format = "bedGraph")
-  } else if (track.info$class == "GRangesQuantitativeTrack") {
-    gr <- track@coreObject
-    # identify score column.  we want just chrom, start, end, score
-    if (!NCOL(mcols(gr)) == 1)
-      stop("must have exactly one numeric metadata column")
-    tbl.tmp <- as.data.frame(gr) #nolint
-    scores <- tbl.tmp[, NCOL(tbl.tmp)]
-    if (!("numeric" %in% is(scores)))
-      stop("single metadata column, interpreted as scores, must be numeric")
-    tbl.tmp <- tbl.tmp[, c(seq_len(3), NCOL(tbl.tmp))]
-    tbl.tmp.ordered <- tbl.tmp[order(tbl.tmp[, 1], tbl.tmp[, 2], decreasing = FALSE), ]
-    .log(sprintf("writing GRangesQuantitativeTrack to %s", temp.filename))
-    write.table(
-      tbl.tmp.ordered,
-      sep = "\t",
-      row.names = FALSE,
-      col.names = FALSE,
-      quote = FALSE,
-      file = temp.filename
-    )
-  }
-
-  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
-  indexURL <- ""
-  .log(sprintf("asking brower to display: %s", dataURL))
-
-  payload <- list(
-    name = track@trackName,
-    fileFormat = track.info$fileFormat,
-    dataURL = dataURL,
-    indexURL = indexURL,
-    color = track@color,
-    trackHeight = track@height,
-    autoscale = track@autoscale,
-    min = track@min,
-    max = track@max
-  )
-
-  .log(sprintf("--- to igvApp.js: displayQuantitativeTrackFromUrl"))
-  print(payload)
-  send(
-    igv,
-    list(
-      cmd = "displayQuantitativeTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-
-} # .displayQuantitativeTrack
-#----------------------------------------------------------------------------------------------------
-.displayBedpeInteractionsTrack <- function(igv, track) {
-  stopifnot("BedpeInteractionsTrack" %in% is(track))
-  track.info <- trackInfo(track)
-
-  temp.filename <- tempfile(fileext = ".bedpe")
-
-  tbl <- track@coreObject
-  tbl <- tbl[order(tbl[, 1], tbl[, 2], decreasing = FALSE), ]
-  write.table(
-    tbl,
-    row.names = FALSE,
-    col.names = FALSE,
-    quote = FALSE,
-    sep = "\t",
-    file = temp.filename
-  )
-
-  .log(
-    sprintf(
-      "-------- .displayBedpeInteractionsTrack, trackName: %s",
-      track@trackName
-    )
-  )
-  .log(sprintf("         temp.filename: %s", temp.filename))
-  .log(sprintf("       file.exists? %s", file.exists(temp.filename)))
-
-  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
-  indexURL <- ""
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    indexURL = indexURL,
-    displayMode = track@displayMode,
-    color = track@color,
-    trackHeight = track@height
-  )
-
-  send(
-    igv,
-    list(
-      cmd = "displayBedpeInteractionsTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-} # .displayBedpeInteractionsTrack
-#----------------------------------------------------------------------------------------------------
-.displayGWASTrack <- function(igv, track) {
-  .log(sprintf("--- entering .displayGWASTrack"))
-  # M2 stage 4: the class was renamed GWASTableTrack (igvShiny has its own,
-  # different GWASTrack); slots and message are unchanged
-  stopifnot("GWASTableTrack" %in% is(track))
-  track.info <- trackInfo(track)
-
-  temp.filename <- tempfile(fileext = ".GWAS")
-  tbl <- track@coreObject
-
-  gwas.format <- "gwas"
-
-  write.table(
-    tbl,
-    row.names = FALSE,
-    col.names = TRUE,
-    quote = FALSE,
-    sep = "\t",
-    file = temp.filename
-  )
-
-  .log(sprintf("-------- .displayGWASTrack, trackName: %s", track@trackName))
-  .log(sprintf("         temp.filename: %s", temp.filename))
-  .log(sprintf("       file.exists? %s", file.exists(temp.filename)))
-
-  dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
-  indexURL <- ""
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    dataFormat = "gwas",
-    type = "gwas",
-    indexURL = indexURL,
-    color = track@color,
-    trackHeight = track@height,
-    chromCol = track@chrom.col,
-    posCol = track@pos.col,
-    pvalCol = track@pval.col,
-    autoscale = track@autoscale,
-    min = track@min,
-    max = track@max,
-    colorTable = track@colorTable
-  )
-
-  .log("--- about to request 'displayGWASTrackFromUrl'")
-
-  send(
-    igv,
-    list(
-      cmd = "displayGWASTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-} # .displayGWASTrack
-#----------------------------------------------------------------------------------------------------
-.displayGWASUrlTrack <- function(igv, track) {
-  .log(sprintf("--- entering .displayGWASTrack"))
-  stopifnot("GWASUrlTrack" %in% is(track))
-  track.info <- trackInfo(track)
-
-  gwas.format <- "gwas"
-
-  .log(sprintf(
-    "-------- .displayGWASUrlTrack, trackName: %s",
-    track@trackName
-  ))
-
-  dataURL <- track@coreObject
-
-  payload <- list(
-    name = track@trackName,
-    dataURL = dataURL,
-    dataFormat = "gwas",
-    type = "gwas",
-    indexURL = "",
-    displayMode = "EXPANDED",
-    trackHeight = track@height,
-    chromCol = track@chrom.col,
-    posCol = track@pos.col,
-    pvalCol = track@pval.col,
-    autoscale = track@autoscale,
-    min = track@min,
-    max = track@max,
-    color = track@color,
-    colorTable = track@colorTable
-  )
-
-  .log("--- about to request 'displayGWASTrakFromUrl'")
-  .log(payload)
-
-  send(
-    igv,
-    list(
-      cmd = "displayGWASTrackFromUrl",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-} # .displayGWASUrlTrack
-#----------------------------------------------------------------------------------------------------
-.displayGFF3Track <- function(igv, track) {
-  .log(sprintf("--- entering .displayGFF3Track"))
-  stopifnot("GFF3Track" %in% is(track))
-  track.info <- trackInfo(track)
-
-  payload <- list(
-    name = track@trackName,
-    displayMode = track@displayMode,
-    color = track@color,
-    trackHeight = track@height,
-    colorTable = track@colorTable,
-    colorBy = track@colorByAttribute
-  )
-
-  temp.filename <- NA_character_
-  # the table wins over a url when both are given, as in igvShiny's
-  # GFF3Track (sourceType "url" only when the table is empty)
-  if (NROW(track@tbl) == 0 && !is.na(track@url) && grepl("^http", track@url)) {
-    payload$dataURL <- track@url
-    # an absent index must reach igvApp.js as "", never null
-    payload$indexURL <- if (is.na(track@indexURL)) "" else track@indexURL
-  }
-
-  if (NROW(track@tbl) > 0) {
-    temp.filename <- tempfile(fileext = ".GFF3")
-    write.table(
-      track@tbl,
-      row.names = FALSE,
-      col.names = FALSE,
-      quote = FALSE,
-      sep = "\t",
-      file = temp.filename
-    )
-    payload$dataURL <- sprintf("%s?%s", igv@uri, conv_fpath_to_uri_fpath(temp.filename))
-    payload$indexURL <- ""
-  }
-
-  .log("-------- .displayGFF3Track, trackName: %s", track@trackName)
-  .log("         temp.filename: %s", temp.filename)
-  .log(sprintf("       file.exists? %s", file.exists(temp.filename)))
-  .log("--- about to request 'displayGFF3TrakFromUrl'")
-  .log(payload)
-
-  send(
-    igv,
-    list(
-      cmd = "displayGFF3Track",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-
-} # .displayGFF3Track
-#----------------------------------------------------------------------------------------------------
 #' Hide or show igv track labels
 #'
 #' @rdname showTrackLabels
@@ -1831,10 +951,9 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 #'
 setMethod("showTrackLabels", "igvR", function(session, id, newState) {
   newState <- .positionalArg(id, newState, "newState")
-  res <- .widgetOrBrowserViz(
-      session, function(tr) igvShiny::showTrackLabels(tr$session, tr$id, newState),
-      "showTrackLabels", list(newState = newState))
-  invisible(res)
+  tr <- .widgetTransportRequired(session)
+  igvShiny::showTrackLabels(tr$session, tr$id, newState)
+  invisible("")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1850,7 +969,7 @@ setMethod("showTrackLabels", "igvR", function(session, id, newState) {
 #'
 #' @return A character vector
 #'
-#' @details On the widget transport the names come from igvShiny's
+#' @details The names come from igvShiny's
 #' getTrackNames handler, after the track loads and removals already sent;
 #' unnamed views (the ideogram, the ruler) are left out. The wait is bounded
 #' by \code{getOption("igvR.timeout", 30)}.
@@ -1868,11 +987,8 @@ setMethod("getTrackNames", "igvR", function(session, id, requestId = NULL) {
   if (!is.null(requestId))
     stop("igvR numbers its own requests: call getTrackNames(igv) without requestId",
          call. = FALSE)
-  if (!is.null(.widgetTransport(session))) {
-    x <- .igvShinyRequest(session, "getTrackNames", "trackNamesReply")$trackNames
-    return(as.character(unlist(x)))
-  }
-  .browserVizRequest(session, "getTrackNames", "")
+  x <- .igvShinyRequest(session, "getTrackNames", "trackNamesReply")$trackNames
+  as.character(unlist(x))
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -1887,11 +1003,9 @@ setMethod("getTrackNames", "igvR", function(session, id, requestId = NULL) {
 #' \code{removeTracksByName(igv, "GENES")}; leave it out when passing \code{trackNames = }
 #' @param trackNames a character vector
 #'
-#' @return \code{""}: on the default BrowserViz transport once the browser
-#' acknowledges the removal, on the widget transport (invisibly) once the request is sent
+#' @return \code{""} (invisibly), once the request is sent
 #'
-#' @details On the widget transport (\code{options(igvR.transport = "widget")})
-#' the names are sent to igvShiny's removeTracksByName handler (message
+#' @details The names are sent to igvShiny's removeTracksByName handler (message
 #' \code{list(trackNames = trackNames, elementID = "igvR")}); like igvShiny's
 #' own sender this does not wait for a reply. Returns "" (invisible).
 #'
@@ -1926,33 +1040,14 @@ setMethod("getTrackNames", "igvR", function(session, id, requestId = NULL) {
 #'    removeTracksByName(igv, c("track.1", "track.3"))
 #'    }
 setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
-  obj <- session
   trackNames <- .positionalArg(id, trackNames, "trackNames")
-  # M2 stage 3: on the widget path, send the SAME message igvShiny's
-  # removeTracksByName ANY method sends (m2-ref/igvShiny/R/igvShiny.R:574):
+  # the SAME message igvShiny's removeTracksByName ANY method sends:
   # type "removeTracksByName", list(trackNames = ..., elementID = id).
-  if (!is.null(.widgetTransport(obj))) {
-    tr <- .widgetTransportRequired(obj)
-    tr$session$sendCustomMessage("removeTracksByName",
-                                 list(trackNames = as.vector(unclass(trackNames)),
-                                      elementID = tr$id))
-    return(invisible(""))
-  }
-  payload <- trackNames
-  send(
-    obj,
-    list(
-      cmd = "removeTracksByName",
-      callback = "handleResponse",
-      status = "request",
-      payload = payload
-    )
-  )
-  while (!browserResponseReady(obj)) {
-    service(100)
-  }
-  getBrowserResponse(obj)
-
+  tr <- .widgetTransportRequired(session)
+  tr$session$sendCustomMessage("removeTracksByName",
+                               list(trackNames = as.vector(unclass(trackNames)),
+                                    elementID = tr$id))
+  invisible("")
 })
 
 #' Set the height of a named track
@@ -1967,7 +1062,7 @@ setMethod("removeTracksByName", "igvR", function(session, id, trackNames) {
 #' @param trackName a character string (or the height, when the name is given positionally)
 #' @param newHeight integer, in pixels
 #'
-#' @return \code{""}; on the widget transport invisibly, once the request is sent
+#' @return \code{""}, invisibly, once the request is sent
 #'
 #' @seealso getTrackNames
 #'
@@ -2008,10 +1103,9 @@ setMethod("setTrackHeight", "igvR", function(session, id, trackName, newHeight) 
     stop("give trackName and newHeight once each: setTrackHeight(igv, trackName, newHeight)",
          call. = FALSE)
   }
-  .widgetOrBrowserViz(
-      session,
-      function(tr) igvShiny::setTrackHeight(tr$session, tr$id, trackName, newHeight),
-      "setBrowserTrackHeight", list(trackName = trackName, newHeight = newHeight))
+  tr <- .widgetTransportRequired(session)
+  igvShiny::setTrackHeight(tr$session, tr$id, trackName, newHeight)
+  invisible("")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -2029,7 +1123,7 @@ setMethod("setTrackHeight", "igvR", function(session, id, trackName, newHeight) 
 #'
 #' @return A character string: the number of characters written, and the file
 #'
-#' @details On the widget transport the SVG comes from igvShiny's saveToSVG
+#' @details The SVG comes from igvShiny's saveToSVG
 #' handler, after the track loads and removals already sent; the file is
 #' written here, in R. The wait is bounded by \code{getOption("igvR.timeout", 30)}.
 #'
@@ -2050,13 +1144,9 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
     stop("igvR numbers its own requests: call saveToSVG(igv, filename) without requestId",
          call. = FALSE)
   filename <- id
-  if (!is.null(.widgetTransport(session))) {
-    svgText <- .igvShinyRequest(session, "saveToSVG", "svgReply")$svg
-    if (!is.character(svgText) || length(svgText) != 1L || is.na(svgText))
-      stop("the browser could not render the view as SVG", call. = FALSE)
-  } else {
-    svgText <- .browserVizRequest(session, "getSVG", "")
-  }
+  svgText <- .igvShinyRequest(session, "saveToSVG", "svgReply")$svg
+  if (!is.character(svgText) || length(svgText) != 1L || is.na(svgText))
+    stop("the browser could not render the view as SVG", call. = FALSE)
   file <- file(filename)
   write(svgText, file)
   close(file)
@@ -2079,6 +1169,9 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 #'
 #' Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
 #'               It only works with DataFrameAnnotationTrack objects (for now)
+#'               Not available yet on the igvShiny widget transport: it needs
+#'               an igvShiny popover hook that is not designed yet; the method
+#'               returns in a later igvR release.
 #'
 #' @rdname enableMotifLogoPopups
 #' @aliases enableMotifLogoPopups
@@ -2086,111 +1179,22 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 #' @param obj An object of class igvR
 #' @param status TRUE or FALSE
 #'
-#' @return No return value, called for side effects
+#' @return No return value: this method currently raises an error (see the
+#' limitations above)
 #'
 #' @examples
 #' if (interactive()) {
 #'    igv <- igvR()
-#'    setGenome(igv, "hg38")
-#'    new.region <- "chr5:88,882,214-88,884,364"
-#'    showGenomicRegion(igv, new.region)
-#'    base.loc <- 88883100
-#'    element.names <- c("MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C",
-#'                       "fubar",
-#'                       "MotifDb::Hsapiens-jaspar2018-MEF2C-MA0497.1")
-#'
-#'    tbl.regions <- data.frame(chrom = rep("chr5", 3),
-#'                              start = c(base.loc, base.loc + 100, base.loc + 250),
-#'                              end = c(base.loc + 50, base.loc + 120, base.loc + 290),
-#'                              name = element.names,
-#'                              score = round(runif(3), 2),
-#'                              strand = rep("*", 3),
-#'                              stringsAsFactors = FALSE)
-#'
-#'    track <- DataFrameAnnotationTrack("dataframeTest", tbl.regions, color = "darkGreen", displayMode = "EXPANDED")
-#'    displayTrack(igv, track)
+#'    # errors until igvShiny gains a popover hook (later igvR release)
+#'    try(enableMotifLogoPopups(igv, TRUE))
 #'    }
 #'
 #' @export
 #'
 setMethod("enableMotifLogoPopups", "igvR", function(obj, status) {
-  body.parts <- c(
-    "var returnValue = undefined;",
-    "popoverData.forEach(function(i){",
-    "   if(i.name==\"name\" && i.value.startsWith(\"http:\")){",
-    "      var url = i.value;",
-    "      console.log(url);",
-    "      var tag = \"<img src='\" + url + \"' width=300'/>\";",
-    "      console.log(tag);",
-    "      returnValue=tag;",
-    "      };",
-    "   });",
-    "   console.log(\"--- returnValue:\");",
-    "   console.log(returnValue);",
-    "   return(returnValue);"
-  )
-  body <- paste(body.parts, collapse = " ")
-  x <- list(arguments = "track, popoverData", body = body)
-  setTrackClickFunction(obj, x)
+  stop("enableMotifLogoPopups() is not available yet on the igvShiny widget; ",
+       "it returns in a later igvR release")
 })
-
-#----------------------------------------------------------------------------------------------------
-myQP <- function(queryString) {
-  # for reasons not quite clear, the query string comes in with extra characters
-  # following the expected filename:
-  #
-  #  "?sampleStyle.js&_=1443650062946" #nolint
-  #
-  # check for that, cleanup the string, then see if the file can be found
-
-  ampersand.loc <- as.integer(regexpr("&", queryString, fixed = TRUE))
-
-  if (ampersand.loc > 0) {
-    queryString <- substring(queryString, 1, ampersand.loc - 1)
-
-  }
-
-  questionMark.loc <- as.integer(regexpr("?", queryString, fixed = TRUE))
-
-  if (questionMark.loc == 1)
-    queryString <- substring(queryString, 2, nchar(queryString))
-
-  filename <- queryString
-
-
-  if (!file.exists(filename))
-    return(list(
-      contentType = "text/html",
-      body = sprintf("file not found: %s", filename)
-    ))
-
-  file.extension <- strsplit(basename(filename), ".", fixed = TRUE)[[1]][2]
-
-  if (file.extension == "png") {
-    rawVector <- readBin(filename, raw(), n = file.size(filename))
-    return(list(contentType = "image/png", body = rawVector))
-  }
-
-  if (file.extension == "bam") {
-    rawVector <- readBin(filename, raw(), n = file.size(filename))
-    return(list(contentType = "application/octet-stream", body = rawVector))
-  }
-
-  # reconstitute linefeeds though collapsing file into one string, so json
-  # structure is intact, and any "//" comment tokens only affect one line
-
-  text <- paste(scan(
-    filename,
-    what = character(0),
-    sep = "\n",
-    quiet = TRUE
-  ),
-  collapse = "\n")
-
-  return(list(contentType = "text/html", body = text))
-
-
-} # myQP
 #----------------------------------------------------------------------------------------------------
 # convert a local file path into a path suitable for the query-string portion of a
 # data URL.  igv.js getFilename() extracts the file name by looking for the last "/",

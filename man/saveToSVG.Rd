@@ -24,7 +24,7 @@ A character string: the number of characters written, and the file
 Get entire igv browser image in svg
 }
 \details{
-On the widget transport the SVG comes from igvShiny's saveToSVG
+The SVG comes from igvShiny's saveToSVG
 handler, after the track loads and removals already sent; the file is
 written here, in R. The wait is bounded by \code{getOption("igvR.timeout", 30)}.
 }

@@ -56,8 +56,8 @@ knitr::include_graphics("igvR-basicDemo.png")
 library(igvR)
 ```
 
-Create the igvR instance, with all default parameters (portRange, quiet, title).  Javascript and HTML is loaded into
-your browser, igv.js is initialized, a websocket connection between your R process and that web page is constructed,
+Create the igvR instance, with all default parameters (quiet, title).  The igvShiny widget page is served locally
+and opened in the RStudio/Positron Viewer or your browser, igv.js is initialized, a websocket connection between your R process and that web page is constructed,
 over which subsequent commands and data will travel.
 
 ```{r createLoad, results='hide'}
@@ -129,4 +129,3 @@ zoomIn(igv)
 ```{r sessionInfo}
 sessionInfo()
 ```
-

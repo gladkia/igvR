@@ -13,7 +13,8 @@
 \item{status}{TRUE or FALSE}
 }
 \value{
-No return value, called for side effects
+No return value: this method currently raises an error (see the
+limitations above)
 }
 \description{
 Some tracks represent transcription factor binding sites, traditionally represented
@@ -28,28 +29,15 @@ pwm (motif logo, a matrix) when the binding site track element is clicked.
 
 Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
               It only works with DataFrameAnnotationTrack objects (for now)
+              Not available yet on the igvShiny widget transport: it needs
+              an igvShiny popover hook that is not designed yet; the method
+              returns in a later igvR release.
 }
 \examples{
 if (interactive()) {
    igv <- igvR()
-   setGenome(igv, "hg38")
-   new.region <- "chr5:88,882,214-88,884,364"
-   showGenomicRegion(igv, new.region)
-   base.loc <- 88883100
-   element.names <- c("MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C",
-                      "fubar",
-                      "MotifDb::Hsapiens-jaspar2018-MEF2C-MA0497.1")
-
-   tbl.regions <- data.frame(chrom = rep("chr5", 3),
-                             start = c(base.loc, base.loc + 100, base.loc + 250),
-                             end = c(base.loc + 50, base.loc + 120, base.loc + 290),
-                             name = element.names,
-                             score = round(runif(3), 2),
-                             strand = rep("*", 3),
-                             stringsAsFactors = FALSE)
-
-   track <- DataFrameAnnotationTrack("dataframeTest", tbl.regions, color = "darkGreen", displayMode = "EXPANDED")
-   displayTrack(igv, track)
+   # errors until igvShiny gains a popover hook (later igvR release)
+   try(enableMotifLogoPopups(igv, TRUE))
    }
 
 }

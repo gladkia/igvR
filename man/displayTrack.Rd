@@ -22,8 +22,7 @@
 display the specified track in igv
 }
 \details{
-On the widget transport (\code{options(igvR.transport = "widget")})
-the track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
+The track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
 deleteTracksOfSameName = ...)}, which sends igvShiny's own message to the
 igvShiny.js handler of the track's class; like igvShiny's senders this does
 not wait for the browser to finish rendering. Types igvShiny cannot load

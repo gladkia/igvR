@@ -17,8 +17,7 @@ A character vector, the short form names of the currently supported genomes
 Get the shorthand codes (eg, "hg38") for the genomes currently supported by our use of igv.js
 }
 \details{
-On the widget transport (\code{options(igvR.transport = "widget")})
-this answers from the built-in offerings without a browser round-trip or
+This answers from the built-in offerings without a browser round-trip or
 network access (the same list as \code{currently.supported.stock.genomes(test = TRUE)}
 and \code{igvShiny::get_basic_genomes()}). Stock genomes still need network
 access in the browser itself when loaded.

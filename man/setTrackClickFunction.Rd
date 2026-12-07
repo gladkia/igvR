@@ -13,17 +13,22 @@
 \item{javascriptFunction}{expressed as a 2-element named list: body + args}
 }
 \value{
-""
+No return value: this method currently raises an error (see details)
 }
 \description{
 Specify (supply) the javascript function run on track click event
 }
+\details{
+Not available yet on the igvShiny widget transport: it needs an
+igvShiny popover hook that is not designed yet. The method returns in a
+later igvR release.
+}
 \examples{
 if (interactive()) {
    igv <- igvR()
-   setGenome(igv, "hg38")
-   setTrackClickFunction(igv, list(arguments = "track, popoverData",
-                                   body = "return 'clicked';"))
+   # errors until igvShiny gains a popover hook (later igvR release)
+   try(setTrackClickFunction(igv, list(arguments = "track, popoverData",
+                                       body = "return 'clicked';")))
 }
 
 }

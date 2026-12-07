@@ -19,7 +19,7 @@ names its first argument \code{session})}
 \item{newHeight}{integer, in pixels}
 }
 \value{
-\code{""}; on the widget transport invisibly, once the request is sent
+\code{""}, invisibly, once the request is sent
 }
 \description{
 Set the height of a named track
