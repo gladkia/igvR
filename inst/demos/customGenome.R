@@ -7,7 +7,6 @@ setCustomGenome(igv,
                 genomeName="Human (GRCh38/hg38)",
                 fastaURL="https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa",
                 fastaIndexURL="https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
-                geneAnnotationURL="https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
                 initialLocus="chr5:88,621,308-89,001,037")
 
 base.url <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome"

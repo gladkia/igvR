@@ -41,8 +41,8 @@ equivalent chromosome names. see details}
 
 \item{geneAnnotationName}{character string, e.g. "Refseq Genes", default NA}
 
-\item{geneAnnotationURL}{character string, e.g.
-"https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz", default NA}
+\item{geneAnnotationURL}{character string, URL or local path of a GFF3 file
+(igvShiny loads the annotation as GFF3), default NA}
 
 \item{geneAnnotationTrackHeight}{numeric, pixels, e.g. 500.  default 200}
 
@@ -78,7 +78,6 @@ if (interactive()) {
                    genomeName = "Human (GRCh38/hg38)",
                    fastaURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa",
                    fastaIndexURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
-                   geneAnnotationURL = "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
                    initialLocus = "chr5:88,621,308-89,001,037")
    }
 

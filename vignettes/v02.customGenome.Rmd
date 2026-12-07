@@ -37,8 +37,10 @@ webserver running at the Institute for Systems Biology.
 
 # Explicit loading of "custom" hg38
 
-We begin, however, by showing the explicit configuration required to loading the hg38 
-annotated genome hosted by igv.org, to familiarize you with the parameters igvR passes to igvShiny's genome spec.
+We begin, however, by showing the explicit configuration required to load the hg38
+reference sequence hosted by igv.org, to familiarize you with the parameters igvR passes
+to igvShiny's genome spec. geneAnnotationURL is read as GFF3, so this example loads the
+sequence only; the SARS-CoV-2 example below adds a GFF3 annotation.
 chromosomeAliasURL, cytobandURL, geneAnnotationName and non-default
 geneAnnotationTrackHeight, geneAnnotationTrackColor or visibilityWindow are
 not supported on the igvShiny widget and raise an error.
@@ -52,7 +54,6 @@ setCustomGenome(igv,
                 genomeName = "Human (GRCh38/hg38)",
                 fastaURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa",
                 fastaIndexURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
-                geneAnnotationURL = "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
                 initialLocus = "chr5:88,621,308-89,001,037")
 ```
 
