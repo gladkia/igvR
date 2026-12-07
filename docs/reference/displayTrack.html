@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,10 +81,12 @@ deleteTracksOfSameName = ...)</code>, which sends igvShiny's own message to the
 igvShiny.js handler of the track's class; like igvShiny's senders this does
 not wait for the browser to finish rendering. Types igvShiny cannot load
 through the transport raise a clear error naming the type: a url
-<code>VariantTrack</code> (igvShiny has no browser handler for url vcf tracks)
-and MotifDb-named annotation elements (motif logo popups arrive in a later
-stage). GWAS tracks are mapped onto igvShiny's <code>loadGwasTrack</code> /
-<code>loadGwasTrackFlexibleSource</code> messages.</p>
+<code>VariantTrack</code> (igvShiny has no browser handler for url vcf tracks).
+MotifDb-named annotation elements get a motif logo png written into the
+object's own tracks directory (needs the suggested packages MotifDb and
+seqLogo); click popups over them are enabled with
+<code><a href="enableMotifLogoPopups.html">enableMotifLogoPopups</a></code>. GWAS tracks are mapped onto igvShiny's
+<code>loadGwasTrack</code> / <code>loadGwasTrackFlexibleSource</code> messages.</p>
     </div>
 
     <div class="section level2">

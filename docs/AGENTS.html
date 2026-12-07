@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,7 @@
 <ol style="list-style-type: decimal"><li>
 <strong>Documentation (Roxygen2)</strong>: Use <code>roxygen2</code> for all R documentation. When modifying <code>.R</code> files in the <code>R/</code> directory (adding/changing functions or docs), you must run <code><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">devtools::document()</a></code> to update the <code>man/</code> directory and <code>NAMESPACE</code> file. Do not edit <code>NAMESPACE</code> or <code>.Rd</code> files manually.</li>
 <li>
-<strong>Testing</strong>: This package uses <code>RUnit</code> for testing. Tests are located in <code>inst/unitTests/</code>. Any new feature or bug fix must be accompanied by appropriate tests. Run tests to verify changes.</li>
+<strong>Testing</strong>: This package uses <code>testthat</code> for testing. Tests are located in <code>tests/testthat/</code>. Any new feature or bug fix must be accompanied by appropriate tests. Run tests to verify changes.</li>
 <li>
 <strong>Continuous Integration / Checking</strong>: The preferred method for running comprehensive checks (R CMD check, tests, linters, etc.) is via <code><a href="https://gdrplatform.github.io/gDRstyle/reference/checkPackage.html" class="external-link">gDRstyle::checkPackage()</a></code>. Ensure the package passes these checks before finalizing any commits.</li>
 <li>

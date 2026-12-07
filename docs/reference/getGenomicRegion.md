@@ -7,8 +7,7 @@ return from javascript pending completion of the track rendering. This
 does not pose much of a problem when you manipulate igv in the browser
 from R in normal interactive mode: simply wait for your last command to
 complete. But if you are running in programmatic mode, as we do when
-testing igvR, then caution is advised. See the test_displayAlignment
-function in unitTests/test_igvR.R.
+testing igvR, then caution is advised.
 
 ## Usage
 

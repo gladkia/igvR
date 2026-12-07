@@ -14,7 +14,7 @@
 - [`displayTrack(`*`<igvR>`*`)`](displayTrack.md) : display the
   specified track in igv
 - [`enableMotifLogoPopups(`*`<igvR>`*`)`](enableMotifLogoPopups.md) :
-  turn mottif log popups on or off
+  turn motif logo popups on or off
 - [`getGenomicRegion(`*`<igvR>`*`)`](getGenomicRegion.md) : Obtain the
   chromosome and coordiates of the currently displayed genomic region.
 - [`getSupportedGenomes(`*`<igvR>`*`)`](getSupportedGenomes.md) : Get

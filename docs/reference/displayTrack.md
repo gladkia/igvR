@@ -36,10 +36,13 @@ which sends igvShiny's own message to the igvShiny.js handler of the
 track's class; like igvShiny's senders this does not wait for the
 browser to finish rendering. Types igvShiny cannot load through the
 transport raise a clear error naming the type: a url `VariantTrack`
-(igvShiny has no browser handler for url vcf tracks) and MotifDb-named
-annotation elements (motif logo popups arrive in a later stage). GWAS
-tracks are mapped onto igvShiny's `loadGwasTrack` /
-`loadGwasTrackFlexibleSource` messages.
+(igvShiny has no browser handler for url vcf tracks). MotifDb-named
+annotation elements get a motif logo png written into the object's own
+tracks directory (needs the suggested packages MotifDb and seqLogo);
+click popups over them are enabled with
+[`enableMotifLogoPopups`](enableMotifLogoPopups.md). GWAS tracks are
+mapped onto igvShiny's `loadGwasTrack` / `loadGwasTrackFlexibleSource`
+messages.
 
 ## Examples
 

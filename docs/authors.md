@@ -11,13 +11,13 @@
 ## Citation
 
 Shannon P, Gladki A, Scigocki D (2026). *igvR: igvR: integrative
-genomics viewer*. R package version 1.35.14,
+genomics viewer*. R package version 1.35.15,
 <https://gladkia.github.io/igvR/>.
 
 @Manual{,\
   title = {igvR: igvR: integrative genomics viewer},\
   author = {Paul Shannon and Arkadiusz Gladki and Dariusz Scigocki},\
   year = {2026},\
-  note = {R package version 1.35.14},\
+  note = {R package version 1.35.15},\
   url = {https://gladkia.github.io/igvR/},\
 }
