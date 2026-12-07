@@ -4,8 +4,8 @@ The track classes, their constructors and `trackInfo`/`trackSize` are
 igvShiny's (\>= 1.9.52), re-exported unchanged so
 [`library(igvR)`](https://gladkia.github.io/igvR/) provides the same
 track API as before. Objects built by these constructors are igvShiny
-objects (`attr(class(x), "package") == "igvShiny"`); both igvR
-transports accept them. See the igvShiny documentation of each
+objects (`attr(class(x), "package") == "igvShiny"`); igvR's widget
+transport accepts them. See the igvShiny documentation of each
 constructor for arguments and defaults; NEWS for 1.35.10 lists the
 behaviour differences from igvR's former own implementations.
 

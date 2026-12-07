@@ -1,20 +1,21 @@
 # Create an igvR object
 
 The igvR class provides an R interface to igv.js, a rich, interactive,
-full-featured, javascript browser-based genome browser. One constructs
-an igvR instance on a specified port (default 9000), the browser code is
-loaded, and a websocket connection openend. After specifying the
-reference genome, any number of genome tracks may be created, displayed,
-and navigated.
+full-featured, javascript browser-based genome browser. igvR renders
+igvShiny's htmlwidget: `igvR()` starts a local web server on a random
+port, serves the widget page and opens it in the RStudio/Positron Viewer
+or the default browser, with a WebSocket connection between R and the
+page. After specifying the reference genome, any number of genome tracks
+may be created, displayed, and navigated.
 
 ## Usage
 
 ``` r
 igvR(
-  portRange = 15000:15100,
-  host = "localhost",
+  portRange = NULL,
+  host = NULL,
   title = "igvR",
-  browserFile = igvBrowserFile,
+  browserFile = NULL,
   quiet = TRUE
 )
 ```
@@ -23,13 +24,13 @@ igvR(
 
 - portRange:
 
-  The constructor looks for a free websocket port in this range.
-  15000:15100 by default
+  deprecated and ignored: the port is chosen at random. Will be removed
+  in the next release
 
 - host:
 
-  character, often "localhost" but (as with RStudio Server deployment)
-  can be a remote host
+  deprecated and ignored: the server always binds 127.0.0.1. Will be
+  removed in the next release
 
 - title:
 
@@ -37,8 +38,8 @@ igvR(
 
 - browserFile:
 
-  The full path to the bundled html, js and libraries, and css which
-  constitute the browser app
+  deprecated and ignored: the page is igvShiny's widget, served by igvR
+  itself. Will be removed in the next release
 
 - quiet:
 

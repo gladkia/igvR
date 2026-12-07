@@ -23,10 +23,6 @@ to Bioconductor standards.
 4.  **Dependencies**: R dependencies are defined in the `DESCRIPTION`
     file. If a new package is required, add it to the appropriate
     section (`Imports:`, `Suggests:`, `Depends:`).
-5.  **Front-end / JavaScript**: The JavaScript code is located in
-    `inst/browserCode/`. If modifications are made to the JavaScript
-    source, the bundle must be rebuilt. You can do this by running
-    `make browserCode` from the package root.
-6.  **General Make Targets**: The `makefile` provides useful targets:
+5.  **General Make Targets**: The `makefile` provides useful targets:
     `make roxy` (document), `make build`, `make vig` (build vignettes),
-    and `make quick` (browserCode, roxy, install).
+    and `make quick` (roxy, install).

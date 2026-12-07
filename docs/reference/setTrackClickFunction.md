@@ -21,15 +21,21 @@ setTrackClickFunction(obj, javascriptFunction)
 
 ## Value
 
-""
+No return value: this method currently raises an error (see details)
+
+## Details
+
+Not available yet on the igvShiny widget transport: it needs an igvShiny
+popover hook that is not designed yet. The method returns in a later
+igvR release.
 
 ## Examples
 
 ``` r
 if (interactive()) {
    igv <- igvR()
-   setGenome(igv, "hg38")
-   setTrackClickFunction(igv, list(arguments = "track, popoverData",
-                                   body = "return 'clicked';"))
+   # errors until igvShiny gains a popover hook (later igvR release)
+   try(setTrackClickFunction(igv, list(arguments = "track, popoverData",
+                                       body = "return 'clicked';")))
 }
 ```

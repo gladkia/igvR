@@ -30,8 +30,7 @@ displayTrack(obj, track, deleteTracksOfSameName = TRUE)
 
 ## Details
 
-On the widget transport (`options(igvR.transport = "widget")`) the track
-is handed to
+The track is handed to
 `igvShiny::loadTrack(tr$session, tr$id, track, deleteTracksOfSameName = ...)`,
 which sends igvShiny's own message to the igvShiny.js handler of the
 track's class; like igvShiny's senders this does not wait for the

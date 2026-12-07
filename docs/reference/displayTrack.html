@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,8 +76,7 @@
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>On the widget transport (<code>options(igvR.transport = "widget")</code>)
-the track is handed to <code>igvShiny::loadTrack(tr$session, tr$id, track,
+    <p>The track is handed to <code>igvShiny::loadTrack(tr$session, tr$id, track,
 deleteTracksOfSameName = ...)</code>, which sends igvShiny's own message to the
 igvShiny.js handler of the track's class; like igvShiny's senders this does
 not wait for the browser to finish rendering. Types igvShiny cannot load

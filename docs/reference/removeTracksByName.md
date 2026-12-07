@@ -28,14 +28,11 @@ removeTracksByName(session, id, trackNames)
 
 ## Value
 
-`""`: on the default BrowserViz transport once the browser acknowledges
-the removal, on the widget transport (invisibly) once the request is
-sent
+`""` (invisibly), once the request is sent
 
 ## Details
 
-On the widget transport (`options(igvR.transport = "widget")`) the names
-are sent to igvShiny's removeTracksByName handler (message
+The names are sent to igvShiny's removeTracksByName handler (message
 `list(trackNames = trackNames, elementID = "igvR")`); like igvShiny's
 own sender this does not wait for a reply. Returns "" (invisible).
 

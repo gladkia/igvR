@@ -16,8 +16,8 @@ for the arguments;
 [`get_css_genomes`](https://gladkia.github.io/igvShiny/reference/get_css_genomes.html)
 for the stock genome names it accepts
 ([`currently.supported.stock.genomes()`](currently.supported.stock.genomes.md)
-is the list for the default BrowserViz transport and can name genomes
-this function rejects)
+is igvR's legacy built-in list and can name genomes this function
+rejects)
 
 ## Examples
 

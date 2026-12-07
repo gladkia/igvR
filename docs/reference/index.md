@@ -7,8 +7,8 @@
 - [`GWASTrack()`](GWASTrack.md) : Deprecated alias for GWASTableTrack
 - [`GWASUrlTrack()`](GWASUrlTrack-class.md) : Constructor for
   GWASUrlTrack
-- [`closeWebSocket(`*`<igvR>`*`)`](closeWebSocket.md) : Close the igvR
-  browser connection
+- [`closeWebSocket()`](closeWebSocket.md) : Close the igvR browser
+  connection
 - [`currently.supported.stock.genomes()`](currently.supported.stock.genomes.md)
   : currently.supported.stock.genomes
 - [`displayTrack(`*`<igvR>`*`)`](displayTrack.md) : display the
@@ -63,8 +63,8 @@
   named tracks
 - [`saveToSVG(`*`<igvR>`*`)`](saveToSVG.md) : Get entire igv browser
   image in svg
-- [`setBrowserWindowTitle(`*`<igvR>`*`)`](setBrowserWindowTitle.md) :
-  Set the browser window (page) title
+- [`setBrowserWindowTitle()`](setBrowserWindowTitle.md) : Set the
+  browser window (page) title
 - [`setCustomGenome(`*`<igvR>`*`)`](setCustomGenome.md) : Specify the
   reference genome you wish to use, via full specification of all urls
 - [`setGenome(`*`<igvR>`*`)`](setGenome.md) : Specify the reference
@@ -73,6 +73,8 @@
   Specify (supply) the javascript function run on track click event
 - [`setTrackHeight(`*`<igvR>`*`)`](setTrackHeight.md) : Set the height
   of a named track
+- [`show(`*`<igvR>`*`)`](show-igvR.md) : Print a short summary of an
+  igvR object
 - [`showGenomicRegion(`*`<igvR>`*`)`](showGenomicRegion.md) : Set the
   visible region, by explicit chromLoc string, or by named features in
   any curently loaded annotation tracks

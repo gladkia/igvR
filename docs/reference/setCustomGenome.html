@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,8 +107,9 @@ equivalent chromosome names. see details</p></dd>
 
 
 <dt id="arg-geneannotationurl">geneAnnotationURL<a class="anchor" aria-label="anchor" href="#arg-geneannotationurl"></a></dt>
-<dd><p>character string, e.g.
-"https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz", default NA</p></dd>
+<dd><p>character string, URL or local path of a GFF3 file
+(igvShiny loads the annotation as GFF3), default NA. Same kind as fastaURL:
+an http(s) URL with remote fasta files, a local path with local ones</p></dd>
 
 
 <dt id="arg-geneannotationtrackheight">geneAnnotationTrackHeight<a class="anchor" aria-label="anchor" href="#arg-geneannotationtrackheight"></a></dt>
@@ -133,8 +134,7 @@ equivalent chromosome names. see details</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>On the widget transport (<code>options(igvR.transport = "widget")</code>)
-the genome is specified through <code><a href="https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html" class="external-link">igvShiny::parseAndValidateGenomeSpec()</a></code>:
+    <p>The genome is specified through <code><a href="https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html" class="external-link">igvShiny::parseAndValidateGenomeSpec()</a></code>:
 remote URLs stay remote, local files are served from the object's own tracks
 directory. The widget is re-rendered (new transport opened in the viewer, old
 one closed once the new page reports igvReady; the igvR object is kept), with
@@ -155,14 +155,7 @@ does not remove it.</p>
 <span class="r-in"><span>                   genomeName <span class="op">=</span> <span class="st">"Human (GRCh38/hg38)"</span>,</span></span>
 <span class="r-in"><span>                   fastaURL <span class="op">=</span> <span class="st">"https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa"</span>,</span></span>
 <span class="r-in"><span>                   fastaIndexURL <span class="op">=</span> <span class="st">"https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai"</span>,</span></span>
-<span class="r-in"><span>                   chromosomeAliasURL <span class="op">=</span> <span class="cn">NA</span>,</span></span>
-<span class="r-in"><span>                   cytobandURL <span class="op">=</span> <span class="st">"https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"</span>,</span></span>
-<span class="r-in"><span>                   geneAnnotationName <span class="op">=</span> <span class="st">"Refseq Genes"</span>,</span></span>
-<span class="r-in"><span>                   geneAnnotationURL <span class="op">=</span> <span class="st">"https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz"</span>,</span></span>
-<span class="r-in"><span>                   geneAnnotationTrackHeight <span class="op">=</span> <span class="fl">300</span>,</span></span>
-<span class="r-in"><span>                   geneAnnotationTrackColor <span class="op">=</span> <span class="st">"darkgreen"</span>,</span></span>
-<span class="r-in"><span>                   initialLocus <span class="op">=</span> <span class="st">"chr5:88,621,308-89,001,037"</span>,</span></span>
-<span class="r-in"><span>                   visibilityWindow <span class="op">=</span> <span class="fl">5000000</span><span class="op">)</span></span></span>
+<span class="r-in"><span>                   initialLocus <span class="op">=</span> <span class="st">"chr5:88,621,308-89,001,037"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>   <span class="op">}</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

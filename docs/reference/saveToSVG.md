@@ -33,9 +33,9 @@ A character string: the number of characters written, and the file
 
 ## Details
 
-On the widget transport the SVG comes from igvShiny's saveToSVG handler,
-after the track loads and removals already sent; the file is written
-here, in R. The wait is bounded by `getOption("igvR.timeout", 30)`.
+The SVG comes from igvShiny's saveToSVG handler, after the track loads
+and removals already sent; the file is written here, in R. The wait is
+bounded by `getOption("igvR.timeout", 30)`.
 
 ## Examples
 

@@ -34,8 +34,7 @@ showGenomicRegion(session, id, region)
 
 ## Details
 
-On the widget transport (`options(igvR.transport = "widget")`) the
-region is sent to igvShiny's showGenomicRegion handler (message
+The region is sent to igvShiny's showGenomicRegion handler (message
 `list(region = regionString, elementID = "igvR")`), which calls
 `igvBrowser.search()`. Like igvShiny's own sender, this does not wait
 for the search to land; a following

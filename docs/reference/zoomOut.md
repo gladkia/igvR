@@ -22,15 +22,14 @@ zoomOut(session, id)
 
 ## Value
 
-`""`; on the widget transport invisibly, once the request is sent
+`""`, invisibly, once the request is sent
 
 ## Details
 
 `zoomIn`, `zoomOut`, `getTrackNames`, `setTrackHeight`,
 `showTrackLabels` and `saveToSVG` are igvShiny's S4 generics,
-re-exported by igvR with a method for the igvR class. On the widget
-transport (`options(igvR.transport = "widget")`) they send igvShiny's
-own messages.
+re-exported by igvR with a method for the igvR class. They send
+igvShiny's own messages.
 
 ## Examples
 

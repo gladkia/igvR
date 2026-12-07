@@ -22,7 +22,7 @@ zoomIn(session, id)
 
 ## Value
 
-`""`; on the widget transport invisibly, once the request is sent
+`""`, invisibly, once the request is sent
 
 ## Examples
 

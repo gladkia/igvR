@@ -1,13 +1,12 @@
 # Set the browser window (page) title
 
-On the default BrowserViz transport this is the inherited BrowserViz
-method, unchanged. On the widget transport
-(`options(igvR.transport = "widget")`) the shim sets the page's
-`document.title`.
+The shim in the page sets the page's `document.title`.
 
 ## Usage
 
 ``` r
+setBrowserWindowTitle(obj, newTitle)
+
 # S4 method for class 'igvR'
 setBrowserWindowTitle(obj, newTitle)
 ```

@@ -27,8 +27,7 @@ supported
 
 ## Details
 
-On the widget transport (`options(igvR.transport = "widget")`) the
-widget is re-rendered with the spec from
+The widget is re-rendered with the spec from
 [`igvShiny::parseAndValidateGenomeSpec()`](https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html)
 (new transport opened in the viewer, old one closed once the new page
 reports igvReady; the igvR object is kept). The wait is bounded by

@@ -30,10 +30,9 @@ A character vector
 
 ## Details
 
-On the widget transport the names come from igvShiny's getTrackNames
-handler, after the track loads and removals already sent; unnamed views
-(the ideogram, the ruler) are left out. The wait is bounded by
-`getOption("igvR.timeout", 30)`.
+The names come from igvShiny's getTrackNames handler, after the track
+loads and removals already sent; unnamed views (the ideogram, the ruler)
+are left out. The wait is bounded by `getOption("igvR.timeout", 30)`.
 
 ## Examples
 

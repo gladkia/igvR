@@ -33,7 +33,7 @@ setTrackHeight(session, id, trackName, newHeight)
 
 ## Value
 
-`""`; on the widget transport invisibly, once the request is sent
+`""`, invisibly, once the request is sent
 
 ## See also
 

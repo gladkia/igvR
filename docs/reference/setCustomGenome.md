@@ -67,9 +67,9 @@ setCustomGenome(
 
 - geneAnnotationURL:
 
-  character string, e.g.
-  "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
-  default NA
+  character string, URL or local path of a GFF3 file (igvShiny loads the
+  annotation as GFF3), default NA. Same kind as fastaURL: an http(s) URL
+  with remote fasta files, a local path with local ones
 
 - geneAnnotationTrackHeight:
 
@@ -95,8 +95,7 @@ reached
 
 ## Details
 
-On the widget transport (`options(igvR.transport = "widget")`) the
-genome is specified through
+The genome is specified through
 [`igvShiny::parseAndValidateGenomeSpec()`](https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html):
 remote URLs stay remote, local files are served from the object's own
 tracks directory. The widget is re-rendered (new transport opened in the
@@ -119,13 +118,6 @@ if (interactive()) {
                    genomeName = "Human (GRCh38/hg38)",
                    fastaURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa",
                    fastaIndexURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
-                   chromosomeAliasURL = NA,
-                   cytobandURL = "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt",
-                   geneAnnotationName = "Refseq Genes",
-                   geneAnnotationURL = "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
-                   geneAnnotationTrackHeight = 300,
-                   geneAnnotationTrackColor = "darkgreen",
-                   initialLocus = "chr5:88,621,308-89,001,037",
-                   visibilityWindow = 5000000)
+                   initialLocus = "chr5:88,621,308-89,001,037")
    }
 ```
