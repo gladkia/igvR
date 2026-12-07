@@ -300,7 +300,7 @@
    ]
   },
   {
-   "caption": "igvR 1.35.16 on igvShiny 1.11.7: igv.js 3.8, no fixed ports, one shared frontend.",
+   "caption": "igvR on igvShiny's widget: igv.js 3.8, no fixed ports, one shared frontend.",
    "do": [
     {
      "do": "wait",
