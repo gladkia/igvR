@@ -361,11 +361,6 @@ test_that("widget path: types that cannot work error clearly, nothing is sent", 
   urlVcf <- VariantTrack("url vcf", list(data = "https://example.org/x.vcf.gz",
                                          index = "https://example.org/x.vcf.gz.tbi"))
   expect_error(displayTrack(obj, urlVcf), "VariantTrack from a url")
-  motifTbl <- data.frame(chrom = "chr1", start = 100, end = 200,
-                         name = "MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C",
-                         stringsAsFactors = FALSE)
-  motifTrack <- DataFrameAnnotationTrack("motifs", motifTbl)
-  expect_error(displayTrack(obj, motifTrack), "MotifDb")
   expect_error(displayTrack(obj, "not a track"), "Track object")
   expect_length(page$frames, 0L)
 })

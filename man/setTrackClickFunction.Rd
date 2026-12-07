@@ -5,30 +5,46 @@
 \alias{setTrackClickFunction}
 \title{Specify (supply) the javascript function run on track click event}
 \usage{
-\S4method{setTrackClickFunction}{igvR}(obj, javascriptFunction)
+\S4method{setTrackClickFunction}{igvR}(session, id, javascriptFunction)
 }
 \arguments{
-\item{obj}{An object of class igvR}
+\item{session}{An object of class igvR (the generic, shared with igvShiny,
+names its first argument \code{session})}
 
-\item{javascriptFunction}{expressed as a 2-element named list: body + args}
+\item{id}{the function when given positionally,
+\code{setTrackClickFunction(igv, list(...))}; leave it out when passing
+\code{javascriptFunction = }. It is never used as a viewer id (an igvR
+object is bound to one viewer)}
+
+\item{javascriptFunction}{NULL (back to the igv.js default popover), or a
+2-element named list: \code{arguments} and \code{body}, each a single
+string (body non-empty), e.g. \code{list(arguments = "track, popoverData",
+body = "return '<b>' + track.name + '</b>';")}}
 }
 \value{
-No return value: this method currently raises an error (see details)
+\code{""}, invisibly, once the request is sent
 }
 \description{
 Specify (supply) the javascript function run on track click event
 }
 \details{
-Not available yet on the igvShiny widget transport: it needs an
-igvShiny popover hook that is not designed yet. The method returns in a
-later igvR release.
+The page compiles the function with
+\code{new Function(arguments, body)} and calls it as
+\code{fn(track, popoverData)}. Its return value decides the popover:
+\code{undefined} or \code{true} keeps the igv.js default popover, a string
+becomes the popover HTML, anything else (e.g. \code{false}) shows no
+popover. \code{NULL} removes the function and restores the default.
+
+The function runs in the page with the page's privileges: its body must
+come from the app author and never be built from end-user input.
 }
 \examples{
 if (interactive()) {
    igv <- igvR()
-   # errors until igvShiny gains a popover hook (later igvR release)
-   try(setTrackClickFunction(igv, list(arguments = "track, popoverData",
-                                       body = "return 'clicked';")))
+   setTrackClickFunction(igv, list(arguments = "track, popoverData",
+                                   body = "return '<b>' + track.name + '</b>';"))
+   # back to the default popover:
+   setTrackClickFunction(igv, NULL)
 }
 
 }

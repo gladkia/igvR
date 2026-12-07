@@ -1,10 +1,10 @@
-# M2 stage 3b/5/7: showGenomicRegion, getGenomicRegion, removeTracksByName,
-# zoomIn, zoomOut, getTrackNames, setTrackHeight, showTrackLabels and
-# saveToSVG are igvShiny's S4 generics with an igvR method, so attaching
-# igvShiny after igvR no longer masks igvR's functions.
+# M2 stage 3b/5/6b/7: showGenomicRegion, getGenomicRegion, removeTracksByName,
+# zoomIn, zoomOut, getTrackNames, setTrackHeight, showTrackLabels, saveToSVG
+# and setTrackClickFunction are igvShiny's S4 generics with an igvR method,
+# so attaching igvShiny after igvR no longer masks igvR's functions.
 sharedGenerics <- c("showGenomicRegion", "getGenomicRegion", "removeTracksByName",
                     "zoomIn", "zoomOut", "getTrackNames", "setTrackHeight",
-                    "showTrackLabels", "saveToSVG")
+                    "showTrackLabels", "saveToSVG", "setTrackClickFunction")
 
 skip_if_not_installed("igvShiny")
 

@@ -896,20 +896,13 @@ test_that("show() prints the transport state without the tokenised URL", {
   expect_identical(capture.output(show(w$obj)), "igvR object (igvShiny widget), closed")
 })
 
-test_that("setTrackClickFunction errors: not available yet on the widget", {
+test_that("setTrackClickFunction and enableMotifLogoPopups need a live transport", {
   obj <- methods::new("igvR")
   expect_error(
       setTrackClickFunction(obj, list(arguments = "track, popoverData", body = "return 1;")),
-      "setTrackClickFunction() is not available yet on the igvShiny widget; it returns in a later igvR release",
-      fixed = TRUE)
-})
-
-test_that("enableMotifLogoPopups errors: not available yet on the widget", {
-  obj <- methods::new("igvR")
-  expect_error(
-      enableMotifLogoPopups(obj, TRUE),
-      "enableMotifLogoPopups() is not available yet on the igvShiny widget; it returns in a later igvR release",
-      fixed = TRUE)
+      "transport is closed")
+  expect_error(enableMotifLogoPopups(obj, TRUE), "transport is closed")
+  expect_error(enableMotifLogoPopups(obj, "yes"), "status")
 })
 
 test_that("deprecated igvR() arguments: one message naming the supplied ones", {

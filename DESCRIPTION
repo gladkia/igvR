@@ -1,7 +1,7 @@
 Package: igvR
 Type: Package
 Title: igvR: integrative genomics viewer
-Version: 1.35.14
+Version: 1.35.15
 Date: 2026-12-07
 Authors@R: c(
     person("Paul", "Shannon", role = "aut"),
@@ -10,7 +10,7 @@ Authors@R: c(
     person("Dariusz", "Scigocki", role = "aut")
   )
 Depends: R (>= 3.5.0), GenomicRanges, GenomicAlignments
-Imports: methods, BiocGenerics, httpuv, igvShiny (>= 1.11.6), htmlwidgets, jsonlite, openssl, utils, VariantAnnotation, httr
+Imports: methods, BiocGenerics, httpuv, igvShiny (>= 1.11.7), htmlwidgets, jsonlite, openssl, utils, VariantAnnotation, httr, checkmate
 Suggests: 
     RUnit,
     BiocStyle,

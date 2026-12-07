@@ -1,3 +1,13 @@
+CHANGES IN VERSION 1.35.15
+-------------------------
+
+    o setTrackClickFunction() and enableMotifLogoPopups() work again on the
+      widget transport (needs igvShiny >= 1.11.7).
+    o displayTrack() draws MotifDb-named elements as motif logo pngs served
+      from the object's tracks dir.
+    o The legacy RUnit tests of the deleted BrowserViz class are removed; the
+      three demo scripts move from inst/unitTests to inst/demos.
+
 CHANGES IN VERSION 1.35.14
 -------------------------
 
