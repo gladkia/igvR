@@ -917,6 +917,12 @@ test_that("deprecated igvR() arguments: one message naming the supplied ones", {
           silent = TRUE))
   expect_length(msgs, 1L)
   expect_match(msgs, "portRange, host, browserFile")
+  # supplied as NULL still counts, and a supplied value is never evaluated
+  msgs <- testthat::capture_messages(try(igvR(browserFile = NULL), silent = TRUE))
+  expect_length(msgs, 1L)
+  expect_match(msgs, "browserFile")
+  expect_error(suppressMessages(igvR(browserFile = stop("must not be evaluated"))),
+               "constructor stub")
 })
 
 test_that("igvR() starts the transport and hands the URL to the viewer", {

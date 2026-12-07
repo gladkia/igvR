@@ -7,7 +7,9 @@ CHANGES IN VERSION 1.35.14
       value is ignored. BrowserViz is dropped from Depends, the igvR class
       no longer extends it, so is(igv, "BrowserViz") is now FALSE.
       setBrowserWindowTitle() and closeWebSocket() keep working (igvR
-      defines these generics itself). The bundled inst/browserCode page,
+      defines these generics itself); with BrowserViz attached after igvR
+      its generics mask them, so call igvR::setBrowserWindowTitle() and
+      igvR::closeWebSocket(). The bundled inst/browserCode page,
       myQP and the .display* helpers are gone.
     o setTrackClickFunction() and enableMotifLogoPopups() are not available
       on the igvShiny widget yet (they need an igvShiny popover hook that

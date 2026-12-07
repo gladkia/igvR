@@ -26,9 +26,9 @@ later igvR release.
 \examples{
 if (interactive()) {
    igv <- igvR()
-   setGenome(igv, "hg38")
-   setTrackClickFunction(igv, list(arguments = "track, popoverData",
-                                   body = "return 'clicked';"))
+   # errors until igvShiny gains a popover hook (later igvR release)
+   try(setTrackClickFunction(igv, list(arguments = "track, popoverData",
+                                       body = "return 'clicked';")))
 }
 
 }

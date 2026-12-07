@@ -28,7 +28,7 @@ biocCheck:
 	(cd ..; R CMD BiocCheck `ls -t igvR_* | head -1`)
 
 test:
-	(export BATCH_TEST_MODE="on"; for x in inst/unitTests/test_*.R; do echo ============== $$x; R -f $$x; done)
+	Rscript -e 'testthat::test_local()'
 
 site:
 	R -e "devtools::build_site()"
@@ -41,7 +41,7 @@ check-podman:
 
 test-podman:
 	podman run --rm -v $$(pwd):/pkg -w /pkg igvr-test-env /bin/bash -c \
-	  "for x in inst/unitTests/test_Tracks.R inst/unitTests/test_genomeSpec.R; do echo '=============='; echo \$$x; Rscript \$$x; done"
+	  "Rscript -e 'testthat::test_local()'"
 
 build-test-env:
 	podman build -t igvr-test-env -f Containerfile .

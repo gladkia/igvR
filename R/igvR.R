@@ -212,9 +212,11 @@ setGeneric("enableMotifLogoPopups", signature = "obj", function(obj, status)
 # setBrowserWindowTitle and closeWebSocket were BrowserViz generics until
 # M2 stage 7; igvR defines them itself now (same argument names), so
 # setBrowserWindowTitle(igv, "x") and closeWebSocket(igv) keep working.
+#' @rdname setBrowserWindowTitle
 #' @export
 setGeneric("setBrowserWindowTitle", signature = "obj", function(obj, newTitle)
   standardGeneric("setBrowserWindowTitle"))
+#' @rdname closeWebSocket
 #' @export
 setGeneric("closeWebSocket", signature = "obj", function(obj)
   standardGeneric("closeWebSocket"))
@@ -283,8 +285,8 @@ igvR <- function(portRange = NULL,
 
   # M2 stage 6/7: BrowserViz-only arguments are deprecated; ONE message
   # names all supplied ones. The port is chosen at random.
-  deprecated <- c(portRange = !is.null(portRange), host = !is.null(host),
-                  browserFile = !is.null(browserFile))
+  deprecated <- c(portRange = !missing(portRange), host = !missing(host),
+                  browserFile = !missing(browserFile))
   if (any(deprecated))
     message(sprintf("%s ignored: the port is chosen at random; these arguments will be removed in the next release",
                     toString(names(deprecated)[deprecated])))
@@ -436,14 +438,8 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #'                    genomeName = "Human (GRCh38/hg38)",
 #'                    fastaURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa",
 #'                    fastaIndexURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
-#'                    chromosomeAliasURL = NA,
-#'                    cytobandURL = "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt",
-#'                    geneAnnotationName = "Refseq Genes",
 #'                    geneAnnotationURL = "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
-#'                    geneAnnotationTrackHeight = 300,
-#'                    geneAnnotationTrackColor = "darkgreen",
-#'                    initialLocus = "chr5:88,621,308-89,001,037",
-#'                    visibilityWindow = 5000000)
+#'                    initialLocus = "chr5:88,621,308-89,001,037")
 #'    }
 #'
 setMethod("setCustomGenome", "igvR", function(obj,
@@ -730,9 +726,9 @@ setMethod("zoomIn", "igvR", function(session, id) {
 #' @examples
 #' if (interactive()) {
 #'    igv <- igvR()
-#'    setGenome(igv, "hg38")
-#'    setTrackClickFunction(igv, list(arguments = "track, popoverData",
-#'                                    body = "return 'clicked';"))
+#'    # errors until igvShiny gains a popover hook (later igvR release)
+#'    try(setTrackClickFunction(igv, list(arguments = "track, popoverData",
+#'                                        body = "return 'clicked';")))
 #' }
 #'
 setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
@@ -1164,24 +1160,8 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 #' @examples
 #' if (interactive()) {
 #'    igv <- igvR()
-#'    setGenome(igv, "hg38")
-#'    new.region <- "chr5:88,882,214-88,884,364"
-#'    showGenomicRegion(igv, new.region)
-#'    base.loc <- 88883100
-#'    element.names <- c("MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C",
-#'                       "fubar",
-#'                       "MotifDb::Hsapiens-jaspar2018-MEF2C-MA0497.1")
-#'
-#'    tbl.regions <- data.frame(chrom = rep("chr5", 3),
-#'                              start = c(base.loc, base.loc + 100, base.loc + 250),
-#'                              end = c(base.loc + 50, base.loc + 120, base.loc + 290),
-#'                              name = element.names,
-#'                              score = round(runif(3), 2),
-#'                              strand = rep("*", 3),
-#'                              stringsAsFactors = FALSE)
-#'
-#'    track <- DataFrameAnnotationTrack("dataframeTest", tbl.regions, color = "darkGreen", displayMode = "EXPANDED")
-#'    displayTrack(igv, track)
+#'    # errors until igvShiny gains a popover hook (later igvR release)
+#'    try(enableMotifLogoPopups(igv, TRUE))
 #'    }
 #'
 #' @export

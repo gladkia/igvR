@@ -38,8 +38,10 @@ webserver running at the Institute for Systems Biology.
 # Explicit loading of "custom" hg38
 
 We begin, however, by showing the explicit configuration required to loading the hg38 
-annotated genome hosted by igv.org, to familiarize you with the full range of parameters
-you can use if you have the data.
+annotated genome hosted by igv.org, to familiarize you with the parameters igvR passes to igvShiny's genome spec.
+chromosomeAliasURL, cytobandURL, geneAnnotationName and non-default
+geneAnnotationTrackHeight, geneAnnotationTrackColor or visibilityWindow are
+not supported on the igvShiny widget and raise an error.
 
 ```{r eval=FALSE}
 library(igvR)
@@ -50,14 +52,8 @@ setCustomGenome(igv,
                 genomeName = "Human (GRCh38/hg38)",
                 fastaURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa",
                 fastaIndexURL = "https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
-                cytobandURL = "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt",
-                chromosomeAliasURL = NA,
-                geneAnnotationName = "Refseq Genes",
                 geneAnnotationURL = "https://s3.amazonaws.com/igv.org.genomes/hg38/refGene.txt.gz",
-                geneAnnotationTrackHeight = 500,
-                geneAnnotationTrackColor = "darkBlue",
-                initialLocus = "chr5:88,621,308-89,001,037",
-                visibilityWindow = 5000000)
+                initialLocus = "chr5:88,621,308-89,001,037")
 ```
 
 # Use the SARS-CoV-2 genome
@@ -75,11 +71,7 @@ setCustomGenome(igv,
                 genomeName = "Sars_cov_2.ASM985889v3",
                 fastaURL = fasta.file,
                 fastaIndexURL = fastaIndex.file,
-                geneAnnotationURL = annotation.file,
-                geneAnnotationName = "ASM985889v3",
-                geneAnnotationTrackHeight = 500,
-                geneAnnotationTrackColor = "darkBlue",
-                visibilityWindow = 30000)
+                geneAnnotationURL = annotation.file)
 ```
 
 # Configure and run an nginx webserver, with CORS and Byte-Range support
