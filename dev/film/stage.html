@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>igvR on igvShiny</title>
+<style>
+body{margin:0;height:100vh;display:flex;background:#0f172a;font:13px/1.45 Menlo,Consolas,monospace}
+#con{width:30%;box-sizing:border-box;padding:14px 16px 120px;overflow:hidden;color:#e2e8f0;white-space:pre-wrap;word-break:break-word}
+#con .in{color:#7dd3fc}#con .err{color:#fca5a5}
+#hd{color:#94a3b8;font:600 13px -apple-system,Helvetica,Arial;margin-bottom:10px}
+#wrap{flex:1;overflow:clip;background:#fff}
+#igv{width:1040px;height:930px;border:0;transform:scale(.86);transform-origin:0 0}  /* igvR's widget is 960x600 + 40px margin */
+</style>
+<body><div id=con><div id=hd>R console</div><div id=log></div></div><div id=wrap><iframe id=igv></iframe></div>
+<script>
+// copied next to the queue by nagraj.sh; polls the files driver.R writes
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+let url = '', text = '';
+async function tick() {
+  try {
+    const r = await fetch('url.txt', {cache: 'no-store'});   // 404 until R opens its first page
+    const u = r.ok ? (await r.text()).trim() : '';
+    if (u && u !== url) { url = u; document.getElementById('igv').src = u; }
+  } catch (e) {}
+  try {
+    const t = await (await fetch('console.txt', {cache: 'no-store'})).text();
+    if (t !== text) {
+      text = t;
+      document.getElementById('log').innerHTML = t.split('\n').map(l =>
+        /^[>+] /.test(l) ? `<span class=in>${esc(l)}</span>` : /^Error/.test(l) ? `<span class=err>${esc(l)}</span>` : esc(l)).join('\n');
+      const c = document.getElementById('con'); c.scrollTop = c.scrollHeight;
+    }
+  } catch (e) {}
+}
+setInterval(tick, 1000)   // gaps >500 ms, so Playwright's networkidle still happens
+; tick();
+</script>

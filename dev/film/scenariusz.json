@@ -1,0 +1,312 @@
+{
+ "about": "igvR on igvShiny's widget (M2), driven from a live R session (driver.R + r.sh, commands in cmd/). Records dev/film/nagraj.sh.",
+ "login": false,
+ "start": "{base}/stage.html",
+ "locale": "en-GB",
+ "steps": [
+  {
+   "caption": "igvR on igvShiny's widget (M2). Everything on the right is done by the live R session on the left.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/00-versions.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 2500
+    }
+   ]
+  },
+  {
+   "caption": "igvR() starts a local httpuv server on a random port and opens igvShiny's htmlwidget. R and the page talk over a WebSocket.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/01-start.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 4000
+    }
+   ]
+  },
+  {
+   "caption": "setGenome() re-renders the widget with hg38 and waits until the page reports that igv is ready.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/02-genome.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 5000
+    }
+   ]
+  },
+  {
+   "caption": "Navigation both ways: showGenomicRegion() moves the view, getGenomicRegion() reads it back from igv.js.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/03-nav.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 4500
+    }
+   ]
+  },
+  {
+   "caption": "zoomIn() and zoomOut() change the view, and every getGenomicRegion() sees the new width.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/04-zoomin.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 3000
+    },
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/05-zoomout.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 3500
+    }
+   ]
+  },
+  {
+   "caption": "Tracks from data.frames: 10,000 points of a quantitative track and a small BED5 track.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/06-quant.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 5000
+    }
+   ]
+  },
+  {
+   "caption": "getTrackNames() lists what the browser shows; removeTracksByName() takes tracks off again.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/07-names.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 4000
+    }
+   ]
+  },
+  {
+   "caption": "A local BAM file, read with GenomicAlignments and shown as an alignment track.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/08-bam.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 7000
+    }
+   ]
+  },
+  {
+   "caption": "Track-click popups are set from R with setTrackClickFunction(). First: a static text.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/09-eqtl.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 3500
+    },
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/10-popup1.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 1000
+    },
+    {
+     "do": "frame",
+     "sel": "#igv"
+    },
+    {
+     "do": "click",
+     "sel": ".igv-viewport:has(.igv-track-label:text-is(\"eQTL data\"))",
+     "nav": false
+    },
+    {
+     "do": "wait",
+     "ms": 3500
+    },
+    {
+     "do": "click",
+     "sel": ".igv-ui-popover svg",
+     "nav": false
+    }
+   ]
+  },
+  {
+   "caption": "Second: the same popup with its own HTML styling.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/11-popup2.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 1000
+    },
+    {
+     "do": "frame",
+     "sel": "#igv"
+    },
+    {
+     "do": "click",
+     "sel": ".igv-viewport:has(.igv-track-label:text-is(\"eQTL data\"))",
+     "nav": false
+    },
+    {
+     "do": "wait",
+     "ms": 3500
+    },
+    {
+     "do": "click",
+     "sel": ".igv-ui-popover svg",
+     "nav": false
+    }
+   ]
+  },
+  {
+   "caption": "Third: JavaScript that walks the clicked feature's data (popoverData) and lists every field.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/12-popup3.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 1000
+    },
+    {
+     "do": "frame",
+     "sel": "#igv"
+    },
+    {
+     "do": "click",
+     "sel": ".igv-viewport:has(.igv-track-label:text-is(\"eQTL data\"))",
+     "nav": false
+    },
+    {
+     "do": "wait",
+     "ms": 4500
+    },
+    {
+     "do": "click",
+     "sel": ".igv-ui-popover svg",
+     "nav": false
+    }
+   ]
+  },
+  {
+   "caption": "Motif logos: a feature named after a MotifDb matrix opens the logo of that matrix.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/13-motif.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 4000
+    },
+    {
+     "do": "frame",
+     "sel": "#igv"
+    },
+    {
+     "do": "click",
+     "sel": ".igv-viewport:has(.igv-track-label:text-is(\"motifLogoDemo\"))",
+     "nav": false
+    },
+    {
+     "do": "wait",
+     "ms": 5000
+    },
+    {
+     "do": "click",
+     "sel": ".igv-ui-popover svg",
+     "nav": false
+    }
+   ]
+  },
+  {
+   "caption": "saveToSVG() writes the current view to an SVG file.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/14-svg.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 3500
+    }
+   ]
+  },
+  {
+   "caption": "closeWebSocket() stops the server. A new igvR() in the same R session starts on another port.",
+   "do": [
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/15-close.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 3000
+    },
+    {
+     "do": "shell",
+     "cmd": "'{film}/r.sh' '{q}' '{film}/cmd/16-after.R'",
+     "out": "{q}/shell.txt"
+    },
+    {
+     "do": "wait",
+     "ms": 5000
+    }
+   ]
+  },
+  {
+   "caption": "igvR 1.35.16 on igvShiny 1.11.7: igv.js 3.8, no fixed ports, one shared frontend.",
+   "do": [
+    {
+     "do": "wait",
+     "ms": 2000
+    }
+   ]
+  }
+ ]
+}
