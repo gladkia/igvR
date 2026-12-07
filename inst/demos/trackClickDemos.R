@@ -4,23 +4,35 @@
 library(igvR)
 igv <- igvR()
 setGenome(igv, "hg38")
-gene <- "ECRG4"
-showGenomicRegion(igv, gene)
+showGenomicRegion(igv, "chr2:106,060,000-106,090,000")
 setBrowserWindowTitle(igv, "track click event demos")
 
-
-file <- "~/github/igvR/inst/extdata/ecrg4-eqtls-popupData.RData"
-tbl.eqtl <- get(load(file))
-tbl.track <- tbl.eqtl[, c("chrom", "hg38", "hg38", "score", "rsid", "pvalue", "beta")]
-colnames(tbl.track)[2:3] <- c("start", "end")
-   # for demo purposes only:  expand variant location for easier clicking
-tbl.track$start <- tbl.track$start + 5
-tbl.track$end <- tbl.track$end + 5
+   # synthetic eQTL-like variants, built here so the demo needs no data file
+set.seed(17)
+n <- 20
+pos <- sort(sample(106060000:106090000, n))
+pvalue <- signif(10^-runif(n, 1, 8), 3)
+tbl.track <- data.frame(chrom = "chr2",
+                        start = pos,
+                        end = pos + 10,   # widened for easier clicking
+                        score = round(-log10(pvalue), 2),
+                        rsid = sprintf("rs_demo_%02d", seq_len(n)),
+                        pvalue = pvalue,
+                        beta = round(rnorm(n, 0, 0.3), 3),
+                        stringsAsFactors = FALSE)
 
 track <- DataFrameQuantitativeTrack("eQTLs", tbl.track, autoscale = TRUE, color = "black")
 displayTrack(igv, track)
 
-tbl.track2 <- tbl.track[, c("chrom", "start", "end", "rsid", "score", "pvalue", "beta")]
+   # BED6: igv.js reads columns by position, so pvalue/beta ride in the name field
+tbl.track2 <- data.frame(chrom = tbl.track$chrom,
+                         start = tbl.track$start,
+                         end = tbl.track$end,
+                         name = sprintf("%s|p=%s|beta=%s", tbl.track$rsid,
+                                        tbl.track$pvalue, tbl.track$beta),
+                         score = as.integer(round(tbl.track$score * 100)),  # BED: 0-1000
+                         strand = ".",
+                         stringsAsFactors = FALSE)
 track2 <- DataFrameAnnotationTrack("eQTL data", tbl.track2, color = "darkBlue")
 displayTrack(igv, track2)
 
