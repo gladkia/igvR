@@ -18,8 +18,13 @@ test_that("the Track check is silent next to rtracklayer's Track class", {
   track <- DataFrameAnnotationTrack("bed", data.frame(chrom = "chr1", start = 100,
                                                       end = 200, name = "a"))
   expect_silent(expect_true(igvR:::.isIgvShinyTrack(track)))
+  expect_silent(expect_true(igvR:::.isIgvShinyTrack(Track(trackName = "base"))))
   expect_false(igvR:::.isIgvShinyTrack(GenomicRanges::GRanges("chr1:1-10")))
   expect_false(igvR:::.isIgvShinyTrack("Track"))
+  # same class name, other package: rtracklayer's Track and an S3 "Track"
+  foreign <- methods::new(methods::getClass("Track", where = asNamespace("rtracklayer")))
+  expect_silent(expect_false(igvR:::.isIgvShinyTrack(foreign)))
+  expect_silent(expect_false(igvR:::.isIgvShinyTrack(structure(list(), class = "Track"))))
 })
 
 test_that("re-exported constructors build igvShiny Track objects", {
@@ -222,8 +227,10 @@ test_that("widget path: annotation track sends loadBedTrackFromFile with a serve
   # no shim request/reply frame went out (fire-and-forget load)
   expect_length(framesOfType(page, "igvR"), 0L)
 
-  # deleteTracksOfSameName = FALSE sends no removal
-  displayTrack(obj, track, deleteTracksOfSameName = FALSE)
+  # deleteTracksOfSameName = FALSE sends no removal; the public call is silent
+  # with rtracklayer loaded (no "Found more than one class "Track"", IGVS-50)
+  loadNamespace("rtracklayer")
+  expect_silent(displayTrack(obj, track, deleteTracksOfSameName = FALSE))
   ok <- trackPumpUntil(function() length(framesOfType(page, "loadBedTrackFromFile")) == 2L)
   expect_true(ok)
   expect_length(framesOfType(page, "removeTracksByName"), 1L)

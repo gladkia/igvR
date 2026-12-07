@@ -840,10 +840,18 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 # this transport error here, naming the type and the missing feature.
 # is(x, "Track") looks the class up by name, finds rtracklayer's "Track" too
 # (imported) and prints "Found more than one class "Track" in cache" at every
-# displayTrack(). The class object itself is unambiguous, and also refuses an
-# rtracklayer Track.
+# displayTrack(); is() with a class object still compares by name and accepts
+# rtracklayer's Track. So: the class definition by its package attribute, and
+# the package of the Track it extends.
 .isIgvShinyTrack <- function(x) {
-  is(x, methods::getClass("Track", where = asNamespace("igvShiny")))
+  if (!isS4(x))
+    return(FALSE)
+  cl <- class(x)
+  pkg <- attr(cl, "package")
+  if (identical(as.vector(cl), "Track"))
+    return(identical(pkg, "igvShiny"))
+  ext <- methods::getClassDef(cl, package = pkg)@contains[["Track"]]
+  !is.null(ext) && identical(attr(ext@superClass, "package"), "igvShiny")
 }
 
 .widgetDisplayTrack <- function(obj, track, deleteTracksOfSameName) {
