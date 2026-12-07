@@ -42,7 +42,8 @@ equivalent chromosome names. see details}
 \item{geneAnnotationName}{character string, e.g. "Refseq Genes", default NA}
 
 \item{geneAnnotationURL}{character string, URL or local path of a GFF3 file
-(igvShiny loads the annotation as GFF3), default NA}
+(igvShiny loads the annotation as GFF3), default NA. Same kind as fastaURL:
+an http(s) URL with remote fasta files, a local path with local ones}
 
 \item{geneAnnotationTrackHeight}{numeric, pixels, e.g. 500.  default 200}
 

@@ -409,7 +409,8 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #'   "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"
 #' @param geneAnnotationName character string, e.g. "Refseq Genes", default NA
 #' @param geneAnnotationURL character string, URL or local path of a GFF3 file
-#'   (igvShiny loads the annotation as GFF3), default NA
+#'   (igvShiny loads the annotation as GFF3), default NA. Same kind as fastaURL:
+#'   an http(s) URL with remote fasta files, a local path with local ones
 #' @param geneAnnotationTrackHeight numeric, pixels, e.g. 500.  default 200
 #' @param geneAnnotationTrackColor character string, any legal CSS color, default "darkblue"
 #' @param initialLocus character string, e.g. "chr5:88,621,308-89,001,037" or "MEF2C"
