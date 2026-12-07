@@ -850,8 +850,11 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   pkg <- attr(cl, "package")
   if (identical(as.vector(cl), "Track"))
     return(identical(pkg, "igvShiny"))
-  ext <- methods::getClassDef(cl, package = pkg)@contains[["Track"]]
-  !is.null(ext) && identical(attr(ext@superClass, "package"), "igvShiny")
+  def <- methods::getClassDef(cl, package = pkg)
+  ext <- if (!is.null(def)) def@contains[["Track"]]
+  # a conditional relation (setIs(test = )) holds only when its test passes, as in is()
+  !is.null(ext) && identical(attr(ext@superClass, "package"), "igvShiny") &&
+    (ext@simple || isTRUE(ext@test(x)))
 }
 
 .widgetDisplayTrack <- function(obj, track, deleteTracksOfSameName) {

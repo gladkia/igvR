@@ -25,6 +25,16 @@ test_that("the Track check is silent next to rtracklayer's Track class", {
   foreign <- methods::new(methods::getClass("Track", where = asNamespace("rtracklayer")))
   expect_silent(expect_false(igvR:::.isIgvShinyTrack(foreign)))
   expect_silent(expect_false(igvR:::.isIgvShinyTrack(structure(list(), class = "Track"))))
+  # a conditional extension of igvShiny's Track counts only when its test passes
+  trackDef <- methods::getClass("Track", where = asNamespace("igvShiny"))
+  env <- new.env()
+  methods::setClass("CondTrackTest", slots = c(accept = "logical"), where = env)
+  suppressWarnings(methods::setIs("CondTrackTest", trackDef@className, where = env,
+      test = function(object) isTRUE(object@accept),
+      coerce = function(from) Track(trackName = "c"), replace = function(from, value) from))
+  expect_false(igvR:::.isIgvShinyTrack(methods::new("CondTrackTest", accept = FALSE)))
+  expect_true(igvR:::.isIgvShinyTrack(methods::new("CondTrackTest", accept = TRUE)))
+  methods::removeClass("CondTrackTest", where = env)
 })
 
 test_that("re-exported constructors build igvShiny Track objects", {
