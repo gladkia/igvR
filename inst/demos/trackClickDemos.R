@@ -30,8 +30,8 @@ tbl.track2 <- data.frame(chrom = tbl.track$chrom,
                          end = tbl.track$end,
                          name = sprintf("%s|p=%s|beta=%s", tbl.track$rsid,
                                         tbl.track$pvalue, tbl.track$beta),
-                         score = tbl.track$score,
-                         strand = "*",
+                         score = as.integer(round(tbl.track$score * 100)),  # BED: 0-1000
+                         strand = ".",
                          stringsAsFactors = FALSE)
 track2 <- DataFrameAnnotationTrack("eQTL data", tbl.track2, color = "darkBlue")
 displayTrack(igv, track2)
