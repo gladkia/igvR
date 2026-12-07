@@ -3,6 +3,8 @@ CHANGES IN VERSION 1.35.16
 
     o inst/demos/trackClickDemos.R builds its own synthetic eQTL table instead
       of loading a data file that was never part of the package.
+    o The demo's annotation track writes valid BED6, with pvalue and beta in
+      the feature name so the popup shows them.
 
 CHANGES IN VERSION 1.35.15
 -------------------------

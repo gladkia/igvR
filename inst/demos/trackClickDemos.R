@@ -24,7 +24,15 @@ tbl.track <- data.frame(chrom = "chr2",
 track <- DataFrameQuantitativeTrack("eQTLs", tbl.track, autoscale = TRUE, color = "black")
 displayTrack(igv, track)
 
-tbl.track2 <- tbl.track[, c("chrom", "start", "end", "rsid", "score", "pvalue", "beta")]
+   # BED6: igv.js reads columns by position, so pvalue/beta ride in the name field
+tbl.track2 <- data.frame(chrom = tbl.track$chrom,
+                         start = tbl.track$start,
+                         end = tbl.track$end,
+                         name = sprintf("%s|p=%s|beta=%s", tbl.track$rsid,
+                                        tbl.track$pvalue, tbl.track$beta),
+                         score = tbl.track$score,
+                         strand = "*",
+                         stringsAsFactors = FALSE)
 track2 <- DataFrameAnnotationTrack("eQTL data", tbl.track2, color = "darkBlue")
 displayTrack(igv, track2)
 
