@@ -838,9 +838,17 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 # own tracks directory, R/transport.R .transportRelocateFiles) and sends
 # the igvShiny.js message. Types igvShiny's loadTrack cannot serve through
 # this transport error here, naming the type and the missing feature.
+# is(x, "Track") looks the class up by name, finds rtracklayer's "Track" too
+# (imported) and prints "Found more than one class "Track" in cache" at every
+# displayTrack(). The class object itself is unambiguous, and also refuses an
+# rtracklayer Track.
+.isIgvShinyTrack <- function(x) {
+  is(x, methods::getClass("Track", where = asNamespace("igvShiny")))
+}
+
 .widgetDisplayTrack <- function(obj, track, deleteTracksOfSameName) {
   tr <- .widgetTransportRequired(obj)
-  if (!is(track, "Track"))
+  if (!.isIgvShinyTrack(track))
     stop("displayTrack: track must be a Track object (igvShiny's classes, re-exported by igvR)")
   .log("--- igvR::displayTrack (widget), class: %s", class(track)[1])
 

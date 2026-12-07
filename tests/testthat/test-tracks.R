@@ -12,6 +12,16 @@ skip_if_not_installed("httpuv")
 #----------------------------------------------------------------------------------------------------
 # 1. Re-exported constructors build igvShiny objects.
 
+test_that("the Track check is silent next to rtracklayer's Track class", {
+  skip_if_not_installed("rtracklayer")
+  loadNamespace("rtracklayer")   # defines its own "Track"; is(x, "Track") then messages
+  track <- DataFrameAnnotationTrack("bed", data.frame(chrom = "chr1", start = 100,
+                                                      end = 200, name = "a"))
+  expect_silent(expect_true(igvR:::.isIgvShinyTrack(track)))
+  expect_false(igvR:::.isIgvShinyTrack(GenomicRanges::GRanges("chr1:1-10")))
+  expect_false(igvR:::.isIgvShinyTrack("Track"))
+})
+
 test_that("re-exported constructors build igvShiny Track objects", {
   tbl.bed <- data.frame(chrom = "chr1", start = c(100, 300), end = c(200, 400),
                         name = c("a", "b"), stringsAsFactors = FALSE)

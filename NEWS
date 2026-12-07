@@ -1,3 +1,9 @@
+CHANGES IN VERSION 1.35.17
+-------------------------
+
+    o displayTrack() no longer prints "Found more than one class "Track" in
+      cache" when rtracklayer is loaded: the check uses igvShiny's class object.
+
 CHANGES IN VERSION 1.35.16
 -------------------------
 
