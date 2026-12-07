@@ -25,7 +25,6 @@ does not at present allow us to delay the return from javascript pending complet
 track rendering.  This does not pose much of a problem when you manipulate igv in the browser
 from R in normal interactive mode:  simply wait for your last command to complete.  But
 if you are running in programmatic mode, as we do when testing igvR, then caution is advised.
-See the test_displayAlignment function in unitTests/test_igvR.R.
 }
 \details{
 The request goes to igvShiny's getGenomicRegion handler; the wait is bounded

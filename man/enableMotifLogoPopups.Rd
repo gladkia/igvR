@@ -3,7 +3,7 @@
 \name{enableMotifLogoPopups,igvR-method}
 \alias{enableMotifLogoPopups,igvR-method}
 \alias{enableMotifLogoPopups}
-\title{turn mottif log popups on or off}
+\title{turn motif logo popups on or off}
 \usage{
 \S4method{enableMotifLogoPopups}{igvR}(obj, status)
 }
@@ -13,8 +13,7 @@
 \item{status}{TRUE or FALSE}
 }
 \value{
-No return value: this method currently raises an error (see the
-limitations above)
+\code{""}, invisibly, once the request is sent
 }
 \description{
 Some tracks represent transcription factor binding sites, traditionally represented
@@ -26,18 +25,34 @@ column, which this format, by example:
    "MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C"
 The first part of the name, "MotifDb::", tells igv you want to view the specified MotifDb
 pwm (motif logo, a matrix) when the binding site track element is clicked.
+displayTrack() draws those logos into png files served from the object's own
+tracks directory; this method installs the track-click function that shows
+them. The suggested packages MotifDb and seqLogo are needed to draw the logos.
 
 Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
               It only works with DataFrameAnnotationTrack objects (for now)
-              Not available yet on the igvShiny widget transport: it needs
-              an igvShiny popover hook that is not designed yet; the method
-              returns in a later igvR release.
 }
 \examples{
 if (interactive()) {
    igv <- igvR()
-   # errors until igvShiny gains a popover hook (later igvR release)
-   try(enableMotifLogoPopups(igv, TRUE))
+   setGenome(igv, "hg38")
+   new.region <- "chr5:88,882,214-88,884,364"
+   showGenomicRegion(igv, new.region)
+   base.loc <- 88883100
+   element.names <- c("MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C",
+                      "fubar",
+                      "MotifDb::Hsapiens-jaspar2018-MEF2C-MA0497.1")
+   tbl.regions <- data.frame(chrom = rep("chr5", 3),
+                             start = c(base.loc, base.loc + 100, base.loc + 250),
+                             end = c(base.loc + 50, base.loc + 120, base.loc + 290),
+                             name = element.names,
+                             score = round(runif(3), 2),
+                             strand = rep("*", 3),
+                             stringsAsFactors = FALSE)
+   track <- DataFrameAnnotationTrack("dataframeTest", tbl.regions,
+                                     color = "darkGreen", displayMode = "EXPANDED")
+   displayTrack(igv, track)
+   enableMotifLogoPopups(igv, TRUE)
    }
 
 }

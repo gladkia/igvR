@@ -1,9 +1,8 @@
 #----------------------------------------------------------------------------------------------------
 # issue #30: on Windows, file paths carried backslashes into data URLs and igv.js
 # derived no file name / format / track type. conv_fpath_to_uri_fpath() converts the
-# separators. It is kept for the legacy RUnit tests (inst/unitTests/test_dataURLs.R);
-# the widget transport builds its URLs with file.path() and basename() instead.
-# These tests run without a browser.
+# separators. The widget transport builds its URLs with file.path() and basename()
+# instead; these tests run without a browser.
 #----------------------------------------------------------------------------------------------------
 
 test_that("conv_fpath_to_uri_fpath converts Windows separators, leaves POSIX alone", {

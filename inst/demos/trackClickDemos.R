@@ -1,4 +1,3 @@
-# needs setTrackClickFunction(), which is unavailable on the igvShiny widget for now; it returns in a later igvR release
 # see project example code:
 #   https://github.com/igvteam/igv.js/blob/master/examples/events/custom-track-popover.html
 #----------------------------------------------------------------------------------------------------
@@ -64,3 +63,24 @@ code.lines <- c(
 js.code <- paste(code.lines, collapse = "\n")
 x <- list(arguments = "track, popoverData", body = js.code)
 setTrackClickFunction(igv, x)
+
+#------------------------------------------------------------------------
+#  motif logo popups: click a MotifDb-named element to see its pwm logo
+#  (needs the suggested packages MotifDb and seqLogo)
+#------------------------------------------------------------------------
+showGenomicRegion(igv, "chr5:88,882,214-88,884,364")
+base.loc <- 88883100
+element.names <- c("MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C",
+                   "fubar",
+                   "MotifDb::Hsapiens-jaspar2018-MEF2C-MA0497.1")
+tbl.regions <- data.frame(chrom = rep("chr5", 3),
+                          start = c(base.loc, base.loc + 100, base.loc + 250),
+                          end = c(base.loc + 50, base.loc + 120, base.loc + 290),
+                          name = element.names,
+                          score = round(runif(3), 2),
+                          strand = rep("*", 3),
+                          stringsAsFactors = FALSE)
+motif.track <- DataFrameAnnotationTrack("motifLogoDemo", tbl.regions,
+                                        color = "darkGreen", displayMode = "EXPANDED")
+displayTrack(igv, motif.track)
+enableMotifLogoPopups(igv, TRUE)

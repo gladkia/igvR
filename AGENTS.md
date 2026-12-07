@@ -6,7 +6,7 @@ This is an R package for **Bioconductor**. All code changes must adhere to Bioco
 1. **Documentation (Roxygen2)**: 
    Use `roxygen2` for all R documentation. When modifying `.R` files in the `R/` directory (adding/changing functions or docs), you must run `devtools::document()` to update the `man/` directory and `NAMESPACE` file. Do not edit `NAMESPACE` or `.Rd` files manually.
 2. **Testing**: 
-   This package uses `RUnit` for testing. Tests are located in `inst/unitTests/`. Any new feature or bug fix must be accompanied by appropriate tests. Run tests to verify changes.
+   This package uses `testthat` for testing. Tests are located in `tests/testthat/`. Any new feature or bug fix must be accompanied by appropriate tests. Run tests to verify changes.
 3. **Continuous Integration / Checking**:
    The preferred method for running comprehensive checks (R CMD check, tests, linters, etc.) is via `gDRstyle::checkPackage()`. Ensure the package passes these checks before finalizing any commits.
 4. **Dependencies**: 

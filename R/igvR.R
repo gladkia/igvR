@@ -200,11 +200,10 @@ setGeneric("setCustomGenome", signature = "obj", function(obj,
 setGeneric("getSupportedGenomes", signature = "obj", function(obj)
   standardGeneric("getSupportedGenomes"))
 # getGenomicRegion, showGenomicRegion, removeTracksByName, zoomIn, zoomOut,
-# getTrackNames, setTrackHeight, showTrackLabels and saveToSVG: the S4
-# generics come from igvShiny (dispatch on `session`); igvR only adds
-# methods for its class, so attaching igvShiny no longer masks them.
-setGeneric("setTrackClickFunction", signature = "obj", function(obj, javascriptFunction)
-  standardGeneric("setTrackClickFunction"))
+# getTrackNames, setTrackHeight, showTrackLabels, saveToSVG and
+# setTrackClickFunction: the S4 generics come from igvShiny (dispatch on
+# `session`); igvR only adds methods for its class, so attaching igvShiny
+# no longer masks them.
 setGeneric("displayTrack", signature = "obj", function(obj, track, deleteTracksOfSameName = TRUE)
   standardGeneric("displayTrack"))
 setGeneric("enableMotifLogoPopups", signature = "obj", function(obj, status)
@@ -528,7 +527,6 @@ setMethod("getSupportedGenomes", "igvR", function(obj) {
 #' track rendering.  This does not pose much of a problem when you manipulate igv in the browser
 #' from R in normal interactive mode:  simply wait for your last command to complete.  But
 #' if you are running in programmatic mode, as we do when testing igvR, then caution is advised.
-#' See the test_displayAlignment function in unitTests/test_igvR.R.
 #'
 #' @rdname getGenomicRegion
 #' @aliases getGenomicRegion
@@ -737,28 +735,47 @@ setMethod("zoomIn", "igvR", function(session, id) {
 #' @rdname setTrackClickFunction
 #' @aliases setTrackClickFunction
 #'
-#' @param obj An object of class igvR
-#' @param javascriptFunction expressed as a 2-element named list: body + args
+#' @param session An object of class igvR (the generic, shared with igvShiny,
+#' names its first argument \code{session})
+#' @param id the function when given positionally,
+#' \code{setTrackClickFunction(igv, list(...))}; leave it out when passing
+#' \code{javascriptFunction = }. It is never used as a viewer id (an igvR
+#' object is bound to one viewer)
+#' @param javascriptFunction NULL (back to the igv.js default popover), or a
+#' 2-element named list: \code{arguments} and \code{body}, each a single
+#' string (body non-empty), e.g. \code{list(arguments = "track, popoverData",
+#' body = "return '<b>' + track.name + '</b>';")}
 #'
-#' @return No return value: this method currently raises an error (see details)
+#' @return \code{""}, invisibly, once the request is sent
 #'
-#' @details Not available yet on the igvShiny widget transport: it needs an
-#' igvShiny popover hook that is not designed yet. The method returns in a
-#' later igvR release.
+#' @details The page compiles the function with
+#' \code{new Function(arguments, body)} and calls it as
+#' \code{fn(track, popoverData)}. Its return value decides the popover:
+#' \code{undefined} or \code{true} keeps the igv.js default popover, a string
+#' becomes the popover HTML, anything else (e.g. \code{false}) shows no
+#' popover. \code{NULL} removes the function and restores the default.
 #'
+#' The function runs in the page with the page's privileges: its body must
+#' come from the app author and never be built from end-user input.
+#'
+#' @importFrom igvShiny setTrackClickFunction
+#' @export setTrackClickFunction
 #' @export
 #'
 #' @examples
 #' if (interactive()) {
 #'    igv <- igvR()
-#'    # errors until igvShiny gains a popover hook (later igvR release)
-#'    try(setTrackClickFunction(igv, list(arguments = "track, popoverData",
-#'                                        body = "return 'clicked';")))
+#'    setTrackClickFunction(igv, list(arguments = "track, popoverData",
+#'                                    body = "return '<b>' + track.name + '</b>';"))
+#'    # back to the default popover:
+#'    setTrackClickFunction(igv, NULL)
 #' }
 #'
-setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
-  stop("setTrackClickFunction() is not available yet on the igvShiny widget; ",
-       "it returns in a later igvR release")
+setMethod("setTrackClickFunction", "igvR", function(session, id, javascriptFunction) {
+  value <- .positionalArg(id, javascriptFunction, "javascriptFunction")
+  tr <- .widgetTransportRequired(session)
+  igvShiny::setTrackClickFunction(tr$session, tr$id, value)
+  invisible("")
 })
 
 #----------------------------------------------------------------------------------------------------
@@ -778,10 +795,12 @@ setMethod("setTrackClickFunction", "igvR", function(obj, javascriptFunction) {
 #' igvShiny.js handler of the track's class; like igvShiny's senders this does
 #' not wait for the browser to finish rendering. Types igvShiny cannot load
 #' through the transport raise a clear error naming the type: a url
-#' \code{VariantTrack} (igvShiny has no browser handler for url vcf tracks)
-#' and MotifDb-named annotation elements (motif logo popups arrive in a later
-#' stage). GWAS tracks are mapped onto igvShiny's \code{loadGwasTrack} /
-#' \code{loadGwasTrackFlexibleSource} messages.
+#' \code{VariantTrack} (igvShiny has no browser handler for url vcf tracks).
+#' MotifDb-named annotation elements get a motif logo png written into the
+#' object's own tracks directory (needs the suggested packages MotifDb and
+#' seqLogo); click popups over them are enabled with
+#' \code{\link{enableMotifLogoPopups}}. GWAS tracks are mapped onto igvShiny's
+#' \code{loadGwasTrack} / \code{loadGwasTrackFlexibleSource} messages.
 #'
 #' @export
 #'
@@ -852,13 +871,21 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     stop("VariantTrack from a url is not supported on the widget transport: ",
          "igvShiny has no browser handler for url vcf tracks (later stage)")
 
-  # motif-logo names need the popup hook of a later stage; the default
-  # path renders them as png images served from its own webserver
+  # motif-logo names: draw each MotifDb pwm as a png into this object's own
+  # tracks directory and point the name at it ("tracks/<file>.png");
+  # enableMotifLogoPopups() turns clicks on those elements into logo popups
   if (is(track, "DataFrameAnnotationTrack") && !is(track, "BedpeInteractionsTrack") &&
       "name" %in% colnames(track@coreObject) &&
-      any(grepl("MotifDb:", track@coreObject$name, ignore.case = TRUE)))
-    stop("MotifDb-named annotation elements are not supported on the widget transport: ",
-         "motif logo popups need an igvShiny popover hook (later stage)")
+      any(grepl("^MotifDb::", track@coreObject$name, ignore.case = TRUE))) {
+    missing <- c("MotifDb", "seqLogo")
+    missing <- missing[!vapply(missing, requireNamespace, logical(1), quietly = TRUE)]
+    if (length(missing)) {
+      message(sprintf(paste0("motif logo images not drawn: install the suggested package(s) %s; ",
+                             "the MotifDb names stay as they are"), toString(missing)))
+    } else {
+      track@coreObject <- .writeMotifLogoImages(track@coreObject, tr$tracksDir)
+    }
+  }
 
   # GWAS: igvShiny's loadTrack methods only cover its own (standalone)
   # GWASTrack class; igvR's GWASTableTrack/GWASUrlTrack map onto igvShiny's
@@ -1154,7 +1181,38 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 })
 
 #----------------------------------------------------------------------------------------------------
-#' turn mottif log popups on or off
+# motif logo pngs for a bed-like table: every name matching "^MotifDb::"
+# (case-insensitive) names a MotifDb pwm; draw it into dir (the object's own
+# tracks directory) and point the name at the page-relative url
+# "tracks/<file>.png". Unknown motif ids (lookup returns NULL) and other
+# names are kept. The png device is closed by on.exit, so a failing draw
+# never leaves a device open.
+.writeMotifLogoImages <- function(tbl, dir, lookup = function(id) MotifDb::MotifDb[[id]]) {
+  # a factor column cannot take the "tracks/<file>.png" values written below
+  if (is.factor(tbl$name))
+    tbl$name <- as.character(tbl$name)
+  rows <- grep("^MotifDb::", tbl$name, ignore.case = TRUE)
+  for (i in rows) {
+    motifId <- sub("^MotifDb::", "", tbl$name[i], ignore.case = TRUE)
+    pwm <- lookup(motifId)
+    if (is.null(pwm))
+      next
+    file <- tempfile(tmpdir = dir, fileext = ".png")
+    .drawMotifLogo(pwm, file)
+    tbl$name[i] <- file.path("tracks", basename(file))
+  }
+  tbl
+} # .writeMotifLogoImages
+
+# one logo, one device: on.exit closes it on success and on a failing draw
+.drawMotifLogo <- function(pwm, file) {
+  grDevices::png(file, width = 250, height = 250)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  seqLogo::seqLogo(pwm, xaxis = FALSE, yaxis = FALSE)
+} # .drawMotifLogo
+
+#----------------------------------------------------------------------------------------------------
+#' turn motif logo popups on or off
 #'
 #' @description
 #' Some tracks represent transcription factor binding sites, traditionally represented
@@ -1166,12 +1224,12 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 #'    "MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C"
 #' The first part of the name, "MotifDb::", tells igv you want to view the specified MotifDb
 #' pwm (motif logo, a matrix) when the binding site track element is clicked.
+#' displayTrack() draws those logos into png files served from the object's own
+#' tracks directory; this method installs the track-click function that shows
+#' them. The suggested packages MotifDb and seqLogo are needed to draw the logos.
 #'
 #' Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
 #'               It only works with DataFrameAnnotationTrack objects (for now)
-#'               Not available yet on the igvShiny widget transport: it needs
-#'               an igvShiny popover hook that is not designed yet; the method
-#'               returns in a later igvR release.
 #'
 #' @rdname enableMotifLogoPopups
 #' @aliases enableMotifLogoPopups
@@ -1179,21 +1237,53 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 #' @param obj An object of class igvR
 #' @param status TRUE or FALSE
 #'
-#' @return No return value: this method currently raises an error (see the
-#' limitations above)
+#' @return \code{""}, invisibly, once the request is sent
 #'
 #' @examples
 #' if (interactive()) {
 #'    igv <- igvR()
-#'    # errors until igvShiny gains a popover hook (later igvR release)
-#'    try(enableMotifLogoPopups(igv, TRUE))
+#'    setGenome(igv, "hg38")
+#'    new.region <- "chr5:88,882,214-88,884,364"
+#'    showGenomicRegion(igv, new.region)
+#'    base.loc <- 88883100
+#'    element.names <- c("MotifDb::Hsapiens-HOCOMOCOv10-MEF2C_HUMAN.H10MO.C",
+#'                       "fubar",
+#'                       "MotifDb::Hsapiens-jaspar2018-MEF2C-MA0497.1")
+#'    tbl.regions <- data.frame(chrom = rep("chr5", 3),
+#'                              start = c(base.loc, base.loc + 100, base.loc + 250),
+#'                              end = c(base.loc + 50, base.loc + 120, base.loc + 290),
+#'                              name = element.names,
+#'                              score = round(runif(3), 2),
+#'                              strand = rep("*", 3),
+#'                              stringsAsFactors = FALSE)
+#'    track <- DataFrameAnnotationTrack("dataframeTest", tbl.regions,
+#'                                      color = "darkGreen", displayMode = "EXPANDED")
+#'    displayTrack(igv, track)
+#'    enableMotifLogoPopups(igv, TRUE)
 #'    }
 #'
 #' @export
 #'
 setMethod("enableMotifLogoPopups", "igvR", function(obj, status) {
-  stop("enableMotifLogoPopups() is not available yet on the igvShiny widget; ",
-       "it returns in a later igvR release")
+  checkmate::assert_flag(status)
+  fn <- NULL
+  if (status) {
+    # the name column of a MotifDb element carries "tracks/<file>.png"
+    # (written by displayTrack); show that logo, else the default popover.
+    # igv.js 3.8.4 labels that field "Name" in popoverData, so compare lowercased
+    body <- paste(
+      "var entry = (popoverData || []).find(function(i){",
+      "  return typeof i.name === \"string\" && i.name.toLowerCase() === \"name\" &&",
+      "    typeof i.value === \"string\" &&",
+      "    i.value.startsWith(\"tracks/\") && i.value.endsWith(\".png\");",
+      "});",
+      "if (entry) return \"<img src='\" + entry.value + \"' width='300'/>\";",
+      "return undefined;",
+      collapse = " ")
+    fn <- list(arguments = "track, popoverData", body = body)
+  }
+  setTrackClickFunction(obj, fn)
+  invisible("")
 })
 #----------------------------------------------------------------------------------------------------
 # convert a local file path into a path suitable for the query-string portion of a

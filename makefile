@@ -34,7 +34,7 @@ site:
 	R -e "devtools::build_site()"
 
 rstudio:
-	open -a Rstudio  inst/unitTests/childrensDemo.R
+	open -a Rstudio  inst/demos/childrensDemo.R
 
 check-podman:
 	podman run --rm -v $$(pwd):/pkg -w /pkg igvr-test-env /bin/bash -c "Rscript run_local_ci.R"
