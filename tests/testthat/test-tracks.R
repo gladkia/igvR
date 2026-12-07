@@ -35,6 +35,11 @@ test_that("the Track check is silent next to rtracklayer's Track class", {
   expect_false(igvR:::.isIgvShinyTrack(methods::new("CondTrackTest", accept = FALSE)))
   expect_true(igvR:::.isIgvShinyTrack(methods::new("CondTrackTest", accept = TRUE)))
   methods::removeClass("CondTrackTest", where = env)
+  # an object whose class definition is gone is refused, not an error
+  methods::setClass("StaleTrackTest", slots = c(n = "numeric"), where = env)
+  stale <- methods::new("StaleTrackTest")
+  methods::removeClass("StaleTrackTest", where = env)
+  expect_false(igvR:::.isIgvShinyTrack(stale))
 })
 
 test_that("re-exported constructors build igvShiny Track objects", {
