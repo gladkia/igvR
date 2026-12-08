@@ -57,8 +57,8 @@ displayTrack(igv, track)
 showGenomicRegion(igv, "chr22:50301422-50312106")
 
 # try another remote ffile
-url2 <- "https://s3.amazonaws.com/igv.org.demo/nstd186.GRCh38.variant_call.vcf.gz"
-url2 <- "https://s3.amazonaws.com/igv.org.demo/nstd186.GRCh38.variant_call.vcf.gz"
+url2 <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/test/vcf/nstd186.GRCh38.variant_call.vcf.gz"
+url2 <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/test/vcf/nstd186.GRCh38.variant_call.vcf.gz"
 url.exists(url2)
 roi2 <- GRanges(seqnames="22", IRanges(start=1, end=50320248))
 vcf2 <- readVcf(url2, "hg38", roi2)
