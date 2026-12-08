@@ -135,7 +135,7 @@ This file is more typical of that used in GWAS studies.  These are the columns:
 Here we create the track and display it:
 
 ```{r eval=FALSE}
-url <- "https://s3.amazonaws.com/igv.org.demo/gwas_sample.tsv.gz"
+url <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz"
 track <- GWASUrlTrack("igv sample", url, chrom.col = 12, pos.col = 13, pval.col = 28)
 displayTrack(igv, track)
 ```

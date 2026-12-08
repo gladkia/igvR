@@ -56,8 +56,8 @@ at a remote url
 }
 \examples{
 
-track <- GWASUrlTrack("GWAS from url",
-                        "https://s3.amazonaws.com/igv.org.demo/gwas_sample.tsv.gz",
+url <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz"
+track <- GWASUrlTrack("GWAS from url", url,
                          chrom.col = 12, pos.col = 13, pval.col = 28)
 
     # note: this track is autoscaled.  apparently some infinite values in the file,

@@ -66,7 +66,7 @@ displayTrack(igv, track)
 removeTracksByName(igv, "bellenguuez-tall")
 
 
-url <- "https://s3.amazonaws.com/igv.org.demo/gwas_sample.tsv.gz"
+url <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz"
 track <- GWASUrlTrack("igv sample", url,chrom.col=12, pos.col=13, pval.col=28,
                       trackHeight=100,
                       autoscale=FALSE, min=0, max=300,
