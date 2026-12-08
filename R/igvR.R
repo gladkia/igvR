@@ -838,9 +838,28 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
 # own tracks directory, R/transport.R .transportRelocateFiles) and sends
 # the igvShiny.js message. Types igvShiny's loadTrack cannot serve through
 # this transport error here, naming the type and the missing feature.
+# is(x, "Track") looks the class up by name, finds rtracklayer's "Track" too
+# (imported) and prints "Found more than one class "Track" in cache" at every
+# displayTrack(); is() with a class object still compares by name and accepts
+# rtracklayer's Track. So: the class definition by its package attribute, and
+# the package of the Track it extends.
+.isIgvShinyTrack <- function(x) {
+  if (!isS4(x))
+    return(FALSE)
+  cl <- class(x)
+  pkg <- attr(cl, "package")
+  if (identical(as.vector(cl), "Track"))
+    return(identical(pkg, "igvShiny"))
+  def <- methods::getClassDef(cl, package = pkg)
+  ext <- if (!is.null(def)) def@contains[["Track"]]
+  # a conditional relation (setIs(test = )) holds only when its test passes, as in is()
+  !is.null(ext) && identical(attr(ext@superClass, "package"), "igvShiny") &&
+    (ext@simple || isTRUE(ext@test(x)))
+}
+
 .widgetDisplayTrack <- function(obj, track, deleteTracksOfSameName) {
   tr <- .widgetTransportRequired(obj)
-  if (!is(track, "Track"))
+  if (!.isIgvShinyTrack(track))
     stop("displayTrack: track must be a Track object (igvShiny's classes, re-exported by igvR)")
   .log("--- igvR::displayTrack (widget), class: %s", class(track)[1])
 

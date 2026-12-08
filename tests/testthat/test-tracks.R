@@ -12,6 +12,36 @@ skip_if_not_installed("httpuv")
 #----------------------------------------------------------------------------------------------------
 # 1. Re-exported constructors build igvShiny objects.
 
+test_that("the Track check is silent next to rtracklayer's Track class", {
+  skip_if_not_installed("rtracklayer")
+  loadNamespace("rtracklayer")   # defines its own "Track"; is(x, "Track") then messages
+  track <- DataFrameAnnotationTrack("bed", data.frame(chrom = "chr1", start = 100,
+                                                      end = 200, name = "a"))
+  expect_silent(expect_true(igvR:::.isIgvShinyTrack(track)))
+  expect_silent(expect_true(igvR:::.isIgvShinyTrack(Track(trackName = "base"))))
+  expect_false(igvR:::.isIgvShinyTrack(GenomicRanges::GRanges("chr1:1-10")))
+  expect_false(igvR:::.isIgvShinyTrack("Track"))
+  # same class name, other package: rtracklayer's Track and an S3 "Track"
+  foreign <- methods::new(methods::getClass("Track", where = asNamespace("rtracklayer")))
+  expect_silent(expect_false(igvR:::.isIgvShinyTrack(foreign)))
+  expect_silent(expect_false(igvR:::.isIgvShinyTrack(structure(list(), class = "Track"))))
+  # a conditional extension of igvShiny's Track counts only when its test passes
+  trackDef <- methods::getClass("Track", where = asNamespace("igvShiny"))
+  env <- new.env()
+  methods::setClass("CondTrackTest", slots = c(accept = "logical"), where = env)
+  suppressWarnings(methods::setIs("CondTrackTest", trackDef@className, where = env,
+      test = function(object) isTRUE(object@accept),
+      coerce = function(from) Track(trackName = "c"), replace = function(from, value) from))
+  expect_false(igvR:::.isIgvShinyTrack(methods::new("CondTrackTest", accept = FALSE)))
+  expect_true(igvR:::.isIgvShinyTrack(methods::new("CondTrackTest", accept = TRUE)))
+  methods::removeClass("CondTrackTest", where = env)
+  # an object whose class definition is gone is refused, not an error
+  methods::setClass("StaleTrackTest", slots = c(n = "numeric"), where = env)
+  stale <- methods::new("StaleTrackTest")
+  methods::removeClass("StaleTrackTest", where = env)
+  expect_false(igvR:::.isIgvShinyTrack(stale))
+})
+
 test_that("re-exported constructors build igvShiny Track objects", {
   tbl.bed <- data.frame(chrom = "chr1", start = c(100, 300), end = c(200, 400),
                         name = c("a", "b"), stringsAsFactors = FALSE)
@@ -212,8 +242,10 @@ test_that("widget path: annotation track sends loadBedTrackFromFile with a serve
   # no shim request/reply frame went out (fire-and-forget load)
   expect_length(framesOfType(page, "igvR"), 0L)
 
-  # deleteTracksOfSameName = FALSE sends no removal
-  displayTrack(obj, track, deleteTracksOfSameName = FALSE)
+  # deleteTracksOfSameName = FALSE sends no removal; the public call is silent
+  # with rtracklayer loaded (no "Found more than one class "Track"", IGVS-50)
+  loadNamespace("rtracklayer")
+  expect_silent(displayTrack(obj, track, deleteTracksOfSameName = FALSE))
   ok <- trackPumpUntil(function() length(framesOfType(page, "loadBedTrackFromFile")) == 2L)
   expect_true(ok)
   expect_length(framesOfType(page, "removeTracksByName"), 1L)
