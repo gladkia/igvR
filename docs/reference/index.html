@@ -21,12 +21,8 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/v00.basicIntro.html">Introduction: a simple demo</a></li>
     <li><a class="dropdown-item" href="../articles/v01.stockGenome.html">Use a Stock Genome</a></li>
     <li><a class="dropdown-item" href="../articles/v02.customGenome.html">Use a Custom Genome</a></li>
-    <li><a class="dropdown-item" href="../articles/v03.ctcfChIP.html">Explore CTCF ChIP-seq alignments, MACS2 narrowPeaks, Motif Matching and H3K4me3 methylation</a></li>
-    <li><a class="dropdown-item" href="../articles/v04.pairedEnd.html">Paired-end Interaction Tracks</a></li>
-    <li><a class="dropdown-item" href="../articles/v05.ucscTableBrowser.html">Obtain and Display H3K4Me3 K562 track from UCSC table browser</a></li>
-    <li><a class="dropdown-item" href="../articles/v06.annotationHub.html">Obtain and Display H3K27ac K562 track from the AnnotationHub</a></li>
-    <li><a class="dropdown-item" href="../articles/v07.gwas.html">GWAS Tracks</a></li>
-    <li><a class="dropdown-item" href="../articles/v08.cram.html">Visualizing CRAM Alignments</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -42,7 +38,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="all-functions">All functions<a class="anchor" aria-label="anchor" href="#all-functions"></a></h2>
+      <h2 id="start-a-session">Start a session<a class="anchor" aria-label="anchor" href="#start-a-session"></a></h2>
 
 
 
@@ -53,150 +49,10 @@
 
       <dl><dt>
 
-          <code><a href="GWASTableTrack-class.html">GWASTableTrack()</a></code>
-
-        </dt>
-        <dd>Constructor for GWASTableTrack</dd>
-
-        <dt>
-
-          <code><a href="GWASTrack.html">GWASTrack()</a></code>
-
-        </dt>
-        <dd>Deprecated alias for GWASTableTrack</dd>
-
-        <dt>
-
-          <code><a href="GWASUrlTrack-class.html">GWASUrlTrack()</a></code>
-
-        </dt>
-        <dd>Constructor for GWASUrlTrack</dd>
-
-        <dt>
-
-          <code><a href="closeWebSocket.html">closeWebSocket()</a></code>
-
-        </dt>
-        <dd>Close the igvR browser connection</dd>
-
-        <dt>
-
-          <code><a href="currently.supported.stock.genomes.html">currently.supported.stock.genomes()</a></code>
-
-        </dt>
-        <dd>currently.supported.stock.genomes</dd>
-
-        <dt>
-
-          <code><a href="displayTrack.html">displayTrack(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>display the specified track in igv</dd>
-
-        <dt>
-
-          <code><a href="enableMotifLogoPopups.html">enableMotifLogoPopups(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>turn motif logo popups on or off</dd>
-
-        <dt>
-
-          <code><a href="getGenomicRegion.html">getGenomicRegion(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Obtain the chromosome and coordiates of the currently displayed genomic region.</dd>
-
-        <dt>
-
-          <code><a href="getSupportedGenomes.html">getSupportedGenomes(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Get the shorthand codes (eg, "hg38") for the genomes currently supported by our use of igv.js</dd>
-
-        <dt>
-
-          <code><a href="getTrackNames.html">getTrackNames(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Get the names of all the tracks currently displayed in igv</dd>
-
-        <dt>
-
           <code><a href="igvR-class.html">igvR()</a></code>
 
         </dt>
         <dd>Create an igvR object</dd>
-
-        <dt>
-
-          <code><a href="igvR-track-classes.html">igvR-track-classes</a></code> <code><a href="igvR-track-classes.html">Track</a></code> <code><a href="igvR-track-classes.html">igvAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">DataFrameAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">GRangesAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">UCSCBedAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">QuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">DataFrameQuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">GRangesQuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">UCSCBedGraphQuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">VariantTrack</a></code> <code><a href="igvR-track-classes.html">GenomicAlignmentTrack</a></code> <code><a href="igvR-track-classes.html">RemoteAlignmentTrack</a></code> <code><a href="igvR-track-classes.html">CramTrack</a></code> <code><a href="igvR-track-classes.html">BedpeInteractionsTrack</a></code> <code><a href="igvR-track-classes.html">GFF3Track</a></code> <code><a href="igvR-track-classes.html">Track-class</a></code> <code><a href="igvR-track-classes.html">igvAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">DataFrameAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">GRangesAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">UCSCBedAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">QuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">DataFrameQuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">GRangesQuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">UCSCBedGraphQuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">VariantTrack-class</a></code> <code><a href="igvR-track-classes.html">GenomicAlignmentTrack-class</a></code> <code><a href="igvR-track-classes.html">RemoteAlignmentTrack-class</a></code> <code><a href="igvR-track-classes.html">CramTrack-class</a></code> <code><a href="igvR-track-classes.html">BedpeInteractionsTrack-class</a></code> <code><a href="igvR-track-classes.html">GFF3Track-class</a></code>
-
-        </dt>
-        <dd>Track classes re-exported from igvShiny</dd>
-
-        <dt>
-
-          <code><a href="parseAndValidateGenomeSpec.html">parseAndValidateGenomeSpec</a></code>
-
-        </dt>
-        <dd>Validate a genome specification (from igvShiny)</dd>
-
-        <dt>
-
-          <code><a href="ping.html">ping(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Test the connection between your R session and the webapp</dd>
-
-        <dt>
-
-          <code><a href="removeTracksByName.html">removeTracksByName(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Remove named tracks</dd>
-
-        <dt>
-
-          <code><a href="saveToSVG.html">saveToSVG(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Get entire igv browser image in svg</dd>
-
-        <dt>
-
-          <code><a href="setBrowserWindowTitle.html">setBrowserWindowTitle()</a></code>
-
-        </dt>
-        <dd>Set the browser window (page) title</dd>
-
-        <dt>
-
-          <code><a href="setCustomGenome.html">setCustomGenome(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Specify the reference genome you wish to use, via full specification of all urls</dd>
-
-        <dt>
-
-          <code><a href="setGenome.html">setGenome(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Specify the reference genome, currently limited to hg38, hg19, mm10, tair10.</dd>
-
-        <dt>
-
-          <code><a href="setTrackClickFunction.html">setTrackClickFunction(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Specify (supply) the javascript function run on track click event</dd>
-
-        <dt>
-
-          <code><a href="setTrackHeight.html">setTrackHeight(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>Set the height of a named track</dd>
 
         <dt>
 
@@ -207,10 +63,170 @@
 
         <dt>
 
+          <code><a href="setBrowserWindowTitle.html">setBrowserWindowTitle()</a></code>
+
+        </dt>
+        <dd>Set the browser window (page) title</dd>
+
+        <dt>
+
+          <code><a href="ping.html">ping(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Test the connection between your R session and the webapp</dd>
+
+        <dt>
+
+          <code><a href="closeWebSocket.html">closeWebSocket()</a></code>
+
+        </dt>
+        <dd>Close the igvR browser connection</dd>
+      </dl></div><div class="section level2">
+      <h2 id="genomes">Genomes<a class="anchor" aria-label="anchor" href="#genomes"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="setGenome.html">setGenome(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Specify the reference genome, currently limited to hg38, hg19, mm10, tair10.</dd>
+
+        <dt>
+
+          <code><a href="getSupportedGenomes.html">getSupportedGenomes(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Get the shorthand codes (eg, "hg38") for the genomes currently supported by our use of igv.js</dd>
+
+        <dt>
+
+          <code><a href="currently.supported.stock.genomes.html">currently.supported.stock.genomes()</a></code>
+
+        </dt>
+        <dd>currently.supported.stock.genomes</dd>
+
+        <dt>
+
+          <code><a href="setCustomGenome.html">setCustomGenome(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Specify the reference genome you wish to use, via full specification of all urls</dd>
+
+        <dt>
+
+          <code><a href="parseAndValidateGenomeSpec.html">parseAndValidateGenomeSpec</a></code>
+
+        </dt>
+        <dd>Validate a genome specification (from igvShiny)</dd>
+      </dl></div><div class="section level2">
+      <h2 id="navigation">Navigation<a class="anchor" aria-label="anchor" href="#navigation"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
           <code><a href="showGenomicRegion.html">showGenomicRegion(<i>&lt;igvR&gt;</i>)</a></code>
 
         </dt>
         <dd>Set the visible region, by explicit chromLoc string, or by named features in any curently loaded annotation tracks</dd>
+
+        <dt>
+
+          <code><a href="getGenomicRegion.html">getGenomicRegion(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Obtain the chromosome and coordiates of the currently displayed genomic region.</dd>
+
+        <dt>
+
+          <code><a href="zoomIn.html">zoomIn(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>zoom the genome view in by a factor of 2</dd>
+
+        <dt>
+
+          <code><a href="zoomOut.html">zoomOut(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>zoom the genome view out by a factor of 2</dd>
+      </dl></div><div class="section level2">
+      <h2 id="tracks">Tracks<a class="anchor" aria-label="anchor" href="#tracks"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="igvR-track-classes.html">igvR-track-classes</a></code> <code><a href="igvR-track-classes.html">Track</a></code> <code><a href="igvR-track-classes.html">igvAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">DataFrameAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">GRangesAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">UCSCBedAnnotationTrack</a></code> <code><a href="igvR-track-classes.html">QuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">DataFrameQuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">GRangesQuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">UCSCBedGraphQuantitativeTrack</a></code> <code><a href="igvR-track-classes.html">VariantTrack</a></code> <code><a href="igvR-track-classes.html">GenomicAlignmentTrack</a></code> <code><a href="igvR-track-classes.html">RemoteAlignmentTrack</a></code> <code><a href="igvR-track-classes.html">CramTrack</a></code> <code><a href="igvR-track-classes.html">BedpeInteractionsTrack</a></code> <code><a href="igvR-track-classes.html">GFF3Track</a></code> <code><a href="igvR-track-classes.html">Track-class</a></code> <code><a href="igvR-track-classes.html">igvAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">DataFrameAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">GRangesAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">UCSCBedAnnotationTrack-class</a></code> <code><a href="igvR-track-classes.html">QuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">DataFrameQuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">GRangesQuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">UCSCBedGraphQuantitativeTrack-class</a></code> <code><a href="igvR-track-classes.html">VariantTrack-class</a></code> <code><a href="igvR-track-classes.html">GenomicAlignmentTrack-class</a></code> <code><a href="igvR-track-classes.html">RemoteAlignmentTrack-class</a></code> <code><a href="igvR-track-classes.html">CramTrack-class</a></code> <code><a href="igvR-track-classes.html">BedpeInteractionsTrack-class</a></code> <code><a href="igvR-track-classes.html">GFF3Track-class</a></code>
+
+        </dt>
+        <dd>Track classes re-exported from igvShiny</dd>
+
+        <dt>
+
+          <code><a href="GWASTableTrack-class.html">GWASTableTrack()</a></code>
+
+        </dt>
+        <dd>Constructor for GWASTableTrack</dd>
+
+        <dt>
+
+          <code><a href="GWASUrlTrack-class.html">GWASUrlTrack()</a></code>
+
+        </dt>
+        <dd>Constructor for GWASUrlTrack</dd>
+
+        <dt>
+
+          <code><a href="GWASTrack.html">GWASTrack()</a></code>
+
+        </dt>
+        <dd>Deprecated alias for GWASTableTrack</dd>
+
+        <dt>
+
+          <code><a href="displayTrack.html">displayTrack(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>display the specified track in igv</dd>
+
+        <dt>
+
+          <code><a href="getTrackNames.html">getTrackNames(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Get the names of all the tracks currently displayed in igv</dd>
+
+        <dt>
+
+          <code><a href="removeTracksByName.html">removeTracksByName(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Remove named tracks</dd>
+
+        <dt>
+
+          <code><a href="setTrackHeight.html">setTrackHeight(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Set the height of a named track</dd>
 
         <dt>
 
@@ -239,29 +255,55 @@
 
         </dt>
         <dd>Retrieve the size of the GWASUrlTrack</dd>
+      </dl></div><div class="section level2">
+      <h2 id="interaction-and-export">Interaction and export<a class="anchor" aria-label="anchor" href="#interaction-and-export"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="setTrackClickFunction.html">setTrackClickFunction(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Specify (supply) the javascript function run on track click event</dd>
 
         <dt>
+
+          <code><a href="enableMotifLogoPopups.html">enableMotifLogoPopups(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>turn motif logo popups on or off</dd>
+
+        <dt>
+
+          <code><a href="saveToSVG.html">saveToSVG(<i>&lt;igvR&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Get entire igv browser image in svg</dd>
+      </dl></div><div class="section level2">
+      <h2 id="utilities">Utilities<a class="anchor" aria-label="anchor" href="#utilities"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
 
           <code><a href="url.exists.html">url.exists()</a></code>
 
         </dt>
         <dd>url.exists</dd>
-
-        <dt>
-
-          <code><a href="zoomIn.html">zoomIn(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>zoom the genome view in by a factor of 2</dd>
-
-        <dt>
-
-          <code><a href="zoomOut.html">zoomOut(<i>&lt;igvR&gt;</i>)</a></code>
-
-        </dt>
-        <dd>zoom the genome view out by a factor of 2</dd>
       </dl></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

@@ -35,12 +35,8 @@
 <li><a class="dropdown-item" href="../articles/v00.basicIntro.html">Introduction: a simple demo</a></li>
     <li><a class="dropdown-item" href="../articles/v01.stockGenome.html">Use a Stock Genome</a></li>
     <li><a class="dropdown-item" href="../articles/v02.customGenome.html">Use a Custom Genome</a></li>
-    <li><a class="dropdown-item" href="../articles/v03.ctcfChIP.html">Explore CTCF ChIP-seq alignments, MACS2 narrowPeaks, Motif Matching and H3K4me3 methylation</a></li>
-    <li><a class="dropdown-item" href="../articles/v04.pairedEnd.html">Paired-end Interaction Tracks</a></li>
-    <li><a class="dropdown-item" href="../articles/v05.ucscTableBrowser.html">Obtain and Display H3K4Me3 K562 track from UCSC table browser</a></li>
-    <li><a class="dropdown-item" href="../articles/v06.annotationHub.html">Obtain and Display H3K27ac K562 track from the AnnotationHub</a></li>
-    <li><a class="dropdown-item" href="../articles/v07.gwas.html">GWAS Tracks</a></li>
-    <li><a class="dropdown-item" href="../articles/v08.cram.html">Visualizing CRAM Alignments</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
 </li>
       </ul>
@@ -96,7 +92,7 @@ chromosomeAliasURL, cytobandURL, geneAnnotationName and non-default
 geneAnnotationTrackHeight, geneAnnotationTrackColor or visibilityWindow
 are not supported on the igvShiny widget and raise an error.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://gladkia.github.io/igvR/" class="external-link">igvR</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://gladkia.github.io/igvR/">igvR</a></span><span class="op">)</span></span>
 <span><span class="va">igv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-class.html">igvR</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/setBrowserWindowTitle.html">setBrowserWindowTitle</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"hg38 explicit"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/setCustomGenome.html">setCustomGenome</a></span><span class="op">(</span><span class="va">igv</span>,</span>

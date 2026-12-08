@@ -40,9 +40,9 @@ transport raise a clear error naming the type: a url `VariantTrack`
 annotation elements get a motif logo png written into the object's own
 tracks directory (needs the suggested packages MotifDb and seqLogo);
 click popups over them are enabled with
-[`enableMotifLogoPopups`](enableMotifLogoPopups.md). GWAS tracks are
-mapped onto igvShiny's `loadGwasTrack` / `loadGwasTrackFlexibleSource`
-messages.
+[`enableMotifLogoPopups`](https://gladkia.github.io/igvR/reference/enableMotifLogoPopups.md).
+GWAS tracks are mapped onto igvShiny's `loadGwasTrack` /
+`loadGwasTrackFlexibleSource` messages.
 
 ## Examples
 

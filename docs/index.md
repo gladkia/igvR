@@ -37,25 +37,25 @@ Development version from GitHub (needs igvShiny 1.11.7 or later):
 \
 [`library`](https://rdrr.io/r/base/library.html)`(`[`igvR`](https://gladkia.github.io/igvR/)`)`\
 \
-`igv`` ``<-`` `[`igvR`](reference/igvR-class.md)`(``)``                       ``# opens the browser in the Viewer`\
-[`setGenome`](reference/setGenome.md)`(``igv``, ``"hg38"``)`\
-[`showGenomicRegion`](reference/showGenomicRegion.md)`(``igv``, ``"MYC"``)`\
+`igv`` ``<-`` `[`igvR`](https://gladkia.github.io/igvR/reference/igvR-class.md)`(``)``                       ``# opens the browser in the Viewer`\
+[`setGenome`](https://gladkia.github.io/igvR/reference/setGenome.md)`(``igv``, ``"hg38"``)`\
+[`showGenomicRegion`](https://gladkia.github.io/igvR/reference/showGenomicRegion.md)`(``igv``, ``"MYC"``)`\
 \
-`loc`` ``<-`` `[`getGenomicRegion`](reference/getGenomicRegion.md)`(``igv``)`\
+`loc`` ``<-`` `[`getGenomicRegion`](https://gladkia.github.io/igvR/reference/getGenomicRegion.md)`(``igv``)`\
 `tbl`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``chrom ``=`` ``loc``$``chrom``, start ``=`` ``loc``$``start`` ``+`` ``2000``,`\
 `                  end ``=`` ``loc``$``end`` ``-`` ``2000``, name ``=`` ``"example"``)`\
-[`displayTrack`](reference/displayTrack.md)`(``igv``, `[`DataFrameAnnotationTrack`](reference/igvR-track-classes.md)`(``"my regions"``, ``tbl``, color ``=`` ``"random"``)``)`\
+[`displayTrack`](https://gladkia.github.io/igvR/reference/displayTrack.md)`(``igv``, `[`DataFrameAnnotationTrack`](https://gladkia.github.io/igvR/reference/igvR-track-classes.md)`(``"my regions"``, ``tbl``, color ``=`` ``"random"``)``)`\
 \
-[`zoomOut`](reference/zoomOut.md)`(``igv``)`\
-[`getTrackNames`](reference/getTrackNames.md)`(``igv``)`\
-[`saveToSVG`](reference/saveToSVG.md)`(``igv``, ``"myc.svg"``)`
+[`zoomOut`](https://gladkia.github.io/igvR/reference/zoomOut.md)`(``igv``)`\
+[`getTrackNames`](https://gladkia.github.io/igvR/reference/getTrackNames.md)`(``igv``)`\
+[`saveToSVG`](https://gladkia.github.io/igvR/reference/saveToSVG.md)`(``igv``, ``"myc.svg"``)`
 
 ## Features
 
 - **Genomes:** stock genomes
-  ([`getSupportedGenomes()`](reference/getSupportedGenomes.md)) or your
-  own fasta, index and annotation
-  ([`setCustomGenome()`](reference/setCustomGenome.md))
+  ([`getSupportedGenomes()`](https://gladkia.github.io/igvR/reference/getSupportedGenomes.md))
+  or your own fasta, index and annotation
+  ([`setCustomGenome()`](https://gladkia.github.io/igvR/reference/setCustomGenome.md))
 - **Annotation tracks** from data.frames, `GRanges`, GFF3 and UCSC BED
 - **Quantitative tracks** (bedGraph-like) from data.frames, `GRanges`
   and UCSC bedGraph, with autoscale or a fixed range
@@ -63,14 +63,15 @@ Development version from GitHub (needs igvShiny 1.11.7 or later):
 - **Variants:** `VCF` objects from VariantAnnotation
 - **GWAS** tracks from tables or URLs, and **BEDPE** interaction tracks
 - **Navigation and layout:**
-  [`showGenomicRegion()`](reference/showGenomicRegion.md),
-  [`zoomIn()`](reference/zoomIn.md)/[`zoomOut()`](reference/zoomOut.md),
-  [`setTrackHeight()`](reference/setTrackHeight.md),
-  [`showTrackLabels()`](reference/showTrackLabels.md),
-  [`removeTracksByName()`](reference/removeTracksByName.md)
+  [`showGenomicRegion()`](https://gladkia.github.io/igvR/reference/showGenomicRegion.md),
+  [`zoomIn()`](https://gladkia.github.io/igvR/reference/zoomIn.md)/[`zoomOut()`](https://gladkia.github.io/igvR/reference/zoomOut.md),
+  [`setTrackHeight()`](https://gladkia.github.io/igvR/reference/setTrackHeight.md),
+  [`showTrackLabels()`](https://gladkia.github.io/igvR/reference/showTrackLabels.md),
+  [`removeTracksByName()`](https://gladkia.github.io/igvR/reference/removeTracksByName.md)
 - **Interaction:** your own popup on track click
-  ([`setTrackClickFunction()`](reference/setTrackClickFunction.md)), SVG
-  export ([`saveToSVG()`](reference/saveToSVG.md))
+  ([`setTrackClickFunction()`](https://gladkia.github.io/igvR/reference/setTrackClickFunction.md)),
+  SVG export
+  ([`saveToSVG()`](https://gladkia.github.io/igvR/reference/saveToSVG.md))
 
 ## Documentation
 

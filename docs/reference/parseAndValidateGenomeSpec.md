@@ -15,7 +15,7 @@ a list of genome options, with `validated = TRUE`
 for the arguments;
 [`get_css_genomes`](https://gladkia.github.io/igvShiny/reference/get_css_genomes.html)
 for the stock genome names it accepts
-([`currently.supported.stock.genomes()`](currently.supported.stock.genomes.md)
+([`currently.supported.stock.genomes()`](https://gladkia.github.io/igvR/reference/currently.supported.stock.genomes.md)
 is igvR's legacy built-in list and can name genomes this function
 rejects)
 

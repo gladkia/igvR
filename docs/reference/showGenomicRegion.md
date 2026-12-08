@@ -38,8 +38,8 @@ The region is sent to igvShiny's showGenomicRegion handler (message
 `list(region = regionString, elementID = "igvR")`), which calls
 `igvBrowser.search()`. Like igvShiny's own sender, this does not wait
 for the search to land; a following
-[`getGenomicRegion()`](getGenomicRegion.md) reads the region the page
-has reached.
+[`getGenomicRegion()`](https://gladkia.github.io/igvR/reference/getGenomicRegion.md)
+reads the region the page has reached.
 
 `showGenomicRegion`, `getGenomicRegion` and `removeTracksByName` are
 igvShiny's S4 generics, re-exported by igvR with a method for the igvR

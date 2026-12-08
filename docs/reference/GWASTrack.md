@@ -1,10 +1,10 @@
 # Deprecated alias for GWASTableTrack
 
 `GWASTrack()` was renamed to
-[`GWASTableTrack()`](GWASTableTrack-class.md) when the track classes
-moved to igvShiny (which has its own, different GWASTrack class). The
-old name stays for one release: it warns and returns a `GWASTableTrack`.
-Arguments are unchanged.
+[`GWASTableTrack()`](https://gladkia.github.io/igvR/reference/GWASTableTrack-class.md)
+when the track classes moved to igvShiny (which has its own, different
+GWASTrack class). The old name stays for one release: it warns and
+returns a `GWASTableTrack`. Arguments are unchanged.
 
 ## Usage
 
