@@ -1,4 +1,65 @@
-url: ~
+url: https://gladkia.github.io/igvR/
 template:
   bootstrap: 5
 
+reference:
+- title: Start a session
+  contents:
+  - igvR
+  - "`show,igvR-method`"
+  - setBrowserWindowTitle
+  - ping
+  - closeWebSocket
+- title: Genomes
+  contents:
+  - setGenome
+  - getSupportedGenomes
+  - currently.supported.stock.genomes
+  - setCustomGenome
+  - parseAndValidateGenomeSpec
+- title: Navigation
+  contents:
+  - showGenomicRegion
+  - getGenomicRegion
+  - zoomIn
+  - zoomOut
+- title: Tracks
+  contents:
+  - Track
+  - GWASTableTrack
+  - GWASUrlTrack
+  - GWASTrack
+  - displayTrack
+  - getTrackNames
+  - removeTracksByName
+  - setTrackHeight
+  - showTrackLabels
+  - trackInfo
+  - "`trackSize,GWASTableTrack-method`"
+  - "`trackSize,GWASUrlTrack-method`"
+- title: Interaction and export
+  contents:
+  - setTrackClickFunction
+  - enableMotifLogoPopups
+  - saveToSVG
+- title: Utilities
+  contents:
+  - url.exists
+
+articles:
+- title: Getting started
+  navbar: ~
+  contents:
+  - v00.basicIntro
+  - v01.stockGenome
+  - v02.customGenome
+- title: Track types
+  contents:
+  - v03.ctcfChIP
+  - v04.pairedEnd
+  - v07.gwas
+  - v08.cram
+- title: External data sources
+  contents:
+  - v05.ucscTableBrowser
+  - v06.annotationHub
