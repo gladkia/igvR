@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,7 +174,7 @@ columns:</p>
 </ol>
 <p>Here we create the track and display it:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">url</span> <span class="op">&lt;-</span> <span class="st">"https://s3.amazonaws.com/igv.org.demo/gwas_sample.tsv.gz"</span></span>
+<code class="sourceCode R"><span><span class="va">url</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/demo/gwas_sample.tsv.gz"</span></span>
 <span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GWASUrlTrack-class.html">GWASUrlTrack</a></span><span class="op">(</span><span class="st">"igv sample"</span>, <span class="va">url</span>, chrom.col <span class="op">=</span> <span class="fl">12</span>, pos.col <span class="op">=</span> <span class="fl">13</span>, pval.col <span class="op">=</span> <span class="fl">28</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p>First, the whole genome view:</p>
