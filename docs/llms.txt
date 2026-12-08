@@ -1,44 +1,94 @@
 # igvR
 
-igvR is an R package providing interactive connections to
-[igv.js](https://github.com/igvteam/igv.js/tree/master) (the Integrative
-Genomics Viewer) running in a web browser.
+Drive [igv.js](https://github.com/igvteam/igv.js), the Integrative
+Genomics Viewer, from the R console. igvR opens the
+[igvShiny](https://github.com/gladkia/igvShiny) genome browser widget in
+the RStudio/Positron Viewer or your web browser and talks to it over a
+local WebSocket: you call R functions, the browser updates, and you can
+still click, drag and zoom in it by hand.
 
-![alttag](https://gladkia.github.io/igvR/articles/images/ctcfBam-07.png)
-I am grateful to Jim Robinson, Helga Thorvaldsdóttir, Douglass Turner
-and colleagues for their fine work in igv.js, and their unfailing
-responsiveness to all requests and questions.
+Use igvR for interactive exploration from a script or the console. To
+embed the same browser in a Shiny app, use igvShiny directly.
 
-igvR renders the htmlwidget of the Bioconductor R package
-[igvShiny](https://github.com/gladkia/igvShiny) in the RStudio/Positron
-Viewer or your default browser, driven from the R console over a local
-WebSocket. It offers easy interactive visual exploration of genomic data
-from R, including
+## Demo
 
-- Bed (annotation) and BedGraph (quantitative) tracks can be created out
-  of ***R*** data.frames and GenomicRanges objects.\
-- Aligment data from bam files via GAlignments objects offered by the
-  GenomicAlignments class
-- variant data from VCF files via VCF objects offered by the
-  VariantAnnotation class.
-- GWAS
-- any tabular data with genomic coordinates and a bed-like format
+igvR driven from a live R session: the console on the left, the igv.js
+browser on the right.
 
-This work is motivated by our belief that contemporary web browsers,
-supporting HTML5 and Canvas, and running increasingly powerful
-Javascript libraries (Three.js, d3, igv.js and cytoscape.js) have become
-the best setting in which to develop interactive graphics for
-exploratory data analysis.
+<https://github.com/user-attachments/assets/0415f5c5-22c3-4b21-80e9-81d5a0d508e1>
 
-This package has a first cousin,
-[igvShiny](https://github.com/gladkia/igvShiny).\
-RStudio may at some point release a version of Shiny which, when
-launched, leaves the R console open for interactive commands. When that
-feature is available, I will merge igvR and igvShiny.
+## Installation
 
-The package is fully documented
-[here](https://gladkia.github.io/igvR/index.html), with full function
-reference and many examples in vignettes (see the **Articles** menu).
+Release version from
+[Bioconductor](https://bioconductor.org/packages/igvR):
+
+\
+`if`` ``(``!`[`requireNamespace`](https://rdrr.io/r/base/ns-load.html)`(``"BiocManager"``, quietly ``=`` ``TRUE``)``)`\
+`    `[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"BiocManager"``)`\
+`BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(``"igvR"``)`
+
+Development version from GitHub (needs igvShiny 1.11.7 or later):
+
+\
+`BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"gladkia/igvShiny"``, ``"gladkia/igvR"``)``)`
+
+## Quick start
+
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`igvR`](https://gladkia.github.io/igvR/)`)`\
+\
+`igv`` ``<-`` `[`igvR`](reference/igvR-class.md)`(``)``                       ``# opens the browser in the Viewer`\
+[`setGenome`](reference/setGenome.md)`(``igv``, ``"hg38"``)`\
+[`showGenomicRegion`](reference/showGenomicRegion.md)`(``igv``, ``"MYC"``)`\
+\
+`loc`` ``<-`` `[`getGenomicRegion`](reference/getGenomicRegion.md)`(``igv``)`\
+`tbl`` ``<-`` `[`data.frame`](https://rdrr.io/r/base/data.frame.html)`(``chrom ``=`` ``loc``$``chrom``, start ``=`` ``loc``$``start`` ``+`` ``2000``,`\
+`                  end ``=`` ``loc``$``end`` ``-`` ``2000``, name ``=`` ``"example"``)`\
+[`displayTrack`](reference/displayTrack.md)`(``igv``, `[`DataFrameAnnotationTrack`](reference/igvR-track-classes.md)`(``"my regions"``, ``tbl``, color ``=`` ``"random"``)``)`\
+\
+[`zoomOut`](reference/zoomOut.md)`(``igv``)`\
+[`getTrackNames`](reference/getTrackNames.md)`(``igv``)`\
+[`saveToSVG`](reference/saveToSVG.md)`(``igv``, ``"myc.svg"``)`
+
+## Features
+
+- **Genomes:** stock genomes
+  ([`getSupportedGenomes()`](reference/getSupportedGenomes.md)) or your
+  own fasta, index and annotation
+  ([`setCustomGenome()`](reference/setCustomGenome.md))
+- **Annotation tracks** from data.frames, `GRanges`, GFF3 and UCSC BED
+- **Quantitative tracks** (bedGraph-like) from data.frames, `GRanges`
+  and UCSC bedGraph, with autoscale or a fixed range
+- **Alignments:** `GAlignments` objects, remote BAM and CRAM
+- **Variants:** `VCF` objects from VariantAnnotation
+- **GWAS** tracks from tables or URLs, and **BEDPE** interaction tracks
+- **Navigation and layout:**
+  [`showGenomicRegion()`](reference/showGenomicRegion.md),
+  [`zoomIn()`](reference/zoomIn.md)/[`zoomOut()`](reference/zoomOut.md),
+  [`setTrackHeight()`](reference/setTrackHeight.md),
+  [`showTrackLabels()`](reference/showTrackLabels.md),
+  [`removeTracksByName()`](reference/removeTracksByName.md)
+- **Interaction:** your own popup on track click
+  ([`setTrackClickFunction()`](reference/setTrackClickFunction.md)), SVG
+  export ([`saveToSVG()`](reference/saveToSVG.md))
+
+## Documentation
+
+- 📦 Reference & articles: <https://gladkia.github.io/igvR/>
+- 📖 Vignettes: `browseVignettes("igvR")`; start with *Introduction: a
+  simple demo*
+- 🐛 Issues / feature requests: <https://github.com/gladkia/igvR/issues>
+
+## Acknowledgements
+
+igvR was written by Paul Shannon. We are grateful to Jim Robinson, Helga
+Thorvaldsdóttir, Douglass Turner and colleagues for igv.js and for their
+responsiveness to every request and question.
+
+## Contributing
+
+Contributions are welcome. Please open an issue or a pull request. The
+package follows Bioconductor coding and review standards.
 
 # Package index
 

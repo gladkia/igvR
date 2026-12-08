@@ -60,21 +60,92 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="igvr">igvR<a class="anchor" aria-label="anchor" href="#igvr"></a>
 </h1></div>
-<p>igvR is an R package providing interactive connections to <a href="https://github.com/igvteam/igv.js/tree/master" class="external-link">igv.js</a> (the Integrative Genomics Viewer) running in a web browser.</p>
-<p><img src="https://gladkia.github.io/igvR/articles/images/ctcfBam-07.png" alt="alttag"> I am grateful to Jim Robinson, Helga Thorvaldsdóttir, Douglass Turner and colleagues for their fine work in igv.js, and their unfailing responsiveness to all requests and questions.</p>
-<p>igvR renders the htmlwidget of the Bioconductor R package <a href="https://github.com/gladkia/igvShiny" class="external-link">igvShiny</a> in the RStudio/Positron Viewer or your default browser, driven from the R console over a local WebSocket. It offers easy interactive visual exploration of genomic data from R, including</p>
+<!-- badges: start -->
+
+<p>Drive <a href="https://github.com/igvteam/igv.js" class="external-link">igv.js</a>, the Integrative Genomics Viewer, from the R console. igvR opens the <a href="https://github.com/gladkia/igvShiny" class="external-link">igvShiny</a> genome browser widget in the RStudio/Positron Viewer or your web browser and talks to it over a local WebSocket: you call R functions, the browser updates, and you can still click, drag and zoom in it by hand.</p>
+<p>Use igvR for interactive exploration from a script or the console. To embed the same browser in a Shiny app, use igvShiny directly.</p>
+<div class="section level2">
+<h2 id="demo">Demo<a class="anchor" aria-label="anchor" href="#demo"></a>
+</h2>
+<p>igvR driven from a live R session: the console on the left, the igv.js browser on the right.</p>
+<p><a href="https://github.com/user-attachments/assets/0415f5c5-22c3-4b21-80e9-81d5a0d508e1" class="external-link uri">https://github.com/user-attachments/assets/0415f5c5-22c3-4b21-80e9-81d5a0d508e1</a></p>
+</div>
+<div class="section level2">
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<p>Release version from <a href="https://bioconductor.org/packages/igvR" class="external-link">Bioconductor</a>:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"BiocManager"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"BiocManager"</span><span class="op">)</span></span>
+<span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="st">"igvR"</span><span class="op">)</span></span></code></pre></div>
+<p>Development version from GitHub (needs igvShiny 1.11.7 or later):</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">BiocManager</span><span class="fu">::</span><span class="fu"><a href="https://bioconductor.github.io/BiocManager/reference/install.html" class="external-link">install</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gladkia/igvShiny"</span>, <span class="st">"gladkia/igvR"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
+</h2>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://gladkia.github.io/igvR/" class="external-link">igvR</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">igv</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/igvR-class.html">igvR</a></span><span class="op">(</span><span class="op">)</span>                       <span class="co"># opens the browser in the Viewer</span></span>
+<span><span class="fu"><a href="reference/setGenome.html">setGenome</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"hg38"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/showGenomicRegion.html">showGenomicRegion</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"MYC"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">loc</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/getGenomicRegion.html">getGenomicRegion</a></span><span class="op">(</span><span class="va">igv</span><span class="op">)</span></span>
+<span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>chrom <span class="op">=</span> <span class="va">loc</span><span class="op">$</span><span class="va">chrom</span>, start <span class="op">=</span> <span class="va">loc</span><span class="op">$</span><span class="va">start</span> <span class="op">+</span> <span class="fl">2000</span>,</span>
+<span>                  end <span class="op">=</span> <span class="va">loc</span><span class="op">$</span><span class="va">end</span> <span class="op">-</span> <span class="fl">2000</span>, name <span class="op">=</span> <span class="st">"example"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="fu"><a href="reference/igvR-track-classes.html">DataFrameAnnotationTrack</a></span><span class="op">(</span><span class="st">"my regions"</span>, <span class="va">tbl</span>, color <span class="op">=</span> <span class="st">"random"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/zoomOut.html">zoomOut</a></span><span class="op">(</span><span class="va">igv</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/getTrackNames.html">getTrackNames</a></span><span class="op">(</span><span class="va">igv</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/saveToSVG.html">saveToSVG</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"myc.svg"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="features">Features<a class="anchor" aria-label="anchor" href="#features"></a>
+</h2>
 <ul>
-<li>Bed (annotation) and BedGraph (quantitative) tracks can be created out of <strong><em>R</em></strong> data.frames and GenomicRanges objects.<br>
+<li>
+<strong>Genomes:</strong> stock genomes (<code><a href="reference/getSupportedGenomes.html">getSupportedGenomes()</a></code>) or your own fasta, index and annotation (<code><a href="reference/setCustomGenome.html">setCustomGenome()</a></code>)</li>
+<li>
+<strong>Annotation tracks</strong> from data.frames, <code>GRanges</code>, GFF3 and UCSC BED</li>
+<li>
+<strong>Quantitative tracks</strong> (bedGraph-like) from data.frames, <code>GRanges</code> and UCSC bedGraph, with autoscale or a fixed range</li>
+<li>
+<strong>Alignments:</strong> <code>GAlignments</code> objects, remote BAM and CRAM</li>
+<li>
+<strong>Variants:</strong> <code>VCF</code> objects from VariantAnnotation</li>
+<li>
+<strong>GWAS</strong> tracks from tables or URLs, and <strong>BEDPE</strong> interaction tracks</li>
+<li>
+<strong>Navigation and layout:</strong> <code><a href="reference/showGenomicRegion.html">showGenomicRegion()</a></code>, <code><a href="reference/zoomIn.html">zoomIn()</a></code>/<code><a href="reference/zoomOut.html">zoomOut()</a></code>, <code><a href="reference/setTrackHeight.html">setTrackHeight()</a></code>, <code><a href="reference/showTrackLabels.html">showTrackLabels()</a></code>, <code><a href="reference/removeTracksByName.html">removeTracksByName()</a></code>
 </li>
-<li>Aligment data from bam files via GAlignments objects offered by the GenomicAlignments class</li>
-<li>variant data from VCF files via VCF objects offered by the VariantAnnotation class.</li>
-<li>GWAS</li>
-<li>any tabular data with genomic coordinates and a bed-like format</li>
+<li>
+<strong>Interaction:</strong> your own popup on track click (<code><a href="reference/setTrackClickFunction.html">setTrackClickFunction()</a></code>), SVG export (<code><a href="reference/saveToSVG.html">saveToSVG()</a></code>)</li>
 </ul>
-<p>This work is motivated by our belief that contemporary web browsers, supporting HTML5 and Canvas, and running increasingly powerful Javascript libraries (Three.js, d3, igv.js and cytoscape.js) have become the best setting in which to develop interactive graphics for exploratory data analysis.</p>
-<p>This package has a first cousin, <a href="https://github.com/gladkia/igvShiny" class="external-link">igvShiny</a>.<br>
-RStudio may at some point release a version of Shiny which, when launched, leaves the R console open for interactive commands. When that feature is available, I will merge igvR and igvShiny.</p>
-<p>The package is fully documented <a href="https://gladkia.github.io/igvR/index.html" class="external-link">here</a>, with full function reference and many examples in vignettes (see the <strong>Articles</strong> menu).</p>
+</div>
+<div class="section level2">
+<h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a>
+</h2>
+<ul>
+<li>📦 Reference &amp; articles: <a href="https://gladkia.github.io/igvR/" class="external-link uri">https://gladkia.github.io/igvR/</a>
+</li>
+<li>📖 Vignettes: <code>browseVignettes("igvR")</code>; start with <em>Introduction: a simple demo</em>
+</li>
+<li>🐛 Issues / feature requests: <a href="https://github.com/gladkia/igvR/issues" class="external-link uri">https://github.com/gladkia/igvR/issues</a>
+</li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="acknowledgements">Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
+</h2>
+<p>igvR was written by Paul Shannon. We are grateful to Jim Robinson, Helga Thorvaldsdóttir, Douglass Turner and colleagues for igv.js and for their responsiveness to every request and question.</p>
+</div>
+<div class="section level2">
+<h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>
+</h2>
+<p>Contributions are welcome. Please open an issue or a pull request. The package follows Bioconductor coding and review standards.</p>
+</div>
 </div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
@@ -109,7 +180,14 @@ RStudio may at some point release a version of Shiny which, when launched, leave
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://bioconductor.org/packages/release/bioc/html/igvR.html" class="external-link"><img src="https://bioconductor.org/shields/build/release/bioc/igvR.svg" alt="Bioconductor build"></a></li>
+<li><a href="https://github.com/gladkia/igvR/actions/workflows/check-bioc.yml" class="external-link"><img src="https://github.com/gladkia/igvR/actions/workflows/check-bioc.yml/badge.svg" alt="R-CMD-check (BiocCheck)"></a></li>
+<li><a href="https://bioconductor.org/packages/stats/bioc/igvR/" class="external-link"><img src="https://bioconductor.org/shields/downloads/release/igvR.svg" alt="Bioconductor downloads"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>
