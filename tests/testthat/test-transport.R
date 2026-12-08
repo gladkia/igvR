@@ -1050,3 +1050,16 @@ test_that(".startTransport leaves no .Random.seed behind when there was none", {
   on.exit(closeTestTransport(tr), add = TRUE)
   expect_false(exists(".Random.seed", envir = env, inherits = FALSE))
 })
+
+test_that("consecutive transports do not replay the same port under one user seed", {
+  # restoring the user's seed alone would hand every start the same
+  # candidate port; igvR's private stream must advance between starts
+  set.seed(1)
+  tr1 <- startTestTransport()
+  port1 <- tr1$port
+  closeTestTransport(tr1)
+  set.seed(1)
+  tr2 <- startTestTransport()
+  on.exit(closeTestTransport(tr2), add = TRUE)
+  expect_false(identical(tr2$port, port1))
+})

@@ -488,22 +488,32 @@
 } # .transportFinalizer
 
 #----------------------------------------------------------------------------------------------------
-# Snapshot the caller's RNG state; the returned function puts it back
-# (removing .Random.seed again if there was none). httpuv::randomPort()
-# draws from R's RNG, and starting igvR must not shift the stream a
-# script seeded with set.seed() relies on (#74). Same idea as shiny's
-# private seed.
-.saveUserSeed <- function() {
+# Switch to igvR's own RNG stream (#74); the returned function switches
+# back. httpuv draws from R's RNG (randomPort()) and creates .Random.seed
+# (startServer()): on the user's stream that would shift the results of a
+# script seeded with set.seed(). Merely restoring the user's seed is not
+# enough - every start would then replay the same port sequence - so igvR
+# keeps a private seed that only its own draws advance (as
+# shiny::withPrivateSeed does). The first draw seeds it from scratch.
+.privateSeed <- new.env(parent = emptyenv())
+
+.enterPrivateSeed <- function() {
     env <- globalenv()
-    had <- exists(".Random.seed", envir = env, inherits = FALSE)
-    seed <- if (had) get(".Random.seed", envir = env, inherits = FALSE)
+    hadUser <- exists(".Random.seed", envir = env, inherits = FALSE)
+    userSeed <- if (hadUser) get(".Random.seed", envir = env, inherits = FALSE)
+    if (is.null(.privateSeed$seed)) {
+        if (hadUser) rm(".Random.seed", envir = env)
+    } else {
+        assign(".Random.seed", .privateSeed$seed, envir = env)
+    }
     function() {
-        if (had)
-            assign(".Random.seed", seed, envir = env)
+        .privateSeed$seed <- get0(".Random.seed", envir = env, inherits = FALSE)
+        if (hadUser)
+            assign(".Random.seed", userSeed, envir = env)
         else if (exists(".Random.seed", envir = env, inherits = FALSE))
             rm(".Random.seed", envir = env)
     }
-} # .saveUserSeed
+} # .enterPrivateSeed
 
 #----------------------------------------------------------------------------------------------------
 # Start a widget transport. Internal; not wired into igvR() in this stage.
@@ -518,10 +528,10 @@
                             open = FALSE,
                             shimFile = system.file(package = "igvR",
                                                    "transport", "shim.js")) {
-    # the whole start leaves the user's RNG stream as it found it (#74)
-    # (snapshot now: on.exit() evaluates its expression only at exit)
-    restoreSeed <- .saveUserSeed()
-    on.exit(restoreSeed(), add = TRUE)
+    # the whole start runs on igvR's own RNG stream, so the user's
+    # set.seed() stream is left as it was (#74)
+    leavePrivateSeed <- .enterPrivateSeed()
+    on.exit(leavePrivateSeed(), add = TRUE)
     stopifnot(file.exists(shimFile))
     widget <- igvShiny::igvShiny(genomeOptions, elementId = id, height = "600px")
 
