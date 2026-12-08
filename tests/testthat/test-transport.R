@@ -22,6 +22,26 @@ closeTestTransport <- function(tr) {
   if (!is.null(tr)) try(tr$close(), silent = TRUE)
 }
 
+# saves the global seed, the RNG kinds and igvR's private seed; call the
+# returned function (on.exit) to put all three back
+saveRngState <- function() {
+  env <- globalenv()
+  had <- exists(".Random.seed", envir = env, inherits = FALSE)
+  seed <- get0(".Random.seed", envir = env, inherits = FALSE)
+  kinds <- if (!had) RNGkind()
+  if (!had) rm(".Random.seed", envir = env)  # RNGkind() just created one
+  private <- igvR:::.privateSeed$seed
+  function() {
+    if (had) {
+      assign(".Random.seed", seed, envir = env)
+    } else {
+      suppressWarnings(do.call(RNGkind, as.list(kinds)))
+      rm(".Random.seed", envir = env)
+    }
+    assign("seed", private, envir = igvR:::.privateSeed)
+  }
+}
+
 pump <- function(seconds = 0.2) {
   deadline <- Sys.time() + seconds
   while (Sys.time() < deadline) httpuv::service(20)
@@ -407,8 +427,8 @@ test_that("Host and Origin checks are case-insensitive", {
   expect_false(igvR:::.transportHostOk("localhost:1235", 1234L))
 })
 
-# (httpuv::randomPort() itself draws from R's RNG, so .Random.seed moves anyway)
 test_that("token comes from a CSPRNG, not from R's RNG: set.seed does not fix it", {
+  on.exit(saveRngState()(), add = TRUE)
   set.seed(1)
   tr1 <- startTestTransport()
   on.exit(closeTestTransport(tr1))
@@ -1030,7 +1050,9 @@ test_that("widget path: a lost reply times out instead of hanging", {
 #----------------------------------------------------------------------------------------------------
 # Issue 74: the random port is drawn from R's RNG; starting a transport must
 # leave a script's set.seed() stream untouched
+
 test_that(".startTransport leaves the user's RNG stream as it found it", {
+  on.exit(saveRngState()(), add = TRUE)
   set.seed(1)
   expected <- runif(3)
   set.seed(1)
@@ -1039,27 +1061,67 @@ test_that(".startTransport leaves the user's RNG stream as it found it", {
   expect_identical(runif(3), expected)
 })
 
-test_that(".startTransport leaves no .Random.seed behind when there was none", {
+test_that("a cold start keeps the user's cached Box-Muller normal, on return and on error", {
+  on.exit(saveRngState()(), add = TRUE)
+  set.seed(1, normal.kind = "Box-Muller")
+  expected <- rnorm(2)
+
+  assign("seed", NULL, envir = igvR:::.privateSeed)
+  set.seed(1, normal.kind = "Box-Muller")
+  first <- rnorm(1)
+  tr <- startTestTransport()
+  closeTestTransport(tr)
+  expect_identical(c(first, rnorm(1)), expected)
+
+  assign("seed", NULL, envir = igvR:::.privateSeed)
+  set.seed(1, normal.kind = "Box-Muller")
+  first <- rnorm(1)
+  go <- igvShiny::parseAndValidateGenomeSpec("hg38")
+  expect_error(igvR:::.startTransport(go, shimFile = tempfile()))
+  expect_identical(c(first, rnorm(1)), expected)
+})
+
+test_that(".startTransport leaves no .Random.seed and the same RNG kinds when there was no seed", {
+  on.exit(saveRngState()(), add = TRUE)
   env <- globalenv()
-  if (exists(".Random.seed", envir = env, inherits = FALSE)) {
-    saved <- get(".Random.seed", envir = env)
-    on.exit(assign(".Random.seed", saved, envir = env), add = TRUE)
-    rm(".Random.seed", envir = env)
-  }
+  RNGkind("L'Ecuyer-CMRG", "Box-Muller")
+  rm(".Random.seed", envir = env)
   tr <- startTestTransport()
   on.exit(closeTestTransport(tr), add = TRUE)
   expect_false(exists(".Random.seed", envir = env, inherits = FALSE))
+  expect_identical(RNGkind()[1:2], c("L'Ecuyer-CMRG", "Box-Muller"))
 })
 
-test_that("consecutive transports do not replay the same port under one user seed", {
-  # restoring the user's seed alone would hand every start the same
-  # candidate port; igvR's private stream must advance between starts
+test_that("the private stream advances between starts under one user seed", {
+  # restoring the user's seed alone would replay the same port candidates
+  # on every start; igvR's private seed must move instead
+  on.exit(saveRngState()(), add = TRUE)
   set.seed(1)
   tr1 <- startTestTransport()
-  port1 <- tr1$port
+  private1 <- igvR:::.privateSeed$seed
   closeTestTransport(tr1)
   set.seed(1)
   tr2 <- startTestTransport()
   on.exit(closeTestTransport(tr2), add = TRUE)
-  expect_false(identical(tr2$port, port1))
+  expect_false(is.null(private1))
+  expect_false(identical(igvR:::.privateSeed$seed, private1))
+})
+
+test_that("the viewer runs on the user's stream, not on igvR's private one", {
+  on.exit(saveRngState()(), add = TRUE)
+  env <- globalenv()
+  set.seed(1)
+  userSeed <- get(".Random.seed", envir = env)
+  seen <- new.env()
+  old <- options(viewer = function(url) {
+    seen$seed <- get(".Random.seed", envir = env)
+    set.seed(999)
+  })
+  on.exit(options(old), add = TRUE)
+  go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")
+  tr <- igvR:::.startTransport(go, open = TRUE)
+  on.exit(closeTestTransport(tr), add = TRUE)
+  expect_identical(seen$seed, userSeed)
+  set.seed(999)
+  expect_false(identical(igvR:::.privateSeed$seed, get(".Random.seed", envir = env)))
 })

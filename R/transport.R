@@ -494,24 +494,43 @@
 # script seeded with set.seed(). Merely restoring the user's seed is not
 # enough - every start would then replay the same port sequence - so igvR
 # keeps a private seed that only its own draws advance (as
-# shiny::withPrivateSeed does). The first draw seeds it from scratch.
+# shiny::withPrivateSeed does), seeded from OpenSSL (.newPrivateSeed).
 .privateSeed <- new.env(parent = emptyenv())
+
+# A fresh private seed: Mersenne-Twister, Inversion, Rejection (kind code
+# 10403), mti = 624 so the first draw regenerates the state, from OpenSSL
+# bytes. Not set.seed() and not a removed .Random.seed: both make R run
+# RNG_Init, which drops the user's cached Box-Muller normal (kept outside
+# .Random.seed), so the user's next rnorm() would change.
+.newPrivateSeed <- function() {
+    c(10403L, 624L,
+      readBin(openssl::rand_bytes(4L * 624L), "integer", n = 624L))
+} # .newPrivateSeed
 
 .enterPrivateSeed <- function() {
     env <- globalenv()
     hadUser <- exists(".Random.seed", envir = env, inherits = FALSE)
     userSeed <- if (hadUser) get(".Random.seed", envir = env, inherits = FALSE)
-    if (is.null(.privateSeed$seed)) {
-        if (hadUser) rm(".Random.seed", envir = env)
-    } else {
-        assign(".Random.seed", .privateSeed$seed, envir = env)
-    }
+    # with a user seed its first element restores the RNG kinds; without
+    # one the kinds live only in R's C state, which the private seed
+    # overwrites, so they are put back explicitly on the way out
+    userKinds <- if (!hadUser) RNGkind()
+    if (is.null(.privateSeed$seed))
+        .privateSeed$seed <- .newPrivateSeed()
+    assign(".Random.seed", .privateSeed$seed, envir = env)
+    state <- new.env(parent = emptyenv())
+    state$left <- FALSE
     function() {
+        if (state$left) return(invisible())
+        state$left <- TRUE
         .privateSeed$seed <- get0(".Random.seed", envir = env, inherits = FALSE)
-        if (hadUser)
+        if (hadUser) {
             assign(".Random.seed", userSeed, envir = env)
-        else if (exists(".Random.seed", envir = env, inherits = FALSE))
+        } else {
+            # RNGkind() re-initializes and creates a seed; drop it after
+            suppressWarnings(do.call(RNGkind, as.list(userKinds)))
             rm(".Random.seed", envir = env)
+        }
     }
 } # .enterPrivateSeed
 
@@ -627,6 +646,10 @@
                   onexit = TRUE)
 
     started <- TRUE
+    # the viewer is user code: it runs on the user's stream, so it can
+    # neither consume nor reseed igvR's, and a transport it starts gets
+    # a fresh private scope
+    leavePrivateSeed()
     if (open) {
         viewer <- getOption("viewer", utils::browseURL)
         # a throwing or interrupted viewer must not leak a running server
