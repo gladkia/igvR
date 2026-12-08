@@ -33,6 +33,13 @@ Javascript libraries (Three.js,  d3, igv.js and cytoscape.js) have become
 the best setting in which to develop interactive graphics for
 exploratory data analysis.
 
+## Demo
+
+igvR driven from a live R session: the console on the left, the igv.js
+browser on the right.
+
+https://github.com/user-attachments/assets/0415f5c5-22c3-4b21-80e9-81d5a0d508e1
+
 This package has a first cousin,
 [igvShiny](https://github.com/gladkia/igvShiny).  
 RStudio may at some point release a version of Shiny which, when launched, leaves the R console open
