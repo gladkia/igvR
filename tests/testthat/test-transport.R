@@ -485,10 +485,13 @@ openTestClient <- function(tr) {
   client
 }
 
-# finding 1: the in-memory BAM builder writes <f>.bam + <f>.bam.bai into
-# the shared root but the payload names only the BAM; igv.js then fetches
-# <bam URL>.bai from the private /tracks/ route. Both files must move.
-test_that("BAM track relocation moves the .bai sidecar with the BAM", {
+# finding 1: igv.js must reach both the in-memory BAM and its index through
+# this transport. Up to igvShiny 1.11.7 they were written to the shared
+# tracks root, the payload named only the BAM and igv.js derived
+# <bam URL>.bai, so both files had to move to the private /tracks/ route;
+# from 1.11.8 (igvShiny#216) both are named in the payload and served with
+# Range from /dataobj/. The test follows the URLs the payload carries.
+test_that("an in-memory BAM track and its index are served by the transport", {
   skip_if_not_installed("Rsamtools")
   skip_if_not_installed("rtracklayer")
   tr <- startTestTransport()
@@ -500,19 +503,25 @@ test_that("BAM track relocation moves the .bai sidecar with the BAM", {
       seqinfo = GenomeInfoDb::Seqinfo("chr1", seqlengths = 20000L))
   igvShiny::loadBamTrackFromLocalData(tr$session, tr$id, "hermesBam", gal,
       validateReference = FALSE)
-  files <- list.files(tr$tracksDir)
-  bams <- files[grepl("\\.bam$", files)]
-  expect_length(bams, 1L)
-  bam <- bams[1]
-  bai <- paste0(bam, ".bai")
-  root <- igvShiny::get_tracks_dir()
-  # neither file may remain in the shared root
-  expect_false(file.exists(file.path(root, bam)))
-  expect_false(file.exists(file.path(root, bai)))
-  expect_true(file.exists(file.path(tr$tracksDir, bai)))
-  # igv.js requests <bam URL>.bai from the private route: must be 200
-  expect_identical(curlStatus(paste0(tr$url, "tracks/", bam)), "200")
-  expect_identical(curlStatus(paste0(tr$url, "tracks/", bai)), "200")
+  frames <- lapply(tr$getOutbox(), jsonlite::fromJSON, simplifyVector = FALSE)
+  msgs <- Filter(function(f) is.character(f$message$bam), frames)
+  expect_length(msgs, 1L)
+  msg <- msgs[[1]]$message
+  origin <- sub("^(https?://[^/]+).*$", "\\1", tr$url)
+  absolute <- function(u) if (startsWith(u, "/")) paste0(origin, u) else paste0(tr$url, u)
+  bamUrl <- absolute(msg$bam)
+  indexUrl <- if (is.character(msg$index)) absolute(msg$index) else paste0(bamUrl, ".bai")
+  expect_true(curlStatus(bamUrl) %in% c("200", "206"), info = bamUrl)
+  expect_true(curlStatus(indexUrl) %in% c("200", "206"), info = indexUrl)
+  # a file the payload names under tracks/ must sit in this transport's
+  # own directory, not in the shared root
+  local <- Filter(function(u) startsWith(u, "tracks/"),
+                  c(msg$bam, if (is.character(msg$index)) msg$index))
+  for (u in local) {
+    f <- basename(u)
+    expect_true(file.exists(file.path(tr$tracksDir, f)), info = f)
+    expect_false(file.exists(file.path(igvShiny::get_tracks_dir(), f)), info = f)
+  }
 })
 
 # finding 2: file.rename() can return FALSE (e.g. cross-device); the
