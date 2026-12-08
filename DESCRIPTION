@@ -10,7 +10,7 @@ Authors@R: c(
     person("Dariusz", "Scigocki", role = "aut")
   )
 Depends: R (>= 3.5.0), GenomicRanges, GenomicAlignments
-Imports: methods, BiocGenerics, httpuv, igvShiny (>= 1.11.7), htmlwidgets, jsonlite, openssl, utils, VariantAnnotation, httr, checkmate
+Imports: methods, BiocGenerics, httpuv (>= 1.6.12), igvShiny (>= 1.11.7), htmlwidgets, jsonlite, openssl, utils, VariantAnnotation, httr, checkmate
 Suggests: 
     RUnit,
     BiocStyle,
