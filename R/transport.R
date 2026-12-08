@@ -492,9 +492,11 @@
 # with sample(), i.e. from the user's set.seed() stream, so the candidates
 # come from OpenSSL and randomPort() only checks them: a one-port range
 # takes no sample() and refuses ports browsers block. httpuv's Rcpp calls
-# still read and write .Random.seed (creating it when absent, as any
-# Rcpp call would) but draw nothing, so a seeded stream and its kinds,
-# Box-Muller cache included, are left as they were.
+# still read and write .Random.seed but draw nothing, so a seeded stream
+# and its kinds, Box-Muller cache included, are left as they were. Without
+# a seed they initialise the stream (Randomize: a new seed of the user's
+# kinds, a user-supplied generator's init), as any Rcpp call would; that
+# cannot be avoided from igvR, so the guarantee covers set.seed() only.
 .transportPort <- function(tries = 20L) {
     for (i in seq_len(tries)) {
         b <- as.integer(openssl::rand_bytes(2L))

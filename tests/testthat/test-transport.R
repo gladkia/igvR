@@ -24,12 +24,13 @@ closeTestTransport <- function(tr) {
 
 # saves the global seed and the RNG kinds; register the returned function
 # with on.exit(add = TRUE) at the START of a test, so the state is taken
-# before the test changes it
+# before the test changes it. Transport closes go with after = FALSE: they
+# run first, because httpuv's stopServer() writes .Random.seed again
 saveRngState <- function() {
   env <- globalenv()
   had <- exists(".Random.seed", envir = env, inherits = FALSE)
   seed <- get0(".Random.seed", envir = env, inherits = FALSE)
-  kinds <- RNGkind()
+  kinds <- if (!had) RNGkind()  # with a seed, its first element holds the kinds
   function() {
     if (had) {
       assign(".Random.seed", seed, envir = env)
@@ -431,10 +432,10 @@ test_that("token comes from a CSPRNG, not from R's RNG: set.seed does not fix it
   on.exit(restore(), add = TRUE)
   set.seed(1)
   tr1 <- startTestTransport()
-  on.exit(closeTestTransport(tr1), add = TRUE)
+  on.exit(closeTestTransport(tr1), add = TRUE, after = FALSE)
   set.seed(1)
   tr2 <- startTestTransport()
-  on.exit(closeTestTransport(tr2), add = TRUE)
+  on.exit(closeTestTransport(tr2), add = TRUE, after = FALSE)
   expect_false(identical(tr1$token, tr2$token))
   expect_match(tr1$token, "^[0-9a-f]{40}$")
 })
@@ -1073,7 +1074,7 @@ test_that(".startTransport leaves the user's RNG stream as it found it", {
   expected <- runif(3)
   set.seed(1)
   tr <- startTestTransport()
-  on.exit(closeTestTransport(tr), add = TRUE)
+  on.exit(closeTestTransport(tr), add = TRUE, after = FALSE)
   expect_identical(runif(3), expected)
 })
 
@@ -1098,15 +1099,16 @@ test_that("a start keeps the user's cached Box-Muller normal, on return and on a
 })
 
 test_that(".startTransport keeps the RNG kinds when there was no seed", {
-  # httpuv's Rcpp calls create .Random.seed when absent, as any Rcpp call
-  # would; that seed must still be of the user's kinds
+  # contract (#74): only a set.seed() stream is left untouched. Without a
+  # seed, httpuv's Rcpp calls initialise the stream (Randomize), as any Rcpp
+  # call would; what is kept is the user's choice of kinds
   restore <- saveRngState()
   on.exit(restore(), add = TRUE)
   env <- globalenv()
   RNGkind("L'Ecuyer-CMRG", "Box-Muller")
   rm(".Random.seed", envir = env)
   tr <- startTestTransport()
-  on.exit(closeTestTransport(tr), add = TRUE)
+  on.exit(closeTestTransport(tr), add = TRUE, after = FALSE)
   expect_identical(RNGkind()[1:2], c("L'Ecuyer-CMRG", "Box-Muller"))
 })
 
@@ -1124,6 +1126,6 @@ test_that("the viewer sees the user's seed as it was before the start", {
   on.exit(options(old), add = TRUE)
   go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")
   tr <- igvR:::.startTransport(go, open = TRUE)
-  on.exit(closeTestTransport(tr), add = TRUE)
+  on.exit(closeTestTransport(tr), add = TRUE, after = FALSE)
   expect_identical(seen$seed, userSeed)
 })
