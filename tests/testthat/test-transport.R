@@ -1026,3 +1026,27 @@ test_that("widget path: a lost reply times out instead of hanging", {
   expect_true(elapsed >= 0.9 && elapsed < 5,
               info = sprintf("elapsed %.2fs", elapsed))
 })
+
+#----------------------------------------------------------------------------------------------------
+# Issue 74: the random port is drawn from R's RNG; starting a transport must
+# leave a script's set.seed() stream untouched
+test_that(".startTransport leaves the user's RNG stream as it found it", {
+  set.seed(1)
+  expected <- runif(3)
+  set.seed(1)
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr), add = TRUE)
+  expect_identical(runif(3), expected)
+})
+
+test_that(".startTransport leaves no .Random.seed behind when there was none", {
+  env <- globalenv()
+  if (exists(".Random.seed", envir = env, inherits = FALSE)) {
+    saved <- get(".Random.seed", envir = env)
+    on.exit(assign(".Random.seed", saved, envir = env), add = TRUE)
+    rm(".Random.seed", envir = env)
+  }
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr), add = TRUE)
+  expect_false(exists(".Random.seed", envir = env, inherits = FALSE))
+})

@@ -488,6 +488,24 @@
 } # .transportFinalizer
 
 #----------------------------------------------------------------------------------------------------
+# Snapshot the caller's RNG state; the returned function puts it back
+# (removing .Random.seed again if there was none). httpuv::randomPort()
+# draws from R's RNG, and starting igvR must not shift the stream a
+# script seeded with set.seed() relies on (#74). Same idea as shiny's
+# private seed.
+.saveUserSeed <- function() {
+    env <- globalenv()
+    had <- exists(".Random.seed", envir = env, inherits = FALSE)
+    seed <- if (had) get(".Random.seed", envir = env, inherits = FALSE)
+    function() {
+        if (had)
+            assign(".Random.seed", seed, envir = env)
+        else if (exists(".Random.seed", envir = env, inherits = FALSE))
+            rm(".Random.seed", envir = env)
+    }
+} # .saveUserSeed
+
+#----------------------------------------------------------------------------------------------------
 # Start a widget transport. Internal; not wired into igvR() in this stage.
 #
 # genomeOptions: output of igvShiny::parseAndValidateGenomeSpec()
@@ -500,6 +518,10 @@
                             open = FALSE,
                             shimFile = system.file(package = "igvR",
                                                    "transport", "shim.js")) {
+    # the whole start leaves the user's RNG stream as it found it (#74)
+    # (snapshot now: on.exit() evaluates its expression only at exit)
+    restoreSeed <- .saveUserSeed()
+    on.exit(restoreSeed(), add = TRUE)
     stopifnot(file.exists(shimFile))
     widget <- igvShiny::igvShiny(genomeOptions, elementId = id, height = "600px")
 

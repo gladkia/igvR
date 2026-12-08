@@ -1,3 +1,10 @@
+CHANGES IN VERSION 1.35.19
+-------------------------
+
+    o igvR() and setGenome() leave the R session's random number stream
+      untouched: picking the random port no longer shifts the results of a
+      script that called set.seed() (#74).
+
 CHANGES IN VERSION 1.35.17
 -------------------------
 
