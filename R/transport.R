@@ -488,51 +488,23 @@
 } # .transportFinalizer
 
 #----------------------------------------------------------------------------------------------------
-# Switch to igvR's own RNG stream (#74); the returned function switches
-# back. httpuv draws from R's RNG (randomPort()) and creates .Random.seed
-# (startServer()): on the user's stream that would shift the results of a
-# script seeded with set.seed(). Merely restoring the user's seed is not
-# enough - every start would then replay the same port sequence - so igvR
-# keeps a private seed that only its own draws advance (as
-# shiny::withPrivateSeed does), seeded from OpenSSL (.newPrivateSeed).
-.privateSeed <- new.env(parent = emptyenv())
-
-# A fresh private seed: Mersenne-Twister, Inversion, Rejection (kind code
-# 10403), mti = 624 so the first draw regenerates the state, from OpenSSL
-# bytes. Not set.seed() and not a removed .Random.seed: both make R run
-# RNG_Init, which drops the user's cached Box-Muller normal (kept outside
-# .Random.seed), so the user's next rnorm() would change.
-.newPrivateSeed <- function() {
-    c(10403L, 624L,
-      readBin(openssl::rand_bytes(4L * 624L), "integer", n = 624L))
-} # .newPrivateSeed
-
-.enterPrivateSeed <- function() {
-    env <- globalenv()
-    hadUser <- exists(".Random.seed", envir = env, inherits = FALSE)
-    userSeed <- if (hadUser) get(".Random.seed", envir = env, inherits = FALSE)
-    # with a user seed its first element restores the RNG kinds; without
-    # one the kinds live only in R's C state, which the private seed
-    # overwrites, so they are put back explicitly on the way out
-    userKinds <- if (!hadUser) RNGkind()
-    if (is.null(.privateSeed$seed))
-        .privateSeed$seed <- .newPrivateSeed()
-    assign(".Random.seed", .privateSeed$seed, envir = env)
-    state <- new.env(parent = emptyenv())
-    state$left <- FALSE
-    function() {
-        if (state$left) return(invisible())
-        state$left <- TRUE
-        .privateSeed$seed <- get0(".Random.seed", envir = env, inherits = FALSE)
-        if (hadUser) {
-            assign(".Random.seed", userSeed, envir = env)
-        } else {
-            # RNGkind() re-initializes and creates a seed; drop it after
-            suppressWarnings(do.call(RNGkind, as.list(userKinds)))
-            rm(".Random.seed", envir = env)
-        }
+# A free port, chosen without R's RNG (#74). httpuv::randomPort() picks
+# with sample(), i.e. from the user's set.seed() stream, so the candidates
+# come from OpenSSL and randomPort() only checks them: a one-port range
+# takes no sample() and refuses ports browsers block. httpuv's Rcpp calls
+# still read and write .Random.seed (creating it when absent, as any
+# Rcpp call would) but draw nothing, so a seeded stream and its kinds,
+# Box-Muller cache included, are left as they were.
+.transportPort <- function(tries = 20L) {
+    for (i in seq_len(tries)) {
+        b <- as.integer(openssl::rand_bytes(2L))
+        p <- 1024L + (b[1] * 256L + b[2]) %% (49151L - 1024L + 1L)
+        port <- tryCatch(httpuv::randomPort(min = p, max = p, n = 1L),
+                         error = function(e) NULL)
+        if (!is.null(port)) return(port)
     }
-} # .enterPrivateSeed
+    stop("igvR: no available port found after ", tries, " tries")
+} # .transportPort
 
 #----------------------------------------------------------------------------------------------------
 # Start a widget transport. Internal; not wired into igvR() in this stage.
@@ -547,10 +519,6 @@
                             open = FALSE,
                             shimFile = system.file(package = "igvR",
                                                    "transport", "shim.js")) {
-    # the whole start runs on igvR's own RNG stream, so the user's
-    # set.seed() stream is left as it was (#74)
-    leavePrivateSeed <- .enterPrivateSeed()
-    on.exit(leavePrivateSeed(), add = TRUE)
     stopifnot(file.exists(shimFile))
     widget <- igvShiny::igvShiny(genomeOptions, elementId = id, height = "600px")
 
@@ -590,7 +558,7 @@
     self$id <- id
     self$site <- site
     self$closed <- FALSE
-    self$port <- httpuv::randomPort()
+    self$port <- .transportPort()
 
     # live connection state, shared by the session stand-in and the
     # httpuv callbacks (which must never capture `self` -- see
@@ -646,10 +614,6 @@
                   onexit = TRUE)
 
     started <- TRUE
-    # the viewer is user code: it runs on the user's stream, so it can
-    # neither consume nor reseed igvR's, and a transport it starts gets
-    # a fresh private scope
-    leavePrivateSeed()
     if (open) {
         viewer <- getOption("viewer", utils::browseURL)
         # a throwing or interrupted viewer must not leak a running server
