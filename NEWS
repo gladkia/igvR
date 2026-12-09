@@ -1,3 +1,9 @@
+CHANGES IN VERSION 1.35.22
+-------------------------
+
+    o setBrowserWindowTitle() keeps the title for the page setGenome()
+      re-renders; the new page used to go back to igvR()'s title.
+
 CHANGES IN VERSION 1.35.21
 -------------------------
 

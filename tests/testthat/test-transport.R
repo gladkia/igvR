@@ -1022,6 +1022,8 @@ test_that("widget path: setBrowserWindowTitle sends setWindowTitle to the page",
   })
   setBrowserWindowTitle(obj, "hermes new title")
   expect_identical(got$title, "hermes new title")
+  # kept for the page setGenome() re-renders
+  expect_identical(obj@widgetTransport$title, "hermes new title")
 })
 
 test_that("widget path: closeWebSocket stops the server and removes the dirs", {
