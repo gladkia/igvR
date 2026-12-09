@@ -12,7 +12,8 @@ tbl.gwasBed <- tbl.gwas[, c("chrom", "start", "end", "name", "score")]
 tbl.gwasBed <- tbl.gwasBed[grep("^chr", tbl.gwasBed$chrom),]
 lapply(tbl.gwasBed, class)
 
-track <- GWASTrack("bellenguez", tbl.gwasBed, chrom.col=1, pos.col=2, pval.col=5, trackHeight=80)
+   # BED start is 0-based; the GWAS position is the end column
+track <- GWASTrack("bellenguez", tbl.gwasBed, chrom.col=1, pos.col=3, pval.col=5, trackHeight=80)
 displayTrack(igv, track)
 
     #----------------------------------------

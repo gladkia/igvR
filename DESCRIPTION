@@ -19,7 +19,6 @@ Suggests:
     MotifDb,
     BSgenome.Hsapiens.UCSC.hg19,
     AnnotationHub,
-    VariantAnnotation,
     seqLogo,
     rtracklayer,
     testthat (>= 3.1.7),

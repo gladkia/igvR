@@ -46,11 +46,22 @@ composed_urls=(
   https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3
 )
 
-# A missing source directory would shrink the scrape silently (grep's errors
-# are discarded below): stop instead.
+# A missing or emptied source would shrink the scrape silently (grep's errors
+# are discarded below, and composed_urls alone would still pass): every source
+# must contribute URLs of its own. Each one has some today.
 for src in "${sources[@]}"; do
-  if [[ ! -e "$src" ]]; then
-    echo "Source $src not found — the scrape is broken, not the assets." >&2
+  n=$(grep -rhoE 'https?://' "$src" 2>/dev/null | wc -l | tr -d ' ')
+  if [[ "$n" -eq 0 ]]; then
+    echo "No URLs found in source $src — the scrape is broken, not the assets." >&2
+    exit 2
+  fi
+done
+
+# A composed URL whose file name the callers no longer use would keep probing
+# an old asset: its file name must still appear in a source.
+for url in "${composed_urls[@]}"; do
+  if ! grep -rqF "\"${url##*/}\"" "${sources[@]}" 2>/dev/null; then
+    echo "Composed URL ${url##*/} is not used in any source any more — update composed_urls." >&2
     exit 2
   fi
 done
