@@ -46,22 +46,37 @@ composed_urls=(
   https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3
 )
 
+# The URL scrape, for the given paths. A function so each source can be
+# checked on its own below.
+scrape() {
+    grep -rhoE 'https?://[^"'"'"'`) ,]+' "$@" 2>/dev/null |
+      sed -E 's/[.,;:)]+$//' |
+      grep -vE "$placeholder_re" |
+      grep -vE "$prose_re" |
+      grep -vE '^https?://[^/]*%[ds]' |
+      # Keep only URLs whose last segment looks like a file. Bare directories
+      # (CRAN mirrors, S3 prefixes, base URLs) answer 403/404 by design and
+      # would report as permanent failures.
+      grep -E '^https?://[^/]+/' |
+      grep -E '/[^/]+\.[A-Za-z0-9]+$'
+}
+
 # A missing or emptied source would shrink the scrape silently (grep's errors
-# are discarded below, and composed_urls alone would still pass): every source
-# must contribute URLs of its own. Each one has some today.
+# are discarded, and composed_urls alone would still pass): every source must
+# yield checkable URLs of its own. Each one has some today.
 for src in "${sources[@]}"; do
-  n=$(grep -rhoE 'https?://' "$src" 2>/dev/null | wc -l | tr -d ' ')
-  if [[ "$n" -eq 0 ]]; then
-    echo "No URLs found in source $src — the scrape is broken, not the assets." >&2
+  if [[ -z "$(scrape "$src")" ]]; then
+    echo "No checkable URLs in source $src — the scrape is broken, not the assets." >&2
     exit 2
   fi
 done
 
-# A composed URL whose file name the callers no longer use would keep probing
-# an old asset: its file name must still appear in a source.
+# A composed URL the callers no longer build would keep probing an old asset:
+# both its base and its quoted file name must still appear in a source.
 for url in "${composed_urls[@]}"; do
-  if ! grep -rqF "\"${url##*/}\"" "${sources[@]}" 2>/dev/null; then
-    echo "Composed URL ${url##*/} is not used in any source any more — update composed_urls." >&2
+  if ! grep -rqF "${url%/*}" "${sources[@]}" 2>/dev/null ||
+     ! grep -rqF "\"${url##*/}\"" "${sources[@]}" 2>/dev/null; then
+    echo "Composed URL $url is not built in any source any more — update composed_urls." >&2
     exit 2
   fi
 done
@@ -72,16 +87,7 @@ while IFS= read -r url; do
   urls+=("$url")
 done < <(
   {
-    grep -rhoE 'https?://[^"'"'"'`) ,]+' "${sources[@]}" 2>/dev/null |
-      sed -E 's/[.,;:)]+$//' |
-      grep -vE "$placeholder_re" |
-      grep -vE "$prose_re" |
-      grep -vE '^https?://[^/]*%[ds]' |
-      # Keep only URLs whose last segment looks like a file. Bare directories
-      # (CRAN mirrors, S3 prefixes, base URLs) answer 403/404 by design and
-      # would report as permanent failures.
-      grep -E '^https?://[^/]+/' |
-      grep -E '/[^/]+\.[A-Za-z0-9]+$'
+    scrape "${sources[@]}"
     printf '%s\n' "${composed_urls[@]}"
   } | sort -u
 )
