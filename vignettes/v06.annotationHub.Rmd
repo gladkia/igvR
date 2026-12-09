@@ -113,7 +113,9 @@ That column is used as the magnitudes the track will display.
 names(mcols(gr.broadpeak))
   #  "name"        "score"       "signalValue" "pValue"      "qValue"
 mcols(gr.broadpeak) <- gr.broadpeak$score
-track <- GRangesQuantitativeTrack("h3k27ac bp", gr.broadpeak, autoscale = TRUE, color = "brown")
+# the view is 252 kb; quantitative tracks hide data past 100 kb by default
+track <- GRangesQuantitativeTrack("h3k27ac bp", gr.broadpeak, autoscale = TRUE, color = "brown",
+                                  visibilityWindow = 1000000)
 displayTrack(igv, track)
 ```
 
@@ -126,7 +128,8 @@ so no reduction of mcols is needed.
 file.bigWig <- resource(x.bigWig)[[1]]
 gr.roi <- with(roi, GRanges(seqnames = chrom, IRanges(start, end)))
 gr.bw <- import(file.bigWig, which = gr.roi, format = "bigWig")
-track <- GRangesQuantitativeTrack("h3k27ac.bw", gr.bw, autoscale = TRUE, color = "gray")
+track <- GRangesQuantitativeTrack("h3k27ac.bw", gr.bw, autoscale = TRUE, color = "gray",
+                                  visibilityWindow = 1000000)
 displayTrack(igv, track)
 ```
 
