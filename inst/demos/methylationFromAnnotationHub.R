@@ -1,7 +1,8 @@
+library(igvR)
 library(AnnotationHub)
 
-igv <- start.igv("GATA2", "hg38")
-
+igv <- igvR()
+setGenome(igv, "hg19")
 showGenomicRegion(igv, "GATA2")
 for(i in 1:4) zoomOut(igv)
 
@@ -37,9 +38,11 @@ gr.broadpeak <- x.broadpeak[seqnames(x.broadpeak)==roi$chrom &
                             start(x.broadpeak) > roi$start &
                             end(x.broadpeak) < roi$end]
    # the GRanges must have only one numeric metadata column
-mcols(gr.broadPeak) <- gr.broadpeak
+mcols(gr.broadpeak) <- gr.broadpeak$score
 
-track <- GRangesQuantitativeTrack("h3k27ac", x.gr.sub, autoscale=TRUE, color="brown")
+   # the view is 252 kb; quantitative tracks hide data past 100 kb by default
+track <- GRangesQuantitativeTrack("h3k27ac", gr.broadpeak, autoscale=TRUE, color="brown",
+                                  visibilityWindow=1000000)
 displayTrack(igv, track)
 
 file.bigwig <- resource(x.bigwig)[[1]]
@@ -47,5 +50,6 @@ file.bigwig <- resource(x.bigwig)[[1]]
 gr.roi <- with(roi, GRanges(seqnames=chrom, IRanges(start, end)))
 
 gr.bw <- import(file.bigwig, which=gr.roi, format="bigwig")
-track <- GRangesQuantitativeTrack("h3k27ac.bw", gr.bw, autoscale=TRUE, color="gray")
+track <- GRangesQuantitativeTrack("h3k27ac.bw", gr.bw, autoscale=TRUE, color="gray",
+                                  visibilityWindow=1000000)
 displayTrack(igv, track)

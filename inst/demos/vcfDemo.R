@@ -1,9 +1,12 @@
+library(igvR)
 library(VariantAnnotation)
 
   url.data.size <- function(url){
      url.info <- system(sprintf("curl -I -L %s", url), intern=TRUE, ignore.stderr=TRUE)
-     file.length.raw.text <- url.info[grep("Content-Length", url.info)]
-        # for instance:  "Content-Length" "16048144961\r"
+        # HTTP/2 servers send the header in lower case; after redirects
+        # (-L) the last one is the file's
+     file.length.raw.text <- tail(url.info[grep("^content-length:", url.info, ignore.case=TRUE)], 1)
+        # for instance:  "content-length: 16048144961\r"
      as.numeric(sub("\\r", "", strsplit(file.length.raw.text, ": ")[[1]][2]))
      }
 
@@ -13,7 +16,9 @@ library(VariantAnnotation)
 
 # The AMP-AD (NIA-1898) VCF subsets used here came from access-controlled
 # Synapse data on a host that is gone (#45); they are not republished.
-igv <- start.igv("chr22", "hg19")
+igv <- igvR()
+setGenome(igv, "hg19")
+showGenomicRegion(igv, "chr22")
 f <- system.file("extdata", "chr22.vcf.gz", package="VariantAnnotation")
 vcf <- readVcf(f, "hg19")
      # get oriented around the contents of this vcf
@@ -31,11 +36,11 @@ showGenomicRegion(igv, "chr22:50301422-50312106")
 
 # try another remote ffile
 url2 <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/test/vcf/nstd186.GRCh38.variant_call.vcf.gz"
-url2 <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/test/vcf/nstd186.GRCh38.variant_call.vcf.gz"
 url.exists(url2)
 roi2 <- GRanges(seqnames="22", IRanges(start=1, end=50320248))
 vcf2 <- readVcf(url2, "hg38", roi2)
-igv <- start.igv("chr2", "hg38")
+setGenome(igv, "hg38")
+showGenomicRegion(igv, "chr2")
 track <- VariantTrack("nstd186", vcf2, visibilityWindow=-1)
 displayTrack(igv, track)
 
@@ -53,11 +58,3 @@ fl <- system.file("extdata", "ex2.vcf", package="VariantAnnotation")
 vcf <- readVcf(fl, "hg19", verbose=TRUE)
 vcf
 
-
-f <- "chr2-sub-hg38.vcf"
-file.exists(f)
-vcf.hg38 <- readVcf(f, "hg38", verbose=TRUE)
-tbl.info <- as.data.frame(info(vcf.hg38))
-dim(tbl.info)
-mtx.geno <- geno(vcf.hg38)$GT
-dim(mtx.geno)
