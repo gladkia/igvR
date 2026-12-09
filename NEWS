@@ -1,3 +1,11 @@
+CHANGES IN VERSION 1.35.20
+-------------------------
+
+    o getGenomicRegion() reports the contig name exactly as igv.js shows it:
+      it no longer prepends "chr" to names without that substring, which
+      turned custom, RefSeq and Ensembl contigs (NC_045512.2, 1) into
+      contigs that do not exist (#58).
+
 CHANGES IN VERSION 1.35.19
 -------------------------
 
