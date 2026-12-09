@@ -1331,9 +1331,10 @@ conv_fpath_to_uri_fpath <- function(fpath) {
 
   tokens.0 <- strsplit(chromLocString, ":", fixed = TRUE)[[1]]
   stopifnot(length(tokens.0) == 2)
+  # keep the contig name exactly as igv.js reports it: stock genomes already
+  # use UCSC names ("chr1"), custom/RefSeq/Ensembl genomes do not, and adding
+  # a "chr" prefix invents contigs that do not exist (issue #58)
   chrom <- tokens.0[1]
-  if (!grepl("chr", chrom))
-    chrom <- sprintf("chr%s", chrom)
 
   tokens.1 <- strsplit(tokens.0[2], "-")[[1]]
   stopifnot(length(tokens.1) == 2)
