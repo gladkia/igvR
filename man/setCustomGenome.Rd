@@ -37,7 +37,7 @@
 equivalent chromosome names. see details}
 
 \item{cytobandURL}{character string, default NA, a cytoband ideogram file in UCSC format, e.g.
-"https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"}
+"https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz"}
 
 \item{geneAnnotationName}{character string, e.g. "Refseq Genes", default NA}
 

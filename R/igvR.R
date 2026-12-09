@@ -435,7 +435,7 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #' @param chromosomeAliasURL character string, default NA, a tab-delimited file supporting multiple
 #'   equivalent chromosome names. see details
 #' @param cytobandURL character string, default NA, a cytoband ideogram file in UCSC format, e.g.
-#'   "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"
+#'   "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz"
 #' @param geneAnnotationName character string, e.g. "Refseq Genes", default NA
 #' @param geneAnnotationURL character string, URL or local path of a GFF3 file
 #'   (igvShiny loads the annotation as GFF3), default NA. Same kind as fastaURL:
