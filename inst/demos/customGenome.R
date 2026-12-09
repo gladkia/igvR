@@ -9,10 +9,9 @@ setCustomGenome(igv,
                 fastaIndexURL="https://s3.amazonaws.com/igv.broadinstitute.org/genomes/seq/hg38/hg38.fa.fai",
                 initialLocus="chr5:88,621,308-89,001,037")
 
-base.url <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome"
-fasta.file <- sprintf("%s/%s", base.url,"Sars_cov_2.ASM985889v3.dna.toplevel.fa")
-fastaIndex.file <-  sprintf("%s/%s", base.url, "Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai")
-annotation.file <-  sprintf("%s/%s", base.url, "Sars_cov_2.ASM985889v3.101.gff3")
+fasta.file <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa"
+fastaIndex.file <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai"
+annotation.file <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3"
 
 Sys.sleep(2)
 

@@ -37,15 +37,6 @@ placeholder_re='^https?://(example\.org|127\.0\.0\.1|localhost|a\.bed|b\.bed|\.\
 # answer both HEAD and the ranged GET with 403 - a permanent false failure.
 prose_re='^https?://(www\.elated\.com|www\.pnas\.org)/'
 
-# Assembled at run time from a base URL plus a file name (sprintf in
-# v02.customGenome.Rmd and inst/demos/customGenome.R), so the scrape only sees
-# the directory. Listed in full.
-composed_urls=(
-  https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa
-  https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai
-  https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3
-)
-
 # The URL scrape, for the given paths. A function so each source can be
 # checked on its own below.
 scrape() {
@@ -62,21 +53,11 @@ scrape() {
 }
 
 # A missing or emptied source would shrink the scrape silently (grep's errors
-# are discarded, and composed_urls alone would still pass): every source must
+# are discarded): every source must
 # yield checkable URLs of its own. Each one has some today.
 for src in "${sources[@]}"; do
   if [[ -z "$(scrape "$src")" ]]; then
     echo "No checkable URLs in source $src — the scrape is broken, not the assets." >&2
-    exit 2
-  fi
-done
-
-# A composed URL the callers no longer build would keep probing an old asset:
-# both its base and its quoted file name must still appear in a source.
-for url in "${composed_urls[@]}"; do
-  if ! grep -rqF "${url%/*}" "${sources[@]}" 2>/dev/null ||
-     ! grep -rqF "\"${url##*/}\"" "${sources[@]}" 2>/dev/null; then
-    echo "Composed URL $url is not built in any source any more — update composed_urls." >&2
     exit 2
   fi
 done
@@ -88,7 +69,6 @@ while IFS= read -r url; do
 done < <(
   {
     scrape "${sources[@]}"
-    printf '%s\n' "${composed_urls[@]}"
   } | sort -u
 )
 
