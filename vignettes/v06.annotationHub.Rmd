@@ -102,9 +102,9 @@ only the 252 kb region in which we are interested.
 
 ```{r eval=FALSE}
 roi <- getGenomicRegion(igv)
-gr.broadpeak <- x.broadPeak[seqnames(x.broadpeak) == roi$chrom &
-                            start(x.broadpeak) > roi$start &
-                            end(x.broadpeak) < roi$end]
+gr.broadpeak <- x.broadPeak[seqnames(x.broadPeak) == roi$chrom &
+                            start(x.broadPeak) > roi$start &
+                            end(x.broadPeak) < roi$end]
 ```
 igvR's **GrangesQuantitativeTrack** must have only one numeric column in the GRanges metadata.
 That column is used as the magnitudes the track will display.

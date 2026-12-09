@@ -123,14 +123,8 @@ run-time parameterization choices, but is nonetheless quite useful.  By examingi
 narrow peaks and the raw reads together in igvR, the benefits of detail and summary are
 both achieved.
 
-The *DataFrameQuantitativeTrack* requires a data.frame with the columns and classes
-shown here:
-```{r eval=FALSE}
-lapply(tbl.pk, class)
-head(tbl.pk)
-
-constructed from a data.frame.  
-
+The *DataFrameQuantitativeTrack* is constructed from a data.frame with the columns and
+classes shown here:
 
 ```{r eval=FALSE}
 narrowPeaksFile <- system.file(package="igvR", "extdata", "ctcf-gata2",

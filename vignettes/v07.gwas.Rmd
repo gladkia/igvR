@@ -42,12 +42,9 @@ data is that the community is often most concerned with the statistical signific
 of the association.  This is expressed as a pvalue.  A minus-log10 transform of the pvalue
 controls the height of the rendered variant in the manhattant plot.
 
-Support for this track type in igvR is new (summer 2022) and unpolished.  Control of
-autoscaling and fixed scaling needs work.
-
 There are two relevant classes, shown here with their constructors:
 
-1. GWASTrack("bellenguuez", tbl.gwas, chrom.col=1, pos.col=2, pval.col=5, trackHeight=80)
+1. GWASTableTrack("bellenguuez", tbl.gwas, chrom.col=1, pos.col=2, pval.col=5, trackHeight=80)
 2. GWASUrlTrack("igv sample", url, chrom.col=12, pos.col=13, pval.col=28)
 
 All the arguments are the same, except for the second one, which is either a local data.frame in memory,
@@ -77,7 +74,7 @@ setBrowserWindowTitle(igv, "AD GWAS")
 setGenome(igv, "hg38")
 tbl.gwas <- read.table(system.file(package = "igvR", "extdata", "gwas", "bellenguez.bed"),
                        sep = "\t", as.is = TRUE, header = TRUE, nrow = -1)
-track <- GWASTrack("bellenguuez", tbl.gwas, chrom.col = 1, pos.col = 2, pval.col = 5, trackHeight = 80)
+track <- GWASTableTrack("bellenguuez", tbl.gwas, chrom.col = 1, pos.col = 2, pval.col = 5, trackHeight = 80)
 displayTrack(igv, track)
 ```
 

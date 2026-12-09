@@ -29,8 +29,9 @@ knitr::opts_chunk$set(
 
 # Overview
 
-[igv.org](https://igv.org/) currently (July 2022) provides 35 common and model organism
-annotated genomes.   Each of these is easily specified and used in igvR
+igvR draws its genomes through the igvShiny widget, which offers a short list of
+annotated stock genomes, hosted by [igv.org](https://igv.org/).  Each of these is
+specified by name; any other genome can be loaded with `setCustomGenome()`.
 
 When igvR is initialized communication is established between your R session and your default
 web browser.  Then, in a separate function call, you specifies the genome of interest.
@@ -46,14 +47,12 @@ print(sort(getSupportedGenomes(igv)))
 ```
 
 ```
-ASM294v2 ASM985889v3  bosTau8 bosTau9  canFam3 canFam5  ce11 chm13v1.1
-chm13v2.0 danRer10 danRer11 dm3  dm6 dmel_r5.9 galGal6 GCA_003086295.2
-gorGor4 gorGor6 hg18 hg19 hg38  hg38_1kg macFas5 mm10 mm39 mm9 panPan2
-panTro4 panTro5 panTro6 rn6 rn7 sacCer3 susScr11 tair10
+[1] "custom"  "dm6"     "hg19"    "hg38"    "mm10"    "rhos"    "sacCer3"
+[8] "tair10"
 ```
 
 ```{r eval=FALSE}
-setGenome(igv, "hg38_1Kg")
+setGenome(igv, "hg38")
 showGenomicRegion(igv, "APOE")
 zoomOut(igv)
 ```

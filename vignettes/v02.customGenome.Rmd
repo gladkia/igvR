@@ -31,8 +31,8 @@ knitr::opts_chunk$set(
 
 With a properly configured web server, and a few annotation files, you can use igvR with
 any genome of interest.  We demonstrate that here with covid-19, the SARS-CoV-2 genome,
-obtained from the [NCBI](https://www.ncbi.nlm.nih.gov/sars-cov-2), and hosted on an nginx
-webserver running at the Institute for Systems Biology.
+obtained from the [NCBI](https://www.ncbi.nlm.nih.gov/sars-cov-2); the files used below
+are served from the igvR GitHub repository (`inst/extdata/sarsGenome`).
 
 
 # Explicit loading of "custom" hg38
