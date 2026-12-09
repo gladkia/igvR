@@ -1,3 +1,11 @@
+CHANGES IN VERSION 1.35.21
+-------------------------
+
+    o Nothing loads from gladki.pl any more (#45): the host was compromised.
+      vcfDemo.R drops its two AMP-AD (NIA-1898) examples, whose
+      access-controlled VCF subsets are not republished; 22 exploratory pages
+      under explore/ and misc/ that fetched from that host are removed.
+
 CHANGES IN VERSION 1.35.20
 -------------------------
 
