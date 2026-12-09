@@ -31,8 +31,8 @@ knitr::opts_chunk$set(
 
 With a properly configured web server, and a few annotation files, you can use igvR with
 any genome of interest.  We demonstrate that here with covid-19, the SARS-CoV-2 genome,
-obtained from the [NCBI](https://www.ncbi.nlm.nih.gov/sars-cov-2), and hosted on an nginx
-webserver running at the Institute for Systems Biology.
+obtained from the [NCBI](https://www.ncbi.nlm.nih.gov/sars-cov-2); the files used below
+are served from the igvR GitHub repository (`inst/extdata/sarsGenome`).
 
 
 # Explicit loading of "custom" hg38
@@ -60,10 +60,9 @@ setCustomGenome(igv,
 # Use the SARS-CoV-2 genome
 
 ```{r eval=FALSE}
-base.url <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome"
-fasta.file <- sprintf("%s/%s", base.url, "Sars_cov_2.ASM985889v3.dna.toplevel.fa")
-fastaIndex.file <- sprintf("%s/%s", base.url, "Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai")
-annotation.file <- sprintf("%s/%s", base.url, "Sars_cov_2.ASM985889v3.101.gff3")
+fasta.file <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa"
+fastaIndex.file <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai"
+annotation.file <- "https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3"
 
 Sys.sleep(2)
 
@@ -78,7 +77,7 @@ setCustomGenome(igv,
 # Configure and run an nginx webserver, with CORS and Byte-Range support
 
 If you work with a novel organism, or use a non-standard assembly, then the open source free [nginx
-web server](https://docs.nginx.com/nginx/admin-guide/installing-nginx/installing-nginx-open-source/?_ga=2.179640484.1012398307.1658611594-1156607707.1658611594)
+web server](https://docs.nginx.com/nginx/admin-guide/installing-nginx/installing-nginx-open-source/)
 is a good choice.   I have had some success with a simple Python Flask server, but
 recently ran into errors which I could not fix, and so switched to (and now recommend) nginx.
 

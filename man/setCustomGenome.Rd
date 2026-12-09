@@ -36,8 +36,8 @@
 \item{chromosomeAliasURL}{character string, default NA, a tab-delimited file supporting multiple
 equivalent chromosome names. see details}
 
-\item{cytobandURL}{character string, default NA, a cytoband ideogram file in UCSC format, e.g.
-"https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"}
+\item{cytobandURL}{character string, default NA, a cytoband ideogram file in UCSC format.
+Not supported on the widget transport: any value other than NA is an error (see details)}
 
 \item{geneAnnotationName}{character string, e.g. "Refseq Genes", default NA}
 

@@ -1,7 +1,7 @@
 Package: igvR
 Type: Package
 Title: igvR: integrative genomics viewer
-Version: 1.35.22
+Version: 1.35.23
 Date: 2026-12-09
 Authors@R: c(
     person("Paul", "Shannon", role = "aut"),
@@ -17,6 +17,8 @@ Suggests:
     knitr,
     rmarkdown,
     MotifDb,
+    BSgenome.Hsapiens.UCSC.hg19,
+    AnnotationHub,
     seqLogo,
     rtracklayer,
     testthat (>= 3.1.7),

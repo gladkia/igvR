@@ -12,7 +12,8 @@ tbl.gwasBed <- tbl.gwas[, c("chrom", "start", "end", "name", "score")]
 tbl.gwasBed <- tbl.gwasBed[grep("^chr", tbl.gwasBed$chrom),]
 lapply(tbl.gwasBed, class)
 
-track <- GWASTrack("bellenguez", tbl.gwasBed, chrom.col=1, pos.col=2, pval.col=5, trackHeight=80)
+   # BED start is 0-based; the GWAS position is the end column
+track <- GWASTrack("bellenguez", tbl.gwasBed, chrom.col=1, pos.col=3, pval.col=5, trackHeight=80)
 displayTrack(igv, track)
 
     #----------------------------------------
@@ -20,7 +21,7 @@ displayTrack(igv, track)
     #----------------------------------------
 colors <- as.list(rep(c("black", "lightgray"), 15))
 names(colors) <- paste0("chr", as.character(seq_len(length(colors))))
-track <- GWASTrack("bellenguez", tbl.gwasBed, chrom.col=1, pos.col=2, pval.col=5,
+track <- GWASTrack("bellenguez", tbl.gwasBed, chrom.col=1, pos.col=3, pval.col=5,
                    trackHeight=80, colorTable=colors)
 displayTrack(igv, track)
 
@@ -29,7 +30,7 @@ displayTrack(igv, track)
     # make sure we can control trackHeight
     #----------------------------------------
 
-track <- GWASTrack("bellenguez-tall", tbl.gwasBed, chrom.col=1, pos.col=2, pval.col=5,
+track <- GWASTrack("bellenguez-tall", tbl.gwasBed, chrom.col=1, pos.col=3, pval.col=5,
                    trackHeight=200)
 displayTrack(igv, track)
 
@@ -37,7 +38,7 @@ displayTrack(igv, track)
     # explict y-axis scale control
     #----------------------------------------
 removeTracksByName(igv, getTrackNames(igv)[3])
-track <- GWASTrack("bellenguez-scale", tbl.gwasBed, chrom.col=1, pos.col=2, pval.col=5,
+track <- GWASTrack("bellenguez-scale", tbl.gwasBed, chrom.col=1, pos.col=3, pval.col=5,
                    trackHeight=200, autoscale=FALSE, min=0, max=100)
 displayTrack(igv, track)
 
@@ -59,7 +60,7 @@ randomColors[["21"]] <- "black"
 chrom.randomColors <- randomColors
 names(chrom.randomColors) <- paste0("chr", names(chrom.randomColors))
 
-track <- GWASTrack("bellenguez-colors", tbl.gwasBed, chrom.col=1, pos.col=2, pval.col=5,
+track <- GWASTrack("bellenguez-colors", tbl.gwasBed, chrom.col=1, pos.col=3, pval.col=5,
                    trackHeight=160, colorTable=chrom.randomColors)
 displayTrack(igv, track)
 

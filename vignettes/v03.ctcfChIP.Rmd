@@ -47,7 +47,7 @@ of the GATA2 gene.   We will
   - Read the indexed bam file into a GenomicAlignments object covering that region, and display it
   - Load and display a narrow peaks bedGraph track, precalculated by MACS2 processing of the bam file
   - Use the Biostrings::matchPWM method to identify regions in the displayed sequence which,
-    with at least 80% fidelity, match the CTCF motif, Jaspar 2018's MA0138.1, from MotifDb
+    with at least 80% fidelity, match the CTCF motif, JASPAR 2022's MA0139.1, from MotifDb
   - Display those scored motif matches
   - Load and display H3K4me3 histone marks from a bigwig file
   - Zoom in on a likely functional CTCF binding site downstream of GATA2, as suggested by
@@ -123,14 +123,10 @@ run-time parameterization choices, but is nonetheless quite useful.  By examingi
 narrow peaks and the raw reads together in igvR, the benefits of detail and summary are
 both achieved.
 
-The *DataFrameQuantitativeTrack* requires a data.frame with the columns and classes
-shown here:
-```{r eval=FALSE}
-lapply(tbl.pk, class)
-head(tbl.pk)
-
-constructed from a data.frame.  
-
+The *DataFrameQuantitativeTrack* is constructed from a data.frame with the columns and
+classes shown here.  Quantitative tracks hide their data in views wider
+than `visibilityWindow` (100 kb by default); this vignette shows 252 kb, so each
+track below raises it to 1 Mb:
 
 ```{r eval=FALSE}
 narrowPeaksFile <- system.file(package="igvR", "extdata", "ctcf-gata2",
@@ -150,7 +146,8 @@ unlist(lapply(tbl.pk, class))
 #        chrom       start         end       score 
 #  "character"   "integer"   "integer"   "integer" 
 
-track <- DataFrameQuantitativeTrack("macs2 peaks", tbl.pk, color="red", autoscale=TRUE)
+track <- DataFrameQuantitativeTrack("macs2 peaks", tbl.pk, color="red", autoscale=TRUE,
+                                    visibilityWindow=1000000)
 displayTrack(igv, track)
 
 ```
@@ -169,6 +166,8 @@ and identify matches in the hg19 genome in our region of interest.
 knitr::include_graphics("images/ctcfMotif.png")
 ```
 ```{r eval=FALSE}
+library(BSgenome.Hsapiens.UCSC.hg19)
+library(MotifDb)
    # get the DNA sequence in the current region
 dna <- with(roi, getSeq(BSgenome.Hsapiens.UCSC.hg19, chrom, start, end))
    # get the first of three motifs for CTCF.  (a more thorough study would use all three)
@@ -198,12 +197,12 @@ tbl.matches <- tbl.matches[, c("chrom", "start", "end", "name", "score")]
 dim(tbl.matches) # 25 5
 head(tbl.matches)
     #   chrom     start       end                                       name    score
-    # 1  chr3 128110910 128110928 MotifDb::Hsapiens-jaspar2018-CTCF-MA0139.1 10.70369
-    # 2  chr3 128114573 128114591 MotifDb::Hsapiens-jaspar2018-CTCF-MA0139.1 10.36891
-    # 3  chr3 128127658 128127676 MotifDb::Hsapiens-jaspar2018-CTCF-MA0139.1 10.44666
-    # 4  chr3 128138376 128138394 MotifDb::Hsapiens-jaspar2018-CTCF-MA0139.1 10.54861
-    # 5  chr3 128139280 128139298 MotifDb::Hsapiens-jaspar2018-CTCF-MA0139.1 10.51689
-    # 6  chr3 128173128 128173146 MotifDb::Hsapiens-jaspar2018-CTCF-MA0139.1 10.37987
+    # 1  chr3 128110910 128110928 MotifDb::Hsapiens-jaspar2022-CTCF-MA0139.1 10.70369
+    # 2  chr3 128114573 128114591 MotifDb::Hsapiens-jaspar2022-CTCF-MA0139.1 10.36891
+    # 3  chr3 128127658 128127676 MotifDb::Hsapiens-jaspar2022-CTCF-MA0139.1 10.44666
+    # 4  chr3 128138376 128138394 MotifDb::Hsapiens-jaspar2022-CTCF-MA0139.1 10.54861
+    # 5  chr3 128139280 128139298 MotifDb::Hsapiens-jaspar2022-CTCF-MA0139.1 10.51689
+    # 6  chr3 128173128 128173146 MotifDb::Hsapiens-jaspar2022-CTCF-MA0139.1 10.37987
 
 ```
 # Display the Matches
@@ -213,7 +212,8 @@ that is indicated by ChIP.
 
 ```{r eval=FALSE}
 track <- DataFrameQuantitativeTrack("MA0139.1 scores", tbl.matches[, c(1,2,3,5)],
-                                    color="random", autoscale=FALSE, min=8, max=12)
+                                    color="random", autoscale=FALSE, min=8, max=12,
+                                    visibilityWindow=1000000)
 displayTrack(igv, track)
 ```
 
@@ -241,7 +241,8 @@ roi <- getGenomicRegion(igv)
 bigwig.file <- system.file(package="igvR", "extdata", "ctcf-gata2", "gata2-region-h3k4me3.bw")
 
 bw.slice <- import(bigwig.file, which=gr.roi)
-track <- GRangesQuantitativeTrack("h3k4me3", bw.slice, autoscale=TRUE)
+track <- GRangesQuantitativeTrack("h3k4me3", bw.slice, autoscale=TRUE,
+                                  visibilityWindow=1000000)
 displayTrack(igv, track)
 
 ```
