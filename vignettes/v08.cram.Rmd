@@ -29,11 +29,14 @@ knitr::opts_chunk$set(
 
 The **CRAM** format is a compressed column-oriented file format for storing read alignments. It is significantly smaller than BAM, making it ideal for large genomic datasets. `igvR` supports CRAM visualization via the `CramTrack` class.
 
-**Important Note:** Unlike BAM files, which `igvR` can load from local file paths, CRAM files **must be loaded via a URL** (HTTP/HTTPS). This is due to the underlying `igv.js` library requiring HTTP Range Requests to efficiently stream portions of the highly compressed CRAM data, a feature not currently supported by `igvR`'s internal data server.
+`igv.js` reads CRAM data in byte ranges (HTTP Range requests), so a large CRAM file is never sent
+whole; its small index is fetched in one piece. A remote CRAM is read from its server; for a local one, igvR serves the file
+itself, with Range support, when `CramTrack` is given file paths instead of URLs.
 
 This vignette demonstrates:
+
 1.  Loading a remote CRAM file (from the 1000 Genomes Project).
-2.  The workaround for visualizing **local** CRAM files using a simple local web server.
+2.  Loading a local CRAM file from its path.
 
 # Load the libraries
 
@@ -70,43 +73,26 @@ displayTrack(igv, track)
 showGenomicRegion(igv, "chr6:29,909,000-29,915,000")
 ```
 
-# Scenario 2: Visualizing Local CRAM Files
+# Scenario 2: Loading a Local CRAM File
 
-As noted above, you cannot simply pass a file path like `"/path/to/my.cram"` to `CramTrack`. Attempts to do so will result in the track loading but displaying empty alignments, or an error.
+Give `CramTrack` the paths of the `.cram` file and its index. igvR serves both to the browser with
+Range support; nothing else needs to run. Both must be local files, or both URLs.
 
-To view local files, you must "serve" the directory containing your files using a lightweight local web server.
-
-### Step 1: Start a Local Web Server
-Open your terminal (outside of R) and navigate to the directory containing your CRAM and CRAI files. Run one of the following commands to start a simple server on port 8000:
-
-**Using Python 3:**
-```bash
-cd /path/to/your/cram/files
-python -m http.server 8000
-```
-
-**Using Python 2:**
-```bash
-cd /path/to/your/cram/files
-python -m SimpleHTTPServer 8000
-```
-
-*Note: Ensure you have permissions to bind to this port and that your firewall allows local connections.*
-
-### Step 2: Load the Track using "localhost"
-Once the server is running, your files are accessible at `http://localhost:8000/your_file.cram`. You can now use this URL in `igvR`.
+The example below uses a 176 kB CRAM covering SLC25A3 (hg19) from the igv.js test data; download
+[`heart_slc25a3.cram`](https://raw.githubusercontent.com/igvteam/igv.js/master/test/data/cram/heart_slc25a3.cram)
+and [`heart_slc25a3.crai`](https://raw.githubusercontent.com/igvteam/igv.js/master/test/data/cram/heart_slc25a3.crai)
+to try it, or put your own files in their place.
 
 ```{r localCram, eval=FALSE}
-# Assuming you started the server in the directory containing 'my_sample.cram'
-local.cram.url <- "http://localhost:8000/my_sample.cram"
-local.index.url <- "http://localhost:8000/my_sample.cram.crai"
-
-track <- CramTrack(trackName = "Local CRAM (via localhost)",
-                   cramUrl = local.cram.url,
-                   indexUrl = local.index.url)
-
+track <- CramTrack(trackName = "Local CRAM",
+                   cramUrl = "~/Downloads/heart_slc25a3.cram",
+                   indexUrl = "~/Downloads/heart_slc25a3.crai")
 displayTrack(igv, track)
+showGenomicRegion(igv, "chr12:98,987,500-98,989,500")
 ```
+
+The CRAM must be compressed against the genome shown (here hg19): `igv.js` decodes the reads with
+the reference sequence of the current genome.
 
 # Session Info
 

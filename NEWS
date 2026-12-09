@@ -1,3 +1,11 @@
+CHANGES IN VERSION 1.35.24
+-------------------------
+
+    o CramTrack takes local file paths as well as urls: igvR serves the
+      cram and its index to the browser with Range support (IGVS-52).
+      v08 shows it in place of the python http.server workaround, which
+      sent neither CORS headers nor ranges.
+
 CHANGES IN VERSION 1.35.23
 -------------------------
 
