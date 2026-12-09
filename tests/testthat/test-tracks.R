@@ -315,8 +315,9 @@ test_that("widget path: a CramTrack on local files is served with Range (IGVS-52
   expect_identical(nObjs(), before)
 
   expect_no_error(displayTrack(obj, CramTrack("localCram", cram, crai)))
-  expect_true(trackPumpUntil(function()
-    length(framesOfType(page, "loadCramTrackFromURL")) > 0L))
+  expect_true(trackPumpUntil(function() {
+    length(framesOfType(page, "loadCramTrackFromURL")) > 0L
+  }))
   msg <- framesOfType(page, "loadCramTrackFromURL")[[1]]$message
   expect_identical(msg$trackName, "localCram")
   expect_match(msg$cram, "/dataobj/", fixed = TRUE)
@@ -329,8 +330,10 @@ test_that("widget path: a CramTrack on local files is served with Range (IGVS-52
     hdr <- tempfile()
     system2("curl", c("-s", "--noproxy", "127.0.0.1,localhost", if (!is.null(r)) c("-r", r),
                       "-D", hdr, "-o", out, paste0(origin, u)), wait = FALSE)
-    trackPumpUntil(function() file.exists(hdr) && file.exists(out) &&
-                     any(grepl("^HTTP", readLines(hdr, warn = FALSE))))
+    trackPumpUntil(function() {
+      file.exists(hdr) && file.exists(out) &&
+        any(grepl("^HTTP", readLines(hdr, warn = FALSE)))
+    })
     trackPumpUntil(function() FALSE, seconds = 0.3)
     list(status = sub("^HTTP/[0-9.]+ ([0-9]+).*$", "\\1",
                       grep("^HTTP", readLines(hdr, warn = FALSE), value = TRUE)[1]),
