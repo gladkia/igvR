@@ -29,8 +29,8 @@ knitr::opts_chunk$set(
 
 The **CRAM** format is a compressed column-oriented file format for storing read alignments. It is significantly smaller than BAM, making it ideal for large genomic datasets. `igvR` supports CRAM visualization via the `CramTrack` class.
 
-`igv.js` reads CRAM data only in byte ranges (HTTP Range requests), so a CRAM file and its index are
-never sent whole. A remote CRAM is read from its server; for a local one, igvR serves the file
+`igv.js` reads CRAM data in byte ranges (HTTP Range requests), so a large CRAM file is never sent
+whole; its small index is fetched in one piece. A remote CRAM is read from its server; for a local one, igvR serves the file
 itself, with Range support, when `CramTrack` is given file paths instead of URLs.
 
 This vignette demonstrates:

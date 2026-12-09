@@ -357,7 +357,9 @@
                 return(serveFile(tracksDir, substring(path, 8L)))
             }
             if (startsWith(path, "/dataobj/")) {
-                name <- substring(path, 10L)
+                # registered names are percent-encoded (a "#" or "?" in a
+                # file name would otherwise cut the url): decode to look up
+                name <- utils::URLdecode(substring(path, 10L))
                 if (!exists(name, envir = conn$dataObjs, inherits = FALSE))
                     return(.transportTextResponse(404L, "not found"))
                 obj <- get(name, envir = conn$dataObjs)
@@ -455,7 +457,7 @@
     session$registerDataObj <- function(name, data, filterFunc) {
         assign(name, list(data = data, filterFunc = filterFunc),
                envir = conn$dataObjs)
-        sprintf("/%s/dataobj/%s", token, name)
+        sprintf("/%s/dataobj/%s", token, utils::URLencode(name, reserved = TRUE))
     }
     session$onSessionEnded <- function(callback) {
         conn$sessionEndCallbacks[[length(conn$sessionEndCallbacks) + 1L]] <- callback

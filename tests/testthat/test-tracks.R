@@ -295,13 +295,23 @@ test_that("widget path: a CramTrack on local files is served with Range (IGVS-52
   on.exit(try(client$close(), silent = TRUE), add = TRUE)
   page <- trackPage(client)
 
-  cram <- tempfile(fileext = ".cram")
+  # "#" and "?" are legal in file names and must not cut the served url
+  dir <- tempfile()
+  dir.create(dir)
+  cram <- file.path(dir, "sample#1.cram")
   writeBin(as.raw(0:99), cram)
-  crai <- paste0(cram, ".crai")
+  crai <- file.path(dir, "sample?1.crai")
   writeBin(as.raw(100:149), crai)
-  # one local, one url: refused before anything goes out
+  # one local, one url; a missing or directory index: refused before any
+  # file is registered or anything goes out
+  nObjs <- function() length(ls(tr$dataObjs))
+  before <- nObjs()
   expect_error(displayTrack(obj, CramTrack("c", cram, "https://example.org/x.crai")),
                "both as local files or both as urls")
+  expect_error(displayTrack(obj, CramTrack("c", cram, file.path(dir, "missing.crai"))),
+               "local file '.*missing.crai' not found")
+  expect_error(displayTrack(obj, CramTrack("c", cram, dir)), "not found")
+  expect_identical(nObjs(), before)
 
   expect_no_error(displayTrack(obj, CramTrack("localCram", cram, crai)))
   expect_true(trackPumpUntil(function()
@@ -313,10 +323,10 @@ test_that("widget path: a CramTrack on local files is served with Range (IGVS-52
 
   # igv.js reads cram and crai only by range: 206 with the asked bytes
   origin <- sub("^(https?://[^/]+).*$", "\\1", tr$url)
-  ranged <- function(u, r) {
+  ranged <- function(u, r = NULL) {
     out <- tempfile()
     hdr <- tempfile()
-    system2("curl", c("-s", "--noproxy", "127.0.0.1,localhost", "-r", r,
+    system2("curl", c("-s", "--noproxy", "127.0.0.1,localhost", if (!is.null(r)) c("-r", r),
                       "-D", hdr, "-o", out, paste0(origin, u)), wait = FALSE)
     trackPumpUntil(function() file.exists(hdr) && file.exists(out) &&
                      any(grepl("^HTTP", readLines(hdr, warn = FALSE))))
@@ -331,6 +341,10 @@ test_that("widget path: a CramTrack on local files is served with Range (IGVS-52
   got <- ranged(msg$index, "0-4")
   expect_identical(got$status, "206")
   expect_identical(got$body, as.raw(100:104))
+  # igv.js 3.8.4 fetches the crai whole, with no Range header
+  got <- ranged(msg$index)
+  expect_identical(got$status, "200")
+  expect_identical(got$body, as.raw(100:149))
 })
 
 test_that("widget path: quantitative track sends loadBedGraphTrack with the table inline", {
