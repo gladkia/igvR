@@ -1,3 +1,15 @@
+CHANGES IN VERSION 1.35.23
+-------------------------
+
+    o Vignettes v00-v08 rerun on the igvShiny widget, with 18 new
+      screenshots. v03 loads BSgenome.Hsapiens.UCSC.hg19 and MotifDb before
+      using them; v03 and v06 raise visibilityWindow so their quantitative
+      tracks draw in a 252 kb view; v07 names GWASTableTrack.
+    o gwasUrlDemo.R, methylationFromAnnotationHub.R and vcfDemo.R called
+      an undefined start.igv(); they run again.
+    o A weekly CI job checks the URLs in R/, inst/demos and vignettes
+      (ported from igvShiny).
+
 CHANGES IN VERSION 1.35.22
 -------------------------
 
