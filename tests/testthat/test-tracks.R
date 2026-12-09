@@ -285,6 +285,54 @@ test_that("widget path: a GFF3Track with neither table nor url sends nothing", {
   expect_no_error(displayTrack(obj, GFF3Track("tbl", tbl = gff, indexURL = "unused.tbi")))
 })
 
+test_that("widget path: a CramTrack on local files is served with Range (IGVS-52)", {
+  skip_if_not_installed("websocket")
+  w <- startTrackIgvR()
+  on.exit(closeTrackIgvR(w))
+  obj <- w$obj
+  tr <- igvR:::.widgetTransport(obj)
+  client <- trackClient(tr)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- trackPage(client)
+
+  cram <- tempfile(fileext = ".cram")
+  writeBin(as.raw(0:99), cram)
+  crai <- paste0(cram, ".crai")
+  writeBin(as.raw(100:149), crai)
+  # one local, one url: refused before anything goes out
+  expect_error(displayTrack(obj, CramTrack("c", cram, "https://example.org/x.crai")),
+               "both as local files or both as urls")
+
+  expect_no_error(displayTrack(obj, CramTrack("localCram", cram, crai)))
+  expect_true(trackPumpUntil(function()
+    length(framesOfType(page, "loadCramTrackFromURL")) > 0L))
+  msg <- framesOfType(page, "loadCramTrackFromURL")[[1]]$message
+  expect_identical(msg$trackName, "localCram")
+  expect_match(msg$cram, "/dataobj/", fixed = TRUE)
+  expect_match(msg$index, "/dataobj/", fixed = TRUE)
+
+  # igv.js reads cram and crai only by range: 206 with the asked bytes
+  origin <- sub("^(https?://[^/]+).*$", "\\1", tr$url)
+  ranged <- function(u, r) {
+    out <- tempfile()
+    hdr <- tempfile()
+    system2("curl", c("-s", "--noproxy", "127.0.0.1,localhost", "-r", r,
+                      "-D", hdr, "-o", out, paste0(origin, u)), wait = FALSE)
+    trackPumpUntil(function() file.exists(hdr) && file.exists(out) &&
+                     any(grepl("^HTTP", readLines(hdr, warn = FALSE))))
+    trackPumpUntil(function() FALSE, seconds = 0.3)
+    list(status = sub("^HTTP/[0-9.]+ ([0-9]+).*$", "\\1",
+                      grep("^HTTP", readLines(hdr, warn = FALSE), value = TRUE)[1]),
+         body = readBin(out, "raw", 1000))
+  }
+  got <- ranged(msg$cram, "10-19")
+  expect_identical(got$status, "206")
+  expect_identical(got$body, as.raw(10:19))
+  got <- ranged(msg$index, "0-4")
+  expect_identical(got$status, "206")
+  expect_identical(got$body, as.raw(100:104))
+})
+
 test_that("widget path: quantitative track sends loadBedGraphTrack with the table inline", {
   skip_if_not_installed("websocket")
   w <- startTrackIgvR()

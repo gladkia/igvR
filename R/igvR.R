@@ -868,6 +868,25 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     stop("displayTrack: track must be a Track object (igvShiny's classes, re-exported by igvR)")
   .log("--- igvR::displayTrack (widget), class: %s", class(track)[1])
 
+  # a CramTrack naming local files: igv.js reads cram only by range, so
+  # serve both through igvShiny's serveLocalFile (Range 206 on this
+  # transport's dataobj path), as loadCramTrackFromLocalData does in a
+  # Shiny app. The slots then hold transport paths and skip the url check.
+  if (is(track, "CramTrack")) {
+    local <- file.exists(c(track@cramUrl, track@indexUrl)) &
+      !grepl("^https?://", c(track@cramUrl, track@indexUrl), ignore.case = TRUE)
+    if (any(local) && !all(local))
+      stop("CramTrack: give the cram and its index both as local files or both as urls",
+           call. = FALSE)
+    if (all(local)) {
+      track@cramUrl <- igvShiny::serveLocalFile(tr$session, track@cramUrl)
+      track@indexUrl <- igvShiny::serveLocalFile(tr$session, track@indexUrl)
+      igvShiny::loadTrack(tr$session, tr$id, track,
+                          deleteTracksOfSameName = deleteTracksOfSameName)
+      return(invisible(""))
+    }
+  }
+
   # user-given urls must be http(s): a "tracks/..." or other relative url
   # has no meaning outside a Shiny app, and refusing it HERE, before the
   # loader, keeps the same-name track (removal goes first) and avoids the
