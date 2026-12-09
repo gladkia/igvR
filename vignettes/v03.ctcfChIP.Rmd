@@ -47,7 +47,7 @@ of the GATA2 gene.   We will
   - Read the indexed bam file into a GenomicAlignments object covering that region, and display it
   - Load and display a narrow peaks bedGraph track, precalculated by MACS2 processing of the bam file
   - Use the Biostrings::matchPWM method to identify regions in the displayed sequence which,
-    with at least 80% fidelity, match the CTCF motif, Jaspar 2018's MA0138.1, from MotifDb
+    with at least 80% fidelity, match the CTCF motif, JASPAR 2022's MA0139.1, from MotifDb
   - Display those scored motif matches
   - Load and display H3K4me3 histone marks from a bigwig file
   - Zoom in on a likely functional CTCF binding site downstream of GATA2, as suggested by

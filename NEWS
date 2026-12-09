@@ -1,7 +1,7 @@
 CHANGES IN VERSION 1.35.23
 -------------------------
 
-    o Vignettes v00-v08 rerun on the igvShiny widget, with 18 new
+    o Vignettes v00-v08 rerun on the igvShiny widget, with 17 new
       screenshots. v03 loads BSgenome.Hsapiens.UCSC.hg19 and MotifDb before
       using them; v03 and v06 raise visibilityWindow so their quantitative
       tracks draw in a 252 kb view; v07 names GWASTableTrack.

@@ -6,12 +6,13 @@ library(VariantAnnotation)
         # HTTP/2 servers send the header in lower case; after redirects
         # (-L) the last one is the file's
      file.length.raw.text <- tail(url.info[grep("^content-length:", url.info, ignore.case=TRUE)], 1)
+     if (length(file.length.raw.text) == 0) return(NA_real_)  # no header: size unknown
         # for instance:  "content-length: 16048144961\r"
      as.numeric(sub("\\r", "", strsplit(file.length.raw.text, ": ")[[1]][2]))
      }
 
   url.exists <- function(url){
-     url.data.size(url) > 0
+     isTRUE(url.data.size(url) > 0)
      }
 
 # The AMP-AD (NIA-1898) VCF subsets used here came from access-controlled
@@ -39,14 +40,15 @@ url2 <- "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data
 url.exists(url2)
 roi2 <- GRanges(seqnames="22", IRanges(start=1, end=50320248))
 vcf2 <- readVcf(url2, "hg38", roi2)
+   # roi2 reads chromosome 22, so show chr22
 setGenome(igv, "hg38")
-showGenomicRegion(igv, "chr2")
+showGenomicRegion(igv, "chr22")
 track <- VariantTrack("nstd186", vcf2, visibilityWindow=-1)
 displayTrack(igv, track)
 
 
 mtx.geno <- geno(vcf2)$GT
-dim(mtx.geno)  # 33 1894
+dim(mtx.geno)  # NULL: this structural-variant vcf has no genotype columns
 
 tbl.info <- as.data.frame(info(vcf2))
 dim(tbl.info)

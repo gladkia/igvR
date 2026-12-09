@@ -60,7 +60,7 @@ jobs:
       # Only the scheduled run files issues. A push that edits the checker
       # itself should fail loudly in the log without opening a ticket.
       - name: Report unreachable assets
-        if: steps.check.outputs.status != '0' && github.event_name == 'schedule'
+        if: steps.check.outputs.status == '1' && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
           REPORT: ${{ runner.temp }}/asset-url-report.md
@@ -84,4 +84,10 @@ jobs:
       # check that is red for everyone is a check nobody reads.
       - name: Fail the job when assets are unreachable
         if: steps.check.outputs.status != '0' && github.event_name != 'pull_request'
+        run: exit 1
+
+      # Exit 2: the checker found no URLs or lost a source directory. That is
+      # this repo's own breakage, so it fails pull requests too.
+      - name: Fail the job when the checker itself is broken
+        if: steps.check.outputs.status == '2'
         run: exit 1

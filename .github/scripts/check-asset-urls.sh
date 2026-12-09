@@ -11,7 +11,7 @@
 # cannot drift away from what the code actually requests.
 #
 # Usage: .github/scripts/check-asset-urls.sh [--markdown]
-# Exit:  0 all reachable, 1 at least one failed.
+# Exit:  0 all reachable, 1 at least one failed, 2 the scrape itself is broken.
 
 set -uo pipefail
 
@@ -37,6 +37,24 @@ placeholder_re='^https?://(example\.org|127\.0\.0\.1|localhost|a\.bed|b\.bed|\.\
 # answer both HEAD and the ranged GET with 403 - a permanent false failure.
 prose_re='^https?://(www\.elated\.com|www\.pnas\.org)/'
 
+# Assembled at run time from a base URL plus a file name (sprintf in
+# v02.customGenome.Rmd and inst/demos/customGenome.R), so the scrape only sees
+# the directory. Listed in full.
+composed_urls=(
+  https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa
+  https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai
+  https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3
+)
+
+# A missing source directory would shrink the scrape silently (grep's errors
+# are discarded below): stop instead.
+for src in "${sources[@]}"; do
+  if [[ ! -e "$src" ]]; then
+    echo "Source $src not found — the scrape is broken, not the assets." >&2
+    exit 2
+  fi
+done
+
 # Read into an array without mapfile — macOS still ships bash 3.2.
 urls=()
 while IFS= read -r url; do
@@ -53,12 +71,13 @@ done < <(
       # would report as permanent failures.
       grep -E '^https?://[^/]+/' |
       grep -E '/[^/]+\.[A-Za-z0-9]+$'
+    printf '%s\n' "${composed_urls[@]}"
   } | sort -u
 )
 
 if [[ ${#urls[@]} -eq 0 ]]; then
   echo "No URLs found — the scrape is broken, not the assets." >&2
-  exit 1
+  exit 2
 fi
 
 failed=()
