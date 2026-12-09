@@ -307,7 +307,12 @@ igvR <- function(portRange = NULL,
 #'
 #' @export
 setMethod("setBrowserWindowTitle", "igvR", function(obj, newTitle) {
-  invisible(.widgetRequest(obj, "setWindowTitle", list(title = newTitle)))
+  res <- .widgetRequest(obj, "setWindowTitle", list(title = newTitle))
+  # setGenome() re-renders the page with env$title; without this the
+  # new page goes back to the title igvR() was given
+  env <- obj@widgetTransport
+  env$title <- newTitle
+  invisible(res)
 }) # setBrowserWindowTitle
 
 #----------------------------------------------------------------------------------------------------
