@@ -22,6 +22,26 @@ closeTestTransport <- function(tr) {
   if (!is.null(tr)) try(tr$close(), silent = TRUE)
 }
 
+# saves the global seed and the RNG kinds; register the returned function
+# with on.exit(add = TRUE) at the START of a test, so the state is taken
+# before the test changes it. Transport closes go with after = FALSE: they
+# run first, because httpuv's stopServer() writes .Random.seed again
+saveRngState <- function() {
+  env <- globalenv()
+  had <- exists(".Random.seed", envir = env, inherits = FALSE)
+  seed <- get0(".Random.seed", envir = env, inherits = FALSE)
+  kinds <- if (!had) RNGkind()  # with a seed, its first element holds the kinds
+  function() {
+    if (had) {
+      assign(".Random.seed", seed, envir = env)
+    } else {
+      suppressWarnings(do.call(RNGkind, as.list(kinds)))
+      if (exists(".Random.seed", envir = env, inherits = FALSE))
+        rm(".Random.seed", envir = env)
+    }
+  }
+}
+
 pump <- function(seconds = 0.2) {
   deadline <- Sys.time() + seconds
   while (Sys.time() < deadline) httpuv::service(20)
@@ -407,14 +427,15 @@ test_that("Host and Origin checks are case-insensitive", {
   expect_false(igvR:::.transportHostOk("localhost:1235", 1234L))
 })
 
-# (httpuv::randomPort() itself draws from R's RNG, so .Random.seed moves anyway)
 test_that("token comes from a CSPRNG, not from R's RNG: set.seed does not fix it", {
+  restore <- saveRngState()
+  on.exit(restore(), add = TRUE)
   set.seed(1)
   tr1 <- startTestTransport()
-  on.exit(closeTestTransport(tr1))
+  on.exit(closeTestTransport(tr1), add = TRUE, after = FALSE)
   set.seed(1)
   tr2 <- startTestTransport()
-  on.exit(closeTestTransport(tr2), add = TRUE)
+  on.exit(closeTestTransport(tr2), add = TRUE, after = FALSE)
   expect_false(identical(tr1$token, tr2$token))
   expect_match(tr1$token, "^[0-9a-f]{40}$")
 })
@@ -465,10 +486,13 @@ openTestClient <- function(tr) {
   client
 }
 
-# finding 1: the in-memory BAM builder writes <f>.bam + <f>.bam.bai into
-# the shared root but the payload names only the BAM; igv.js then fetches
-# <bam URL>.bai from the private /tracks/ route. Both files must move.
-test_that("BAM track relocation moves the .bai sidecar with the BAM", {
+# finding 1: igv.js must reach both the in-memory BAM and its index through
+# this transport. Up to igvShiny 1.11.7 they were written to the shared
+# tracks root, the payload named only the BAM and igv.js derived
+# <bam URL>.bai, so both files had to move to the private /tracks/ route;
+# from 1.11.8 (igvShiny#216) both are named in the payload and served with
+# Range from /dataobj/. The test follows the URLs the payload carries.
+test_that("an in-memory BAM track and its index are served by the transport", {
   skip_if_not_installed("Rsamtools")
   skip_if_not_installed("rtracklayer")
   tr <- startTestTransport()
@@ -480,19 +504,31 @@ test_that("BAM track relocation moves the .bai sidecar with the BAM", {
       seqinfo = GenomeInfoDb::Seqinfo("chr1", seqlengths = 20000L))
   igvShiny::loadBamTrackFromLocalData(tr$session, tr$id, "hermesBam", gal,
       validateReference = FALSE)
-  files <- list.files(tr$tracksDir)
-  bams <- files[grepl("\\.bam$", files)]
-  expect_length(bams, 1L)
-  bam <- bams[1]
-  bai <- paste0(bam, ".bai")
-  root <- igvShiny::get_tracks_dir()
-  # neither file may remain in the shared root
-  expect_false(file.exists(file.path(root, bam)))
-  expect_false(file.exists(file.path(root, bai)))
-  expect_true(file.exists(file.path(tr$tracksDir, bai)))
-  # igv.js requests <bam URL>.bai from the private route: must be 200
-  expect_identical(curlStatus(paste0(tr$url, "tracks/", bam)), "200")
-  expect_identical(curlStatus(paste0(tr$url, "tracks/", bai)), "200")
+  frames <- lapply(tr$getOutbox(), jsonlite::fromJSON, simplifyVector = FALSE)
+  msgs <- Filter(function(f) is.character(f$message$bam), frames)
+  expect_length(msgs, 1L)
+  msg <- msgs[[1]]$message
+  origin <- sub("^(https?://[^/]+).*$", "\\1", tr$url)
+  absolute <- function(u) if (startsWith(u, "/")) paste0(origin, u) else paste0(tr$url, u)
+  bamUrl <- absolute(msg$bam)
+  indexUrl <- if (is.character(msg$index)) absolute(msg$index) else paste0(bamUrl, ".bai")
+  expect_true(curlStatus(bamUrl) %in% c("200", "206"), info = bamUrl)
+  expect_true(curlStatus(indexUrl) %in% c("200", "206"), info = indexUrl)
+  # /dataobj/ (1.11.8+) must honour Range: igv.js reads BAM and index in
+  # byte ranges, and a 200 with the whole file is what #216 fixed
+  for (u in c(bamUrl, indexUrl)[grepl("/dataobj/", c(bamUrl, indexUrl), fixed = TRUE)])
+    expect_identical(curlTransport(u, c("-r", "0-9", "-o", nullfile(),
+                                        "-w", "%{http_code}:%{size_download}")),
+                     "206:10", info = u)
+  # a file under tracks/ (1.11.7: the BAM and the .bai igv.js derives from
+  # it) must sit in this transport's own directory, not in the shared root
+  rel <- c(msg$bam, if (is.character(msg$index)) msg$index else paste0(msg$bam, ".bai"))
+  local <- Filter(function(u) startsWith(u, "tracks/"), rel)
+  for (u in local) {
+    f <- basename(u)
+    expect_true(file.exists(file.path(tr$tracksDir, f)), info = f)
+    expect_false(file.exists(file.path(igvShiny::get_tracks_dir(), f)), info = f)
+  }
 })
 
 # finding 2: file.rename() can return FALSE (e.g. cross-device); the
@@ -1025,4 +1061,71 @@ test_that("widget path: a lost reply times out instead of hanging", {
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   expect_true(elapsed >= 0.9 && elapsed < 5,
               info = sprintf("elapsed %.2fs", elapsed))
+})
+
+#----------------------------------------------------------------------------------------------------
+# Issue 74: the random port is drawn from R's RNG; starting a transport must
+# leave a script's set.seed() stream untouched
+
+test_that(".startTransport leaves the user's RNG stream as it found it", {
+  restore <- saveRngState()
+  on.exit(restore(), add = TRUE)
+  set.seed(1)
+  expected <- runif(3)
+  set.seed(1)
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr), add = TRUE, after = FALSE)
+  expect_identical(runif(3), expected)
+})
+
+test_that("a start keeps the user's cached Box-Muller normal, on return and on a late error", {
+  restore <- saveRngState()
+  on.exit(restore(), add = TRUE)
+  set.seed(1, normal.kind = "Box-Muller")
+  expected <- rnorm(2)
+
+  set.seed(1, normal.kind = "Box-Muller")
+  first <- rnorm(1)
+  tr <- startTestTransport()
+  closeTestTransport(tr)
+  expect_identical(c(first, rnorm(1)), expected)
+
+  # fail after the port is chosen, at the server bind
+  set.seed(1, normal.kind = "Box-Muller")
+  first <- rnorm(1)
+  local_mocked_bindings(.transportApp = function(...) stop("bind sentinel"))
+  expect_error(startTestTransport(), "bind sentinel")
+  expect_identical(c(first, rnorm(1)), expected)
+})
+
+test_that(".startTransport keeps the RNG kinds when there was no seed", {
+  # contract (#74): only a set.seed() stream is left untouched. Without a
+  # seed, httpuv's Rcpp calls initialise the stream (Randomize), as any Rcpp
+  # call would; what is kept is the user's choice of kinds
+  restore <- saveRngState()
+  on.exit(restore(), add = TRUE)
+  env <- globalenv()
+  RNGkind("L'Ecuyer-CMRG", "Box-Muller")
+  rm(".Random.seed", envir = env)
+  tr <- startTestTransport()
+  on.exit(closeTestTransport(tr), add = TRUE, after = FALSE)
+  expect_identical(RNGkind()[1:2], c("L'Ecuyer-CMRG", "Box-Muller"))
+})
+
+test_that("the viewer sees the user's seed as it was before the start", {
+  restore <- saveRngState()
+  on.exit(restore(), add = TRUE)
+  env <- globalenv()
+  set.seed(1)
+  userSeed <- get(".Random.seed", envir = env)
+  seen <- new.env()
+  old <- options(viewer = function(url) {
+    seen$seed <- get(".Random.seed", envir = env)
+    set.seed(999)
+  })
+  on.exit(options(old), add = TRUE)
+  go <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "chr1:1-20000")
+  tr <- igvR:::.startTransport(go, open = TRUE)
+  on.exit(closeTestTransport(tr), add = TRUE, after = FALSE)
+  expect_identical(seen$seed, userSeed)
 })

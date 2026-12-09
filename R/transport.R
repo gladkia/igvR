@@ -488,6 +488,27 @@
 } # .transportFinalizer
 
 #----------------------------------------------------------------------------------------------------
+# A free port, chosen without R's RNG (#74). httpuv::randomPort() picks
+# with sample(), i.e. from the user's set.seed() stream, so the candidates
+# come from OpenSSL and randomPort() only checks them: a one-port range
+# takes no sample() and refuses ports browsers block. httpuv's Rcpp calls
+# still read and write .Random.seed but draw nothing, so a seeded stream
+# and its kinds, Box-Muller cache included, are left as they were. Without
+# a seed they initialise the stream (Randomize: a new seed of the user's
+# kinds, a user-supplied generator's init), as any Rcpp call would; that
+# cannot be avoided from igvR, so the guarantee covers set.seed() only.
+.transportPort <- function(tries = 20L) {
+    for (i in seq_len(tries)) {
+        b <- as.integer(openssl::rand_bytes(2L))
+        p <- 1024L + (b[1] * 256L + b[2]) %% (49151L - 1024L + 1L)
+        port <- tryCatch(httpuv::randomPort(min = p, max = p, n = 1L),
+                         error = function(e) NULL)
+        if (!is.null(port)) return(port)
+    }
+    stop("igvR: no available port found after ", tries, " tries")
+} # .transportPort
+
+#----------------------------------------------------------------------------------------------------
 # Start a widget transport. Internal; not wired into igvR() in this stage.
 #
 # genomeOptions: output of igvShiny::parseAndValidateGenomeSpec()
@@ -539,7 +560,7 @@
     self$id <- id
     self$site <- site
     self$closed <- FALSE
-    self$port <- httpuv::randomPort()
+    self$port <- .transportPort()
 
     # live connection state, shared by the session stand-in and the
     # httpuv callbacks (which must never capture `self` -- see
