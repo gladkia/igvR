@@ -77,7 +77,7 @@ setCustomGenome(igv,
 # Configure and run an nginx webserver, with CORS and Byte-Range support
 
 If you work with a novel organism, or use a non-standard assembly, then the open source free [nginx
-web server](https://docs.nginx.com/nginx/admin-guide/installing-nginx/installing-nginx-open-source/?_ga=2.179640484.1012398307.1658611594-1156607707.1658611594)
+web server](https://docs.nginx.com/nginx/admin-guide/installing-nginx/installing-nginx-open-source/)
 is a good choice.   I have had some success with a simple Python Flask server, but
 recently ran into errors which I could not fix, and so switched to (and now recommend) nginx.
 
