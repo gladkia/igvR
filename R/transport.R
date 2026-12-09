@@ -457,7 +457,7 @@
     session$registerDataObj <- function(name, data, filterFunc) {
         assign(name, list(data = data, filterFunc = filterFunc),
                envir = conn$dataObjs)
-        sprintf("/%s/dataobj/%s", token, utils::URLencode(name, reserved = TRUE))
+        sprintf("/%s/dataobj/%s", token, utils::URLencode(name, reserved = TRUE, repeated = TRUE))
     }
     session$onSessionEnded <- function(callback) {
         conn$sessionEndCallbacks[[length(conn$sessionEndCallbacks) + 1L]] <- callback

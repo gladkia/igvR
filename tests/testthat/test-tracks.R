@@ -295,12 +295,13 @@ test_that("widget path: a CramTrack on local files is served with Range (IGVS-52
   on.exit(try(client$close(), silent = TRUE), add = TRUE)
   page <- trackPage(client)
 
-  # "#" and "?" are legal in file names and must not cut the served url
+  # "#", "%20" and "&" are legal in file names ("?" too, except on Windows)
+  # and must survive the served url unchanged
   dir <- tempfile()
   dir.create(dir)
-  cram <- file.path(dir, "sample#1.cram")
+  cram <- file.path(dir, "sample%20#1.cram")
   writeBin(as.raw(0:99), cram)
-  crai <- file.path(dir, "sample?1.crai")
+  crai <- file.path(dir, "sample 1&x.crai")
   writeBin(as.raw(100:149), crai)
   # one local, one url; a missing or directory index: refused before any
   # file is registered or anything goes out
