@@ -446,6 +446,29 @@ test_that("widget path: GWAS tracks send loadGwasTrackFlexibleSource", {
   expect_length(framesOfType(page, "igvR"), 0L)
 })
 
+test_that("widget path: a url VariantTrack is sent as one igv.js config", {
+  skip_if_not_installed("websocket")
+  w <- startTrackIgvR()
+  on.exit(closeTrackIgvR(w))
+  obj <- w$obj
+  client <- trackClient(igvR:::.widgetTransport(obj))
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- trackPage(client)
+
+  displayTrack(obj, VariantTrack("url vcf",
+                                 list(data = "https://example.org/x.vcf.gz",
+                                      index = "https://example.org/x.vcf.gz.tbi")))
+  displayTrack(obj, VariantTrack("no index",
+                                 list(data = "https://example.org/y.vcf", index = "")))
+  expect_true(trackPumpUntil(function() length(framesOfType(page, "loadTrackConfig")) == 2L))
+  sent <- framesOfType(page, "loadTrackConfig")
+  expect_identical(sent[[1]]$message$type, "variant")
+  expect_identical(sent[[1]]$message$url, "https://example.org/x.vcf.gz")
+  expect_identical(sent[[1]]$message$indexURL, "https://example.org/x.vcf.gz.tbi")
+  expect_identical(sent[[2]]$message$url, "https://example.org/y.vcf")
+  expect_false("indexURL" %in% names(sent[[2]]$message))
+})
+
 test_that("widget path: types that cannot work error clearly, nothing is sent", {
   skip_if_not_installed("websocket")
   w <- startTrackIgvR()
@@ -456,9 +479,23 @@ test_that("widget path: types that cannot work error clearly, nothing is sent", 
   on.exit(try(client$close(), silent = TRUE), add = TRUE)
   page <- trackPage(client)
 
+  # relative urls mean nothing outside a Shiny app, for the index too
+  urlVcf <- VariantTrack("url vcf", list(data = "tracks/x.vcf.gz", index = ""))
+  expect_error(displayTrack(obj, urlVcf), "'tracks/x.vcf.gz' is not supported")
   urlVcf <- VariantTrack("url vcf", list(data = "https://example.org/x.vcf.gz",
-                                         index = "https://example.org/x.vcf.gz.tbi"))
-  expect_error(displayTrack(obj, urlVcf), "VariantTrack from a url")
+                                         index = "x.vcf.gz.tbi"))
+  expect_error(displayTrack(obj, urlVcf), "'x.vcf.gz.tbi' is not supported")
+  urlVcf <- VariantTrack("url vcf", list(data = "https://", index = ""))
+  expect_error(displayTrack(obj, urlVcf), "'https://' is not supported")
   expect_error(displayTrack(obj, "not a track"), "Track object")
-  expect_length(page$frames, 0L)
+  # frames arrive in order: once a later track is in, a frame from the refused
+  # calls would be in too
+  vcfTrack <- VariantTrack("vcf object", VariantAnnotation::readVcf(
+    system.file("extdata", "ex2.vcf", package = "VariantAnnotation"), "hg19"))
+  vcfTrack@vcf.url <- list(data = "unused.vcf", index = "")   # ignored: it has the object
+  displayTrack(obj, vcfTrack)
+  expect_true(trackPumpUntil(function() length(framesOfType(page, "loadVcfTrack")) == 1L))
+  removed <- framesOfType(page, "removeTracksByName")
+  expect_identical(unlist(lapply(removed, function(f) f$message$trackNames)), "vcf object")
+  expect_length(framesOfType(page, "loadTrackConfig"), 0L)
 })

@@ -25,9 +25,9 @@ display the specified track in igv
 The track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
 deleteTracksOfSameName = ...)}, which sends igvShiny's own message to the
 igvShiny.js handler of the track's class; like igvShiny's senders this does
-not wait for the browser to finish rendering. Types igvShiny cannot load
-through the transport raise a clear error naming the type: a url
-\code{VariantTrack} (igvShiny has no browser handler for url vcf tracks).
+not wait for the browser to finish rendering. A \code{VariantTrack} built
+from urls is read by igv.js itself, so the host must allow cross-origin
+requests (CORS).
 MotifDb-named annotation elements get a motif logo png written into the
 object's own tracks directory (needs the suggested packages MotifDb and
 seqLogo); click popups over them are enabled with
