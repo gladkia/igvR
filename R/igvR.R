@@ -780,6 +780,8 @@ setMethod("setTrackClickFunction", "igvR", function(session, id, javascriptFunct
   value <- .positionalArg(id, javascriptFunction, "javascriptFunction")
   tr <- .widgetTransportRequired(session)
   igvShiny::setTrackClickFunction(tr$session, tr$id, value)
+  # the caller's function (or none) replaced the motif logo popups
+  tr$motifPopups <- FALSE
   invisible("")
 })
 
@@ -920,18 +922,23 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
          "igvShiny has no browser handler for url vcf tracks (later stage)")
 
   # motif-logo names: draw each MotifDb pwm as a png into this object's own
-  # tracks directory and point the name at it ("tracks/<file>.png");
-  # enableMotifLogoPopups() turns clicks on those elements into logo popups
+  # tracks directory and remember it under the element's name, which stays the
+  # label; enableMotifLogoPopups() turns clicks on those elements into popups
   if (is(track, "DataFrameAnnotationTrack") && !is(track, "BedpeInteractionsTrack") &&
       "name" %in% colnames(track@coreObject) &&
       any(grepl("^MotifDb::", track@coreObject$name, ignore.case = TRUE))) {
     missing <- c("MotifDb", "seqLogo")
     missing <- missing[!vapply(missing, requireNamespace, logical(1), quietly = TRUE)]
     if (length(missing)) {
-      message(sprintf(paste0("motif logo images not drawn: install the suggested package(s) %s; ",
-                             "the MotifDb names stay as they are"), toString(missing)))
+      message(sprintf("motif logo images not drawn: install the suggested package(s) %s",
+                      toString(missing)))
     } else {
-      track@coreObject <- .writeMotifLogoImages(track@coreObject, tr$tracksDir)
+      motifs <- setdiff(as.character(track@coreObject$name), names(tr$motifLogos))
+      logos <- .writeMotifLogoImages(motifs, tr$tracksDir)
+      tr$motifLogos <- c(tr$motifLogos, logos)
+      # the installed popup function carries the logos known when it was sent
+      if (length(logos) && isTRUE(tr$motifPopups))
+        .sendMotifLogoFunction(tr)
     }
   }
 
@@ -1229,28 +1236,43 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 })
 
 #----------------------------------------------------------------------------------------------------
-# motif logo pngs for a bed-like table: every name matching "^MotifDb::"
-# (case-insensitive) names a MotifDb pwm; draw it into dir (the object's own
-# tracks directory) and point the name at the page-relative url
-# "tracks/<file>.png". Unknown motif ids (lookup returns NULL) and other
-# names are kept. The png device is closed by on.exit, so a failing draw
-# never leaves a device open.
-.writeMotifLogoImages <- function(tbl, dir, lookup = function(id) MotifDb::MotifDb[[id]]) {
-  # a factor column cannot take the "tracks/<file>.png" values written below
-  if (is.factor(tbl$name))
-    tbl$name <- as.character(tbl$name)
-  rows <- grep("^MotifDb::", tbl$name, ignore.case = TRUE)
-  for (i in rows) {
-    motifId <- sub("^MotifDb::", "", tbl$name[i], ignore.case = TRUE)
-    pwm <- lookup(motifId)
+# motif logo pngs: every distinct name matching "^MotifDb::" (case-insensitive)
+# names a MotifDb pwm; draw it into dir (the object's own tracks directory).
+# Returns the page-relative urls "tracks/<file>.png", named by the element
+# names. Unknown motif ids (lookup returns NULL) and other names are left out.
+.writeMotifLogoImages <- function(elementNames, dir,
+                                  lookup = function(id) MotifDb::MotifDb[[id]]) {
+  logos <- character()
+  for (name in unique(grep("^MotifDb::", elementNames, ignore.case = TRUE, value = TRUE))) {
+    pwm <- lookup(sub("^MotifDb::", "", name, ignore.case = TRUE))
     if (is.null(pwm))
       next
     file <- tempfile(tmpdir = dir, fileext = ".png")
     .drawMotifLogo(pwm, file)
-    tbl$name[i] <- file.path("tracks", basename(file))
+    logos[[name]] <- file.path("tracks", basename(file))
   }
-  tbl
+  logos
 } # .writeMotifLogoImages
+
+# the track-click function behind enableMotifLogoPopups(): the logo of the
+# clicked element's name, else the default popover. igv.js 3.8.4 labels that
+# field "Name" in popoverData, so compare lowercased.
+.sendMotifLogoFunction <- function(tr) {
+  # "{}", not "[]", when there are none: an array owns "length"
+  logos <- if (length(tr$motifLogos))
+    jsonlite::toJSON(as.list(tr$motifLogos), auto_unbox = TRUE) else "{}"
+  body <- paste(
+    sprintf("var logos = %s;", logos),
+    "var entry = (popoverData || []).find(function(i){",
+    "  return typeof i.name === \"string\" && i.name.toLowerCase() === \"name\" &&",
+    "    Object.prototype.hasOwnProperty.call(logos, i.value);",
+    "});",
+    "if (entry) return \"<img src='\" + logos[entry.value] + \"' width='300'/>\";",
+    "return undefined;",
+    collapse = " ")
+  igvShiny::setTrackClickFunction(tr$session, tr$id,
+                                  list(arguments = "track, popoverData", body = body))
+} # .sendMotifLogoFunction
 
 # one logo, one device: on.exit closes it on success and on a failing draw
 .drawMotifLogo <- function(pwm, file) {
@@ -1314,23 +1336,11 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 #'
 setMethod("enableMotifLogoPopups", "igvR", function(obj, status) {
   checkmate::assert_flag(status)
-  fn <- NULL
-  if (status) {
-    # the name column of a MotifDb element carries "tracks/<file>.png"
-    # (written by displayTrack); show that logo, else the default popover.
-    # igv.js 3.8.4 labels that field "Name" in popoverData, so compare lowercased
-    body <- paste(
-      "var entry = (popoverData || []).find(function(i){",
-      "  return typeof i.name === \"string\" && i.name.toLowerCase() === \"name\" &&",
-      "    typeof i.value === \"string\" &&",
-      "    i.value.startsWith(\"tracks/\") && i.value.endsWith(\".png\");",
-      "});",
-      "if (entry) return \"<img src='\" + entry.value + \"' width='300'/>\";",
-      "return undefined;",
-      collapse = " ")
-    fn <- list(arguments = "track, popoverData", body = body)
-  }
-  setTrackClickFunction(obj, fn)
+  if (!status)
+    return(setTrackClickFunction(obj, NULL))
+  tr <- .widgetTransportRequired(obj)
+  .sendMotifLogoFunction(tr)
+  tr$motifPopups <- TRUE
   invisible("")
 })
 #----------------------------------------------------------------------------------------------------

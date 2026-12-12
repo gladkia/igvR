@@ -1,3 +1,15 @@
+CHANGES IN VERSION 1.35.26
+-------------------------
+
+    o The widget takes the full width of the page instead of a fixed 960
+      pixels, so tracks and their menus are no longer cut off in a narrow
+      Viewer pane.
+    o Elements named "MotifDb::..." keep that name as their label; it used to
+      be replaced by the path of the logo image ("tracks/file....png").
+      enableMotifLogoPopups() finds the logo by the name, and each motif is
+      drawn once.
+    o inst/demos/bamFile.R sets hg19, the genome tumor.bam is aligned to.
+
 CHANGES IN VERSION 1.35.25
 -------------------------
 

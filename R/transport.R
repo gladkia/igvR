@@ -524,7 +524,8 @@
                             shimFile = system.file(package = "igvR",
                                                    "transport", "shim.js")) {
     stopifnot(file.exists(shimFile))
-    widget <- igvShiny::igvShiny(genomeOptions, elementId = id, height = "600px")
+    widget <- igvShiny::igvShiny(genomeOptions, elementId = id,
+                                 width = "100%", height = "600px")
 
     # page + widget dependencies (htmlwidgets.js, igv.min.js, igvShiny.js)
     # under lib/; selfcontained = FALSE needs no pandoc. Everything the
