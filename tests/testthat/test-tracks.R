@@ -485,6 +485,17 @@ test_that("widget path: types that cannot work error clearly, nothing is sent", 
   urlVcf <- VariantTrack("url vcf", list(data = "https://example.org/x.vcf.gz",
                                          index = "x.vcf.gz.tbi"))
   expect_error(displayTrack(obj, urlVcf), "'x.vcf.gz.tbi' is not supported")
+  urlVcf <- VariantTrack("url vcf", list(data = "https://", index = ""))
+  expect_error(displayTrack(obj, urlVcf), "'https://' is not supported")
   expect_error(displayTrack(obj, "not a track"), "Track object")
-  expect_length(page$frames, 0L)
+  # frames arrive in order: once a later track is in, a frame from the refused
+  # calls would be in too
+  vcfTrack <- VariantTrack("vcf object", VariantAnnotation::readVcf(
+    system.file("extdata", "ex2.vcf", package = "VariantAnnotation"), "hg19"))
+  vcfTrack@vcf.url <- list(data = "unused.vcf", index = "")   # ignored: it has the object
+  displayTrack(obj, vcfTrack)
+  expect_true(trackPumpUntil(function() length(framesOfType(page, "loadVcfTrack")) == 1L))
+  removed <- framesOfType(page, "removeTracksByName")
+  expect_identical(unlist(lapply(removed, function(f) f$message$trackNames)), "vcf object")
+  expect_length(framesOfType(page, "loadTrackConfig"), 0L)
 })

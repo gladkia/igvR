@@ -33,7 +33,7 @@ if (!requireNamespace("BiocManager", quietly = TRUE))
 BiocManager::install("igvR")
 ```
 
-Development version from GitHub (needs igvShiny 1.11.7 or later):
+Development version from GitHub (needs igvShiny 1.11.18 or later):
 
 ```r
 BiocManager::install(c("gladkia/igvShiny", "gladkia/igvR"))
@@ -66,7 +66,7 @@ saveToSVG(igv, "myc.svg")
 - **Quantitative tracks** (bedGraph-like) from data.frames, `GRanges` and UCSC
   bedGraph, with autoscale or a fixed range
 - **Alignments:** `GAlignments` objects, remote BAM and CRAM
-- **Variants:** `VCF` objects from VariantAnnotation
+- **Variants:** `VCF` objects from VariantAnnotation, or the url of a vcf file and its index
 - **GWAS** tracks from tables or URLs, and **BEDPE** interaction tracks
 - **Navigation and layout:** `showGenomicRegion()`, `zoomIn()`/`zoomOut()`,
   `setTrackHeight()`, `showTrackLabels()`, `removeTracksByName()`

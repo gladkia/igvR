@@ -907,9 +907,12 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
     if (!is(track, cls)) next
     # a table-backed GFF3 track ignores its url slots (as igvShiny does)
     if (cls == "GFF3Track" && NROW(track@tbl) > 0) next
+    # likewise a VariantTrack holding a VCF object
+    if (cls == "VariantTrack" && !is.null(track@vcf.obj)) next
     urls <- unlist(lapply(urlSlots[[cls]], function(sl) methods::slot(track, sl)))
     urls <- urls[!is.na(urls) & nzchar(urls)]
-    bad <- urls[!grepl("^https?://", urls, ignore.case = TRUE)]
+    # a host too: "https://" alone would remove the same-name track for nothing
+    bad <- urls[!grepl("^https?://[^/[:space:]]", urls, ignore.case = TRUE)]
     if (length(bad))
       stop(sprintf(paste0("url '%s' is not supported on the widget transport: ",
                           "give an http(s) url or a local-file track"), bad[1]),
