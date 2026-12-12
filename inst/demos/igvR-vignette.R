@@ -106,15 +106,6 @@ for(i in seq_len(length(histone.tracks))){
 
 
 
-## ----adniVCF,  results='hide'--------------------------------------------
-vcfFilename <- system.file(package="igvR", "extdata", "mef2c-4kb.vcf")
-vcf <- readVcf(vcfFilename, "hg19")
-track.vcf <- VariantTrack("AMPAD VCF", vcf, trackHeight=1000)
-Sys.sleep(5)
-displayTrack(igv, track.vcf)
-Sys.sleep(10)  # allow plenty of time for this to complete, and the track to appear, before ending this chunk
-
-
 ## ----sessionInfo---------------------------------------------------------
 sessionInfo()
 

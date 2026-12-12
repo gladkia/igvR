@@ -1,3 +1,10 @@
+CHANGES IN VERSION 1.35.25
+-------------------------
+
+    o Removed inst/extdata/mef2c-4kb.vcf, whose source is not documented, and
+      the igvR-vignette.R demo step that read it. vcfDemo.R shows a
+      VariantTrack with the 1000 Genomes file shipped with VariantAnnotation.
+
 CHANGES IN VERSION 1.35.24
 -------------------------
 
