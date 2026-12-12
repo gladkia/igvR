@@ -927,14 +927,21 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   if (is(track, "DataFrameAnnotationTrack") && !is(track, "BedpeInteractionsTrack") &&
       "name" %in% colnames(track@coreObject) &&
       any(grepl("^MotifDb::", track@coreObject$name, ignore.case = TRUE))) {
+    elements <- as.character(track@coreObject$name)
+    # igv.js splits bed lines at any whitespace, and a few MotifDb names hold
+    # a space: it would cut the label and shift the columns after it
+    labels <- ifelse(grepl("^MotifDb::", elements, ignore.case = TRUE),
+                     gsub("\\s+", "_", elements), elements)
+    track@coreObject$name <- labels
     missing <- c("MotifDb", "seqLogo")
     missing <- missing[!vapply(missing, requireNamespace, logical(1), quietly = TRUE)]
     if (length(missing)) {
       message(sprintf("motif logo images not drawn: install the suggested package(s) %s",
                       toString(missing)))
     } else {
-      motifs <- setdiff(as.character(track@coreObject$name), names(tr$motifLogos))
-      logos <- .writeMotifLogoImages(motifs, tr$tracksDir)
+      logos <- .writeMotifLogoImages(elements[!labels %in% names(tr$motifLogos)],
+                                     tr$tracksDir)
+      names(logos) <- labels[match(names(logos), elements)]
       tr$motifLogos <- c(tr$motifLogos, logos)
       # the installed popup function carries the logos known when it was sent
       if (length(logos) && isTRUE(tr$motifPopups))
@@ -1299,7 +1306,10 @@ setMethod("saveToSVG", "igvR", function(session, id, requestId = NULL) {
 #' them. The suggested packages MotifDb and seqLogo are needed to draw the logos.
 #'
 #' Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
-#'               It only works with DataFrameAnnotationTrack objects (for now)
+#'               It only works with DataFrameAnnotationTrack objects (for now).
+#'               \code{setGenome} opens a new page without track-click functions: enable the popups
+#'               again after it.  \code{enableMotifLogoPopups(igv, FALSE)} also removes a function
+#'               set with \code{setTrackClickFunction}, and igv.js shows its default popover.
 #'
 #' @rdname enableMotifLogoPopups
 #' @aliases enableMotifLogoPopups

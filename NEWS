@@ -6,8 +6,8 @@ CHANGES IN VERSION 1.35.26
       Viewer pane.
     o Elements named "MotifDb::..." keep that name as their label; it used to
       be replaced by the path of the logo image ("tracks/file....png").
-      enableMotifLogoPopups() finds the logo by the name, and each motif is
-      drawn once.
+      enableMotifLogoPopups() finds the logo by the name, and each name is
+      drawn once. Spaces in such names are shown as "_".
     o inst/demos/bamFile.R sets hg19, the genome tumor.bam is aligned to.
 
 CHANGES IN VERSION 1.35.25

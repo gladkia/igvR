@@ -152,11 +152,22 @@ test_that("displayTrack keeps MotifDb names as labels and draws their logos", {
   expect_length(clicks(), 2L)
   for (m in c(motif, motif2))
     expect_match(clicks()[[2]]$message$body, tr$motifLogos[[m]], fixed = TRUE)
+  # a name with a space: igv.js would cut it there, so label and key hold "_"
+  spaced <- "MotifDb::Hsapiens-JASPAR_2014-JUN (var.2)-MA0489.1"
+  tbl$name <- c(spaced, "a b")
+  displayTrack(obj, DataFrameAnnotationTrack("spaced", tbl))
+  beds <- Filter(function(m) identical(m$type, "loadBedTrackFromFile"), sent$msgs)
+  label <- gsub(" ", "_", spaced, fixed = TRUE)
+  bedPath <- file.path(igvShiny::get_tracks_dir(),
+                       basename(beds[[length(beds)]]$message$bedFilepath))
+  expect_identical(read.table(bedPath, sep = "\t")$V4, c(label, "a b"))
+  expect_true(label %in% names(tr$motifLogos))
+  expect_length(clicks(), 3L)
   # the user's own function is not replaced by a later track
   setTrackClickFunction(obj, list(arguments = "", body = "return 'mine';"))
   tr$motifLogos <- NULL
   displayTrack(obj, track)
-  expect_length(clicks(), 3L)
+  expect_length(clicks(), 4L)
   for (m in Filter(function(m) identical(m$type, "loadBedTrackFromFile"), sent$msgs))
     unlink(file.path(igvShiny::get_tracks_dir(), basename(m$message$bedFilepath)))
 })
