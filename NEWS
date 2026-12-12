@@ -1,3 +1,10 @@
+CHANGES IN VERSION 1.35.28
+-------------------------
+
+    o "MotifDb::..." names that hold a space are shown as they are, no longer
+      with "_" in its place. Names with spaces are no longer cut in any
+      annotation track. Requires igvShiny 1.11.19.
+
 CHANGES IN VERSION 1.35.27
 -------------------------
 
