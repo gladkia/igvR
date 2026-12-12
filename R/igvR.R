@@ -926,20 +926,14 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
       "name" %in% colnames(track@coreObject) &&
       any(grepl("^MotifDb::", track@coreObject$name, ignore.case = TRUE))) {
     elements <- as.character(track@coreObject$name)
-    # igv.js splits bed lines at any whitespace, and a few MotifDb names hold
-    # a space: it would cut the label and shift the columns after it
-    labels <- ifelse(grepl("^MotifDb::", elements, ignore.case = TRUE),
-                     gsub("\\s+", "_", elements), elements)
-    track@coreObject$name <- labels
     missing <- c("MotifDb", "seqLogo")
     missing <- missing[!vapply(missing, requireNamespace, logical(1), quietly = TRUE)]
     if (length(missing)) {
       message(sprintf("motif logo images not drawn: install the suggested package(s) %s",
                       toString(missing)))
     } else {
-      logos <- .writeMotifLogoImages(elements[!labels %in% names(tr$motifLogos)],
+      logos <- .writeMotifLogoImages(setdiff(elements, names(tr$motifLogos)),
                                      tr$tracksDir)
-      names(logos) <- labels[match(names(logos), elements)]
       tr$motifLogos <- c(tr$motifLogos, logos)
       # the installed popup function carries the logos known when it was sent
       if (length(logos) && isTRUE(tr$motifPopups))

@@ -33,7 +33,7 @@ if (!requireNamespace("BiocManager", quietly = TRUE))
 BiocManager::install("igvR")
 ```
 
-Development version from GitHub (needs igvShiny 1.11.18 or later):
+Development version from GitHub (needs igvShiny 1.11.19 or later):
 
 ```r
 BiocManager::install(c("gladkia/igvShiny", "gladkia/igvR"))
