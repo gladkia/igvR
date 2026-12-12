@@ -1131,3 +1131,11 @@ test_that("the viewer sees the user's seed as it was before the start", {
   on.exit(closeTestTransport(tr), add = TRUE, after = FALSE)
   expect_identical(seen$seed, userSeed)
 })
+
+test_that("the widget fills the page width", {
+  spec <- igvShiny::parseAndValidateGenomeSpec("hg38", initialLocus = "all")
+  tr <- igvR:::.startTransport(spec)
+  on.exit(tr$close(), add = TRUE)
+  html <- paste(readLines(file.path(tr$site, "index.html"), warn = FALSE), collapse = "\n")
+  expect_match(html, "id=\"igvR\"[^>]*style=\"width:100%;height:600px;\"")
+})

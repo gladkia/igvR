@@ -30,7 +30,10 @@ tracks directory; this method installs the track-click function that shows
 them. The suggested packages MotifDb and seqLogo are needed to draw the logos.
 
 Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
-              It only works with DataFrameAnnotationTrack objects (for now)
+              It only works with DataFrameAnnotationTrack objects (for now).
+              \code{setGenome} opens a new page without track-click functions: enable the popups
+              again after it.  \code{enableMotifLogoPopups(igv, FALSE)} also removes a function
+              set with \code{setTrackClickFunction}, and igv.js shows its default popover.
 }
 \examples{
 if (interactive()) {
