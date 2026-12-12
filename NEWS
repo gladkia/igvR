@@ -1,3 +1,9 @@
+CHANGES IN VERSION 1.35.27
+-------------------------
+
+    o displayTrack() shows a VariantTrack built from the urls of a vcf and
+      its index; igv.js reads the file directly. Requires igvShiny 1.11.18.
+
 CHANGES IN VERSION 1.35.26
 -------------------------
 

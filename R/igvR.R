@@ -800,9 +800,9 @@ setMethod("setTrackClickFunction", "igvR", function(session, id, javascriptFunct
 #' @details The track is handed to \code{igvShiny::loadTrack(tr$session, tr$id, track,
 #' deleteTracksOfSameName = ...)}, which sends igvShiny's own message to the
 #' igvShiny.js handler of the track's class; like igvShiny's senders this does
-#' not wait for the browser to finish rendering. Types igvShiny cannot load
-#' through the transport raise a clear error naming the type: a url
-#' \code{VariantTrack} (igvShiny has no browser handler for url vcf tracks).
+#' not wait for the browser to finish rendering. A \code{VariantTrack} built
+#' from urls is read by igv.js itself, so the host must allow cross-origin
+#' requests (CORS).
 #' MotifDb-named annotation elements get a motif logo png written into the
 #' object's own tracks directory (needs the suggested packages MotifDb and
 #' seqLogo); click popups over them are enabled with
@@ -901,6 +901,7 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
   urlSlots <- list(RemoteAlignmentTrack = c("bamUrl", "bamIndex"),
                    CramTrack = c("cramUrl", "indexUrl"),
                    GFF3Track = c("url", "indexURL"),
+                   VariantTrack = "vcf.url",   # a list: data and index
                    GWASUrlTrack = "coreObject")
   for (cls in names(urlSlots)) {
     if (!is(track, cls)) next
@@ -914,12 +915,6 @@ setMethod("displayTrack", "igvR", function(obj, track, deleteTracksOfSameName = 
                           "give an http(s) url or a local-file track"), bad[1]),
            call. = FALSE)
   }
-
-  # a url VariantTrack: igvShiny's loadTrack refuses it (no browser
-  # handler for url vcf tracks yet, m1 Q10 / m2 stage 5)
-  if (is(track, "VariantTrack") && is.null(track@vcf.obj))
-    stop("VariantTrack from a url is not supported on the widget transport: ",
-         "igvShiny has no browser handler for url vcf tracks (later stage)")
 
   # motif-logo names: draw each MotifDb pwm as a png into this object's own
   # tracks directory and remember it under the element's name, which stays the
