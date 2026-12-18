@@ -1180,3 +1180,26 @@ test_that("IGVS-57: a page that leaves its socket is not reopened via viewer", {
   # no viewer call for the new URL; only the lost-tab reopen of the old one
   expect_identical(w$seen$urls, c(old$url, old$url))
 })
+
+test_that("IGVS-57: an interrupt inside the fallback viewer call reopens old", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  old <- igvR:::.widgetTransport(w$obj)
+  client <- navClient(old)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  seen <- character(0)
+  opts <- options(igvR.navWait = 0.3, viewer = function(url, ...) {
+    seen <<- c(seen, url)
+    if (!identical(url, old$url))
+      stop(structure(class = c("interrupt", "condition"), list(message = "")))
+  })
+  on.exit(options(opts), add = TRUE)
+  res <- tryCatch(setGenome(w$obj, "hg19"),
+                  interrupt = function(e) "interrupted")
+  expect_identical(res, "interrupted")
+  expect_identical(igvR:::.widgetTransport(w$obj), old)
+  # the viewer showed the new page, so it gets the old one back
+  expect_length(seen, 2L)
+  expect_identical(seen[2], old$url)
+})
