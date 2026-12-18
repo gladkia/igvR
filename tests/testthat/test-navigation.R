@@ -962,3 +962,24 @@ test_that("IGVS-57: setGenome right after igvR() waits for the page", {
   expect_identical(w$seen$urls, old$url)
   expect_true(isTRUE(old$closed))
 })
+
+test_that("IGVS-57: a second interrupt during rollback still restores", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  old <- igvR:::.widgetTransport(obj)
+  client <- navClient(old)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  intr <- function(...) {
+    stop(structure(class = c("interrupt", "condition"), list(message = "")))
+  }
+  # Esc during the wait, and again during the rollback's pump
+  local_mocked_bindings(.waitForInput = intr)
+  local_mocked_bindings(service = intr, .package = "httpuv")
+  got <- tryCatch(setGenome(obj, "hg19"),
+                  interrupt = function(e) "interrupted")
+  expect_identical(got, "interrupted")
+  expect_identical(igvR:::.widgetTransport(obj), old)
+  expect_false(isTRUE(old$closed))
+})

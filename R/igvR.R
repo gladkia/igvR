@@ -119,7 +119,8 @@
   # roll back too
   done <- FALSE
   on.exit(if (!done) {
-    if (connected) {
+    # best effort: a second Esc here must not skip the cleanup below
+    if (connected) tryCatch({
       # send the tab back to the old URL: over the NEW transport's
       # socket when the tab already moved there, otherwise over the old
       # one (still open). Pump briefly so the frame reaches the browser
@@ -138,7 +139,7 @@
         deadline <- Sys.time() + 0.5
         while (Sys.time() < deadline) httpuv::service(20)
       }
-    }
+    }, interrupt = function(e) NULL)
     tr$close()
     env$transport <- old
   })
