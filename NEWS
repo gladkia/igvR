@@ -1,8 +1,8 @@
 CHANGES IN VERSION 1.35.30
 -------------------------
 
-    o Fix genome switching in the Positron Viewer by opening the new page
-      when the shown page ignores navigation (option igvR.navWait, 3 s)
+    o Fix genome switching in the Positron Viewer when the shown page
+      ignores navigation (igvR.navWait, 3 s)
 
 CHANGES IN VERSION 1.35.29
 -------------------------
