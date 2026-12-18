@@ -26,8 +26,8 @@ kept. The wait is bounded by \code{getOption("igvR.timeout", 30)}. The open
 tab moves to the new page; a new tab or viewer page opens only when none is
 connected. Right after \code{igvR()} the first page may still be loading:
 it is waited for up to \code{getOption("igvR.pageWait", 10)} seconds. If
-the switch fails, the tab returns to the old genome, reloaded: tracks and
-locus shown before the call are not restored.
+the switch fails after the tab has moved, the tab returns to the old genome,
+reloaded: tracks and locus shown before the call are not restored.
 }
 \examples{
 if (interactive()) {

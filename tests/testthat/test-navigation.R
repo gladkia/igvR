@@ -1040,3 +1040,56 @@ test_that("IGVS-57: a page that never connects is waited for only once", {
   expect_gte(t1, 0.4)
   expect_lt(t2, 0.2)
 })
+
+test_that("IGVS-57: rollback waits for a tab still on its way to the new page", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  old <- igvR:::.widgetTransport(obj)
+  client <- navClient(old)
+  st <- new.env(parent = emptyenv())
+  st$back <- character(0)
+  st$new <- NULL
+  # the switch fails at once; rollback starts while the tab is still on
+  # the old socket, which closes 0.15 s in; the new page connects at 0.6 s
+  client$onMessage(function(event) {
+    frame <- jsonlite::fromJSON(event$data)
+    tr <- igvR:::.widgetTransport(obj)
+    if (!identical(frame$type, "navigate") ||
+        identical(frame$message$url, old$url))
+      return()
+    # still on the old socket when rollback starts, gone right after
+    later::later(function() try(client$close(), silent = TRUE), 0.15)
+    later::later(function() {
+      st$new <- tryCatch(navClient(tr),
+                         error = function(e) NULL)
+      if (is.null(st$new))
+        return()
+      st$new$onMessage(function(ev) {
+        f <- jsonlite::fromJSON(ev$data)
+        if (identical(f$type, "navigate"))
+          st$back <- c(st$back, f$message$url)
+      })
+    }, 0.6)
+  })
+  on.exit({
+    try(client$close(), silent = TRUE)
+    if (!is.null(st$new)) try(st$new$close(), silent = TRUE)
+  }, add = TRUE)
+  local_mocked_bindings(.waitForInput = function(tr, ...) {
+    deadline <- Sys.time() + 0.1 # let the forward frame reach the tab
+    while (Sys.time() < deadline) httpuv::service(20)
+    stop("timed out")
+  })
+  err <- tryCatch({
+    setGenome(obj, "hg19")
+    NULL
+  }, error = function(e) conditionMessage(e))
+  expect_identical(err, "timed out")
+  expect_identical(igvR:::.widgetTransport(obj), old)
+  navPumpUntil(function() length(st$back) >= 1L)
+  expect_identical(st$back, old$url)
+  # the tab was found, so no extra viewer page
+  expect_identical(w$seen$urls, old$url)
+})

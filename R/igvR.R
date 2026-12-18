@@ -101,11 +101,11 @@
 # while we pump, so both sockets are checked on every turn and the back
 # frame goes once to each that shows up. A forward frame still queued for
 # a page that never took it is dropped, or a reopened old page would drain
-# it and jump to the closed new server. No socket within `wait` seconds:
-# the tab is lost, the old URL opens in the viewer again. On success the
-# loop runs `flush` seconds more so the frame leaves before the new server
-# stops. The returned page shows the old genome afresh: locus and tracks
-# of the old session are not replayed (IGVS-57, accepted).
+# it and jump to the closed new server. The search runs `wait` seconds,
+# cut to `flush` once the new socket got the frame; a tab on neither
+# socket at the end is lost, and the old URL opens in the viewer again.
+# The returned page shows the old genome afresh: locus and tracks of the
+# old session are not replayed (IGVS-57, accepted).
 .sendTabBack <- function(old, tr, wait = 2, flush = 0.3) {
   old$dropQueued("navigate")
   back <- list(url = old$url)
@@ -120,13 +120,15 @@
       old$session$sendCustomMessage("navigate", back)
       sent[["old"]] <- TRUE
     }
-    if (any(sent) && deadline > Sys.time() + flush)
+    # only the new socket ends the search early: a frame sent to the old
+    # one may reach a page that is already leaving for the new URL
+    if (sent[["new"]] && deadline > Sys.time() + flush)
       deadline <- Sys.time() + flush
     if (Sys.time() >= deadline)
       break
     httpuv::service(20)
   }
-  if (!any(sent))
+  if (!sent[["new"]] && is.null(old$getWs()))
     getOption("viewer", utils::browseURL)(old$url)
   invisible(sent)
 } # .sendTabBack
@@ -473,8 +475,8 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 #' tab moves to the new page; a new tab or viewer page opens only when none is
 #' connected. Right after \code{igvR()} the first page may still be loading:
 #' it is waited for up to \code{getOption("igvR.pageWait", 10)} seconds. If
-#' the switch fails, the tab returns to the old genome, reloaded: tracks and
-#' locus shown before the call are not restored.
+#' the switch fails after the tab has moved, the tab returns to the old genome,
+#' reloaded: tracks and locus shown before the call are not restored.
 #'
 #' @export
 #'
@@ -525,8 +527,9 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #' remote URLs stay remote, local files are served from the object's own tracks
 #' directory. The widget is re-rendered as in \code{\link{setGenome}}: the
 #' open tab moves to a new transport, the wait is bounded by
-#' \code{getOption("igvR.timeout", 30)}, and a failed switch returns the tab to
-#' the old genome without its tracks and locus. Arguments igvShiny's
+#' \code{getOption("igvR.timeout", 30)}, and a switch that fails after the tab
+#' has moved returns it to the old genome without its tracks and locus.
+#' Arguments igvShiny's
 #' spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
 #' non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
 #' raise an error instead of being silently ignored. igvShiny also keeps a copy
