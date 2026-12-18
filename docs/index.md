@@ -27,7 +27,7 @@ Release version from
 `    `[`install.packages`](https://rdrr.io/r/utils/install.packages.html)`(``"BiocManager"``)`\
 `BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(``"igvR"``)`
 
-Development version from GitHub (needs igvShiny 1.11.7 or later):
+Development version from GitHub (needs igvShiny 1.11.19 or later):
 
 \
 `BiocManager``::`[`install`](https://bioconductor.github.io/BiocManager/reference/install.html)`(`[`c`](https://rdrr.io/r/base/c.html)`(``"gladkia/igvShiny"``, ``"gladkia/igvR"``)``)`
@@ -60,7 +60,8 @@ Development version from GitHub (needs igvShiny 1.11.7 or later):
 - **Quantitative tracks** (bedGraph-like) from data.frames, `GRanges`
   and UCSC bedGraph, with autoscale or a fixed range
 - **Alignments:** `GAlignments` objects, remote BAM and CRAM
-- **Variants:** `VCF` objects from VariantAnnotation
+- **Variants:** `VCF` objects from VariantAnnotation, or the url of a
+  vcf file and its index
 - **GWAS** tracks from tables or URLs, and **BEDPE** interaction tracks
 - **Navigation and layout:**
   [`showGenomicRegion()`](https://gladkia.github.io/igvR/reference/showGenomicRegion.md),

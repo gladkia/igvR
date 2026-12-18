@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@
                         <h4 data-toc-skip class="author">Paul
 Shannon</h4>
             
-            <h4 data-toc-skip class="date">2026-12-09</h4>
+            <h4 data-toc-skip class="date">2026-12-18</h4>
       
 
       <div class="d-none name"><code>v01.stockGenome.Rmd</code></div>
@@ -75,9 +75,9 @@ Shannon</h4>
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p><a href="https://igv.org/" class="external-link">igv.org</a> currently (July 2022) provides
-35 common and model organism annotated genomes. Each of these is easily
-specified and used in igvR</p>
+<p>igvR draws its genomes through the igvShiny widget, which offers a
+short list of annotated stock genomes, hosted by <a href="https://igv.org/" class="external-link">igv.org</a>. Each of these is specified by name;
+any other genome can be loaded with <code><a href="../reference/setCustomGenome.html">setCustomGenome()</a></code>.</p>
 <p>When igvR is initialized communication is established between your R
 session and your default web browser. Then, in a separate function call,
 you specifies the genome of interest. igvR then renders the genome
@@ -91,12 +91,10 @@ browser view and interactive navigation can begin.</p>
 <span><span class="va">igv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-class.html">igvR</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/setBrowserWindowTitle.html">setBrowserWindowTitle</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"Stock Genomes"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="../reference/getSupportedGenomes.html">getSupportedGenomes</a></span><span class="op">(</span><span class="va">igv</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code>ASM294v2 ASM985889v3  bosTau8 bosTau9  canFam3 canFam5  ce11 chm13v1.1
-chm13v2.0 danRer10 danRer11 dm3  dm6 dmel_r5.9 galGal6 GCA_003086295.2
-gorGor4 gorGor6 hg18 hg19 hg38  hg38_1kg macFas5 mm10 mm39 mm9 panPan2
-panTro4 panTro5 panTro6 rn6 rn7 sacCer3 susScr11 tair10</code></pre>
+<pre><code>[1] "custom"  "dm6"     "hg19"    "hg38"    "mm10"    "rhos"    "sacCer3"
+[8] "tair10"</code></pre>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/setGenome.html">setGenome</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"hg38_1Kg"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/setGenome.html">setGenome</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"hg38"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/showGenomicRegion.html">showGenomicRegion</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"APOE"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/zoomOut.html">zoomOut</a></span><span class="op">(</span><span class="va">igv</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -110,7 +108,7 @@ panTro4 panTro5 panTro6 rn6 rn7 sacCer3 susScr11 tair10</code></pre>
 </h2>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; R Under development (unstable) (2026-12-03 r91024)</span></span>
+<span><span class="co">#&gt; R Under development (unstable) (2026-12-15 r91103)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
 <span><span class="co">#&gt; Running under: Ubuntu 26.04.1 LTS</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -134,9 +132,9 @@ panTro4 panTro5 panTro6 rn6 rn7 sacCer3 susScr11 tair10</code></pre>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] digest_0.6.39       desc_1.4.3          R6_2.6.1            bookdown_0.48       fastmap_1.2.0      </span></span>
-<span><span class="co">#&gt;  [6] xfun_0.63           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
+<span><span class="co">#&gt;  [6] xfun_0.64           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
 <span><span class="co">#&gt; [11] lifecycle_1.0.5     cli_3.6.6           sass_0.5.0          pkgdown_2.2.1       textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.5   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
+<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.6   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
 <span><span class="co">#&gt; [21] bslib_0.12.0        evaluate_1.0.5      yaml_2.3.12         BiocManager_1.30.27 otel_0.3.0         </span></span>
 <span><span class="co">#&gt; [26] jsonlite_2.0.0      rlang_1.3.0         fs_2.1.0            htmlwidgets_1.6.4</span></span></code></pre></div>
 </div>

@@ -57,9 +57,9 @@ setCustomGenome(
 
 - cytobandURL:
 
-  character string, default NA, a cytoband ideogram file in UCSC format,
-  e.g.
-  "https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"
+  character string, default NA, a cytoband ideogram file in UCSC format.
+  Not supported on the widget transport: any value other than NA is an
+  error (see details)
 
 - geneAnnotationName:
 
@@ -98,11 +98,13 @@ reached
 The genome is specified through
 [`igvShiny::parseAndValidateGenomeSpec()`](https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html):
 remote URLs stay remote, local files are served from the object's own
-tracks directory. The widget is re-rendered (new transport opened in the
-viewer, old one closed once the new page reports igvReady; the igvR
-object is kept), with the wait bounded by
-`getOption("igvR.timeout", 30)`. Arguments igvShiny's spec has no place
-for (chromosomeAliasURL, cytobandURL, geneAnnotationName, non-default
+tracks directory. The widget is re-rendered as in
+[`setGenome`](https://gladkia.github.io/igvR/reference/setGenome.md):
+the open tab moves to a new transport, the wait is bounded by
+`getOption("igvR.timeout", 30)`, and a switch that fails after the tab
+has moved returns it to the old genome without its tracks and locus.
+Arguments igvShiny's spec has no place for (chromosomeAliasURL,
+cytobandURL, geneAnnotationName, non-default
 geneAnnotationTrackHeight/Color, non-default visibilityWindow) raise an
 error instead of being silently ignored. igvShiny also keeps a copy of
 local genome files in its shared tracks directory; a failed re-render

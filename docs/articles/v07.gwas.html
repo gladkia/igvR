@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@
                         <h4 data-toc-skip class="author">Paul
 Shannon</h4>
             
-            <h4 data-toc-skip class="date">2026-12-09</h4>
+            <h4 data-toc-skip class="date">2026-12-18</h4>
       
 
       <div class="d-none name"><code>v07.gwas.Rmd</code></div>
@@ -88,12 +88,10 @@ often most concerned with the statistical significance of the
 association. This is expressed as a pvalue. A minus-log10 transform of
 the pvalue controls the height of the rendered variant in the manhattant
 plot.</p>
-<p>Support for this track type in igvR is new (summer 2022) and
-unpolished. Control of autoscaling and fixed scaling needs work.</p>
 <p>There are two relevant classes, shown here with their
 constructors:</p>
 <ol style="list-style-type: decimal">
-<li>GWASTrack(“bellenguuez”, tbl.gwas, chrom.col=1, pos.col=2,
+<li>GWASTableTrack(“bellenguuez”, tbl.gwas, chrom.col=1, pos.col=3,
 pval.col=5, trackHeight=80)</li>
 <li>GWASUrlTrack(“igv sample”, url, chrom.col=12, pos.col=13,
 pval.col=28)</li>
@@ -103,13 +101,15 @@ either a local data.frame in memory, or a url pointing to a remote file
 served over http.</p>
 </div>
 <div class="section level2">
-<h2 id="demostration-a-local-data-frame-with-5-columns">Demostration: a local data.frame with 5 columns<a class="anchor" aria-label="anchor" href="#demostration-a-local-data-frame-with-5-columns"></a>
+<h2 id="demonstration-a-local-data-frame">Demonstration: a local data.frame<a class="anchor" aria-label="anchor" href="#demonstration-a-local-data-frame"></a>
 </h2>
-<p>Here we use a 5-column data.frame from a file hosted in igvR’s
+<p>Here we use a 16-column data.frame from a file hosted in igvR’s
 extdata, GWAS results from a 2022 Nature Genetics paper, <a href="https://www.nature.com/articles/s41588-022-01024-z" class="external-link">New insights
 into the genetic etiology of Alzheimer’s disease and related
 dementias</a>.</p>
-<p>Its first few rows:</p>
+<p>Its first five columns and first few rows. The file is in BED
+coordinates: <em>start</em> is 0-based, so the 1-based position GWAS
+tracks expect is <em>end</em> (<code>pos.col = 3</code>):</p>
 <pre><code>  chrom     start       end        name    score
 1  chr1 109345809 109345810 rs141749679 2.36e-04
 2  chr1 207577222 207577223    rs679515 1.51e-14
@@ -124,7 +124,7 @@ dementias</a>.</p>
 <span><span class="fu"><a href="../reference/setGenome.html">setGenome</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"hg38"</span><span class="op">)</span></span>
 <span><span class="va">tbl.gwas</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span>package <span class="op">=</span> <span class="st">"igvR"</span>, <span class="st">"extdata"</span>, <span class="st">"gwas"</span>, <span class="st">"bellenguez.bed"</span><span class="op">)</span>,</span>
 <span>                       sep <span class="op">=</span> <span class="st">"\t"</span>, as.is <span class="op">=</span> <span class="cn">TRUE</span>, header <span class="op">=</span> <span class="cn">TRUE</span>, nrow <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GWASTrack.html">GWASTrack</a></span><span class="op">(</span><span class="st">"bellenguuez"</span>, <span class="va">tbl.gwas</span>, chrom.col <span class="op">=</span> <span class="fl">1</span>, pos.col <span class="op">=</span> <span class="fl">2</span>, pval.col <span class="op">=</span> <span class="fl">5</span>, trackHeight <span class="op">=</span> <span class="fl">80</span><span class="op">)</span></span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GWASTableTrack-class.html">GWASTableTrack</a></span><span class="op">(</span><span class="st">"bellenguuez"</span>, <span class="va">tbl.gwas</span>, chrom.col <span class="op">=</span> <span class="fl">1</span>, pos.col <span class="op">=</span> <span class="fl">3</span>, pval.col <span class="op">=</span> <span class="fl">5</span>, trackHeight <span class="op">=</span> <span class="fl">80</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/gwas-01.png" class="r-plt" alt="" width="95%"></p>
 <p>Zoomed into the neighborhood of TREM2, a gene independently known to
@@ -189,7 +189,7 @@ multi-column gwas file is available.</p>
 </h2>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; R Under development (unstable) (2026-12-03 r91024)</span></span>
+<span><span class="co">#&gt; R Under development (unstable) (2026-12-15 r91103)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
 <span><span class="co">#&gt; Running under: Ubuntu 26.04.1 LTS</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -213,9 +213,9 @@ multi-column gwas file is available.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] digest_0.6.39       desc_1.4.3          R6_2.6.1            bookdown_0.48       fastmap_1.2.0      </span></span>
-<span><span class="co">#&gt;  [6] xfun_0.63           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
+<span><span class="co">#&gt;  [6] xfun_0.64           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
 <span><span class="co">#&gt; [11] lifecycle_1.0.5     cli_3.6.6           sass_0.5.0          pkgdown_2.2.1       textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.5   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
+<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.6   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
 <span><span class="co">#&gt; [21] bslib_0.12.0        evaluate_1.0.5      yaml_2.3.12         BiocManager_1.30.27 otel_0.3.0         </span></span>
 <span><span class="co">#&gt; [26] jsonlite_2.0.0      rlang_1.3.0         fs_2.1.0            htmlwidgets_1.6.4</span></span></code></pre></div>
 </div>

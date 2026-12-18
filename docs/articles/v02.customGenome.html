@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@
                         <h4 data-toc-skip class="author">Paul
 Shannon</h4>
             
-            <h4 data-toc-skip class="date">2026-12-09</h4>
+            <h4 data-toc-skip class="date">2026-12-18</h4>
       
 
       <div class="d-none name"><code>v02.customGenome.Rmd</code></div>
@@ -77,8 +77,9 @@ Shannon</h4>
 </h2>
 <p>With a properly configured web server, and a few annotation files,
 you can use igvR with any genome of interest. We demonstrate that here
-with covid-19, the SARS-CoV-2 genome, obtained from the <a href="https://www.ncbi.nlm.nih.gov/sars-cov-2" class="external-link">NCBI</a>, and hosted on
-an nginx webserver running at the Institute for Systems Biology.</p>
+with covid-19, the SARS-CoV-2 genome, obtained from the <a href="https://www.ncbi.nlm.nih.gov/sars-cov-2" class="external-link">NCBI</a>; the files used
+below are served from the igvR GitHub repository
+(<code>inst/extdata/sarsGenome</code>).</p>
 </div>
 <div class="section level2">
 <h2 id="explicit-loading-of-custom-hg38">Explicit loading of “custom” hg38<a class="anchor" aria-label="anchor" href="#explicit-loading-of-custom-hg38"></a>
@@ -106,10 +107,9 @@ are not supported on the igvShiny widget and raise an error.</p>
 <h2 id="use-the-sars-cov-2-genome">Use the SARS-CoV-2 genome<a class="anchor" aria-label="anchor" href="#use-the-sars-cov-2-genome"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">base.url</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome"</span></span>
-<span><span class="va">fasta.file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s/%s"</span>, <span class="va">base.url</span>, <span class="st">"Sars_cov_2.ASM985889v3.dna.toplevel.fa"</span><span class="op">)</span></span>
-<span><span class="va">fastaIndex.file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s/%s"</span>, <span class="va">base.url</span>, <span class="st">"Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai"</span><span class="op">)</span></span>
-<span><span class="va">annotation.file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%s/%s"</span>, <span class="va">base.url</span>, <span class="st">"Sars_cov_2.ASM985889v3.101.gff3"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fasta.file</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa"</span></span>
+<span><span class="va">fastaIndex.file</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.dna.toplevel.fa.fai"</span></span>
+<span><span class="va">annotation.file</span> <span class="op">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/gladkia/igvR/master/inst/extdata/sarsGenome/Sars_cov_2.ASM985889v3.101.gff3"</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Sys.sleep.html" class="external-link">Sys.sleep</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span></span>
@@ -125,7 +125,7 @@ are not supported on the igvShiny widget and raise an error.</p>
 support<a class="anchor" aria-label="anchor" href="#configure-and-run-an-nginx-webserver-with-cors-and-byte-range-support"></a>
 </h2>
 <p>If you work with a novel organism, or use a non-standard assembly,
-then the open source free <a href="https://docs.nginx.com/nginx/admin-guide/installing-nginx/installing-nginx-open-source/?_ga=2.179640484.1012398307.1658611594-1156607707.1658611594" class="external-link">nginx
+then the open source free <a href="https://docs.nginx.com/nginx/admin-guide/installing-nginx/installing-nginx-open-source/" class="external-link">nginx
 web server</a> is a good choice. I have had some success with a simple
 Python Flask server, but recently ran into errors which I could not fix,
 and so switched to (and now recommend) nginx.</p>
@@ -224,7 +224,7 @@ covered here.</p>
 </h2>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; R Under development (unstable) (2026-12-03 r91024)</span></span>
+<span><span class="co">#&gt; R Under development (unstable) (2026-12-15 r91103)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
 <span><span class="co">#&gt; Running under: Ubuntu 26.04.1 LTS</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -248,9 +248,9 @@ covered here.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] digest_0.6.39       desc_1.4.3          R6_2.6.1            bookdown_0.48       fastmap_1.2.0      </span></span>
-<span><span class="co">#&gt;  [6] xfun_0.63           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
+<span><span class="co">#&gt;  [6] xfun_0.64           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
 <span><span class="co">#&gt; [11] lifecycle_1.0.5     cli_3.6.6           sass_0.5.0          pkgdown_2.2.1       textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.5   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
+<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.6   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
 <span><span class="co">#&gt; [21] bslib_0.12.0        evaluate_1.0.5      yaml_2.3.12         BiocManager_1.30.27 otel_0.3.0         </span></span>
 <span><span class="co">#&gt; [26] jsonlite_2.0.0      rlang_1.3.0         fs_2.1.0            htmlwidgets_1.6.4</span></span></code></pre></div>
 </div>

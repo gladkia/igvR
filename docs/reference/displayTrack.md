@@ -34,12 +34,11 @@ The track is handed to
 `igvShiny::loadTrack(tr$session, tr$id, track, deleteTracksOfSameName = ...)`,
 which sends igvShiny's own message to the igvShiny.js handler of the
 track's class; like igvShiny's senders this does not wait for the
-browser to finish rendering. Types igvShiny cannot load through the
-transport raise a clear error naming the type: a url `VariantTrack`
-(igvShiny has no browser handler for url vcf tracks). MotifDb-named
-annotation elements get a motif logo png written into the object's own
-tracks directory (needs the suggested packages MotifDb and seqLogo);
-click popups over them are enabled with
+browser to finish rendering. A `VariantTrack` built from urls is read by
+igv.js itself, so the host must allow cross-origin requests (CORS).
+MotifDb-named annotation elements get a motif logo png written into the
+object's own tracks directory (needs the suggested packages MotifDb and
+seqLogo); click popups over them are enabled with
 [`enableMotifLogoPopups`](https://gladkia.github.io/igvR/reference/enableMotifLogoPopups.md).
 GWAS tracks are mapped onto igvShiny's `loadGwasTrack` /
 `loadGwasTrackFlexibleSource` messages.

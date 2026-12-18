@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,8 +94,8 @@ equivalent chromosome names. see details</p></dd>
 
 
 <dt id="arg-cytobandurl">cytobandURL<a class="anchor" aria-label="anchor" href="#arg-cytobandurl"></a></dt>
-<dd><p>character string, default NA, a cytoband ideogram file in UCSC format, e.g.
-"https://s3.amazonaws.com/igv.broadinstitute.org/annotations/hg38/cytoBandIdeo.txt"</p></dd>
+<dd><p>character string, default NA, a cytoband ideogram file in UCSC format.
+Not supported on the widget transport: any value other than NA is an error (see details)</p></dd>
 
 
 <dt id="arg-geneannotationname">geneAnnotationName<a class="anchor" aria-label="anchor" href="#arg-geneannotationname"></a></dt>
@@ -132,9 +132,11 @@ an http(s) URL with remote fasta files, a local path with local ones</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The genome is specified through <code><a href="https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html" class="external-link">igvShiny::parseAndValidateGenomeSpec()</a></code>:
 remote URLs stay remote, local files are served from the object's own tracks
-directory. The widget is re-rendered (new transport opened in the viewer, old
-one closed once the new page reports igvReady; the igvR object is kept), with
-the wait bounded by <code>getOption("igvR.timeout", 30)</code>. Arguments igvShiny's
+directory. The widget is re-rendered as in <code><a href="setGenome.html">setGenome</a></code>: the
+open tab moves to a new transport, the wait is bounded by
+<code>getOption("igvR.timeout", 30)</code>, and a switch that fails after the tab
+has moved returns it to the old genome without its tracks and locus.
+Arguments igvShiny's
 spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
 non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
 raise an error instead of being silently ignored. igvShiny also keeps a copy

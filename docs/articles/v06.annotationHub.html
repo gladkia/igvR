@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@
                         <h4 data-toc-skip class="author">Paul
 Shannon</h4>
             
-            <h4 data-toc-skip class="date">2026-12-09</h4>
+            <h4 data-toc-skip class="date">2026-12-18</h4>
       
 
       <div class="d-none name"><code>v06.annotationHub.Rmd</code></div>
@@ -108,10 +108,10 @@ minutes due to that download time.</p>
 <h2 id="query-the-annotationhub">Query the AnnotationHub<a class="anchor" aria-label="anchor" href="#query-the-annotationhub"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">aHub</span> <span class="op">&lt;-</span> <span class="fu">AnnotationHub</span><span class="op">(</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">aHub</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/AnnotationHub/man/AnnotationHub-class.html" class="external-link">AnnotationHub</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">query.terms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"H3K27Ac"</span>, <span class="st">"k562"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">query</span><span class="op">(</span><span class="va">aHub</span>, <span class="va">query.terms</span><span class="op">)</span><span class="op">)</span> <span class="co"># found 7</span></span>
-<span><span class="va">h3k27ac.entries</span> <span class="op">&lt;-</span> <span class="fu">query</span><span class="op">(</span><span class="va">aHub</span>, <span class="va">query.terms</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/AnnotationHub/man/AnnotationHub-class.html" class="external-link">query</a></span><span class="op">(</span><span class="va">aHub</span>, <span class="va">query.terms</span><span class="op">)</span><span class="op">)</span> <span class="co"># found 7</span></span>
+<span><span class="va">h3k27ac.entries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/AnnotationHub/man/AnnotationHub-class.html" class="external-link">query</a></span><span class="op">(</span><span class="va">aHub</span>, <span class="va">query.terms</span><span class="op">)</span></span></code></pre></div>
 <p>The available data, key and title:</p>
 <pre><code><span>  <span class="va">AH23388</span> <span class="op">|</span> <span class="va">wgEncodeBroadHistoneK562H3k27acStdPk.broadPeak.gz</span></span>
 <span>  <span class="va">AH29788</span> <span class="op">|</span> <span class="va">E123</span><span class="op">-</span><span class="va">H3K27ac.broadPeak.gz</span></span>
@@ -144,17 +144,19 @@ processing to render as tracks in igvR</p>
 obtain only the 252 kb region in which we are interested.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">roi</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getGenomicRegion.html">getGenomicRegion</a></span><span class="op">(</span><span class="va">igv</span><span class="op">)</span></span>
-<span><span class="va">gr.broadpeak</span> <span class="op">&lt;-</span> <span class="va">x.broadPeak</span><span class="op">[</span><span class="fu">seqnames</span><span class="op">(</span><span class="va">x.broadpeak</span><span class="op">)</span> <span class="op">==</span> <span class="va">roi</span><span class="op">$</span><span class="va">chrom</span> <span class="op">&amp;</span></span>
-<span>                            <span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">start</a></span><span class="op">(</span><span class="va">x.broadpeak</span><span class="op">)</span> <span class="op">&gt;</span> <span class="va">roi</span><span class="op">$</span><span class="va">start</span> <span class="op">&amp;</span></span>
-<span>                            <span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">end</a></span><span class="op">(</span><span class="va">x.broadpeak</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">roi</span><span class="op">$</span><span class="va">end</span><span class="op">]</span></span></code></pre></div>
+<span><span class="va">gr.broadpeak</span> <span class="op">&lt;-</span> <span class="va">x.broadPeak</span><span class="op">[</span><span class="fu">seqnames</span><span class="op">(</span><span class="va">x.broadPeak</span><span class="op">)</span> <span class="op">==</span> <span class="va">roi</span><span class="op">$</span><span class="va">chrom</span> <span class="op">&amp;</span></span>
+<span>                            <span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">start</a></span><span class="op">(</span><span class="va">x.broadPeak</span><span class="op">)</span> <span class="op">&gt;</span> <span class="va">roi</span><span class="op">$</span><span class="va">start</span> <span class="op">&amp;</span></span>
+<span>                            <span class="fu"><a href="https://rdrr.io/r/stats/start.html" class="external-link">end</a></span><span class="op">(</span><span class="va">x.broadPeak</span><span class="op">)</span> <span class="op">&lt;</span> <span class="va">roi</span><span class="op">$</span><span class="va">end</span><span class="op">]</span></span></code></pre></div>
 <p>igvR’s <strong>GrangesQuantitativeTrack</strong> must have only one
 numeric column in the GRanges metadata. That column is used as the
 magnitudes the track will display.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu">mcols</span><span class="op">(</span><span class="va">gr.broadpeak</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Vector-class.html" class="external-link">mcols</a></span><span class="op">(</span><span class="va">gr.broadpeak</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="co">#  "name"        "score"       "signalValue" "pValue"      "qValue"</span></span>
-<span><span class="fu">mcols</span><span class="op">(</span><span class="va">gr.broadpeak</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">gr.broadpeak</span><span class="op">$</span><span class="va">score</span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac bp"</span>, <span class="va">gr.broadpeak</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"brown"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/S4Vectors/man/Vector-class.html" class="external-link">mcols</a></span><span class="op">(</span><span class="va">gr.broadpeak</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">gr.broadpeak</span><span class="op">$</span><span class="va">score</span></span>
+<span><span class="co"># the view is 252 kb; quantitative tracks hide data past 100 kb by default</span></span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac bp"</span>, <span class="va">gr.broadpeak</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"brown"</span>,</span>
+<span>                                  visibilityWindow <span class="op">=</span> <span class="fl">1000000</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -166,9 +168,10 @@ that, as read, there is only one numeric metadata colum, “score”, so no
 reduction of mcols is needed.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">file.bigWig</span> <span class="op">&lt;-</span> <span class="fu">resource</span><span class="op">(</span><span class="va">x.bigWig</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">gr.roi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">roi</span>, <span class="fu"><a href="https://rdrr.io/pkg/GenomicRanges/man/GRanges-class.html" class="external-link">GRanges</a></span><span class="op">(</span>seqnames <span class="op">=</span> <span class="va">chrom</span>, <span class="fu">IRanges</span><span class="op">(</span><span class="va">start</span>, <span class="va">end</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">gr.roi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">roi</span>, <span class="fu"><a href="https://rdrr.io/pkg/GenomicRanges/man/GRanges-class.html" class="external-link">GRanges</a></span><span class="op">(</span>seqnames <span class="op">=</span> <span class="va">chrom</span>, <span class="fu"><a href="https://rdrr.io/pkg/IRanges/man/IRanges-constructor.html" class="external-link">IRanges</a></span><span class="op">(</span><span class="va">start</span>, <span class="va">end</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">gr.bw</span> <span class="op">&lt;-</span> <span class="fu">import</span><span class="op">(</span><span class="va">file.bigWig</span>, which <span class="op">=</span> <span class="va">gr.roi</span>, format <span class="op">=</span> <span class="st">"bigWig"</span><span class="op">)</span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac.bw"</span>, <span class="va">gr.bw</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"gray"</span><span class="op">)</span></span>
+<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">GRangesQuantitativeTrack</a></span><span class="op">(</span><span class="st">"h3k27ac.bw"</span>, <span class="va">gr.bw</span>, autoscale <span class="op">=</span> <span class="cn">TRUE</span>, color <span class="op">=</span> <span class="st">"gray"</span>,</span>
+<span>                                  visibilityWindow <span class="op">=</span> <span class="fl">1000000</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
 <p><img src="images/annotationHub-02.png" class="r-plt" alt="" width="95%"></p>
 </div>
@@ -177,7 +180,7 @@ reduction of mcols is needed.</p>
 </h2>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; R Under development (unstable) (2026-12-03 r91024)</span></span>
+<span><span class="co">#&gt; R Under development (unstable) (2026-12-15 r91103)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
 <span><span class="co">#&gt; Running under: Ubuntu 26.04.1 LTS</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -201,9 +204,9 @@ reduction of mcols is needed.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] digest_0.6.39       desc_1.4.3          R6_2.6.1            bookdown_0.48       fastmap_1.2.0      </span></span>
-<span><span class="co">#&gt;  [6] xfun_0.63           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
+<span><span class="co">#&gt;  [6] xfun_0.64           cachem_1.1.0        knitr_1.52          htmltools_0.5.9     rmarkdown_2.32     </span></span>
 <span><span class="co">#&gt; [11] lifecycle_1.0.5     cli_3.6.6           sass_0.5.0          pkgdown_2.2.1       textshaping_1.1.0  </span></span>
-<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.5   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
+<span><span class="co">#&gt; [16] jquerylib_0.1.4     systemfonts_1.3.6   compiler_4.7.0      tools_4.7.0         ragg_1.6.0         </span></span>
 <span><span class="co">#&gt; [21] bslib_0.12.0        evaluate_1.0.5      yaml_2.3.12         BiocManager_1.30.27 otel_0.3.0         </span></span>
 <span><span class="co">#&gt; [26] jsonlite_2.0.0      rlang_1.3.0         fs_2.1.0            htmlwidgets_1.6.4</span></span></code></pre></div>
 </div>

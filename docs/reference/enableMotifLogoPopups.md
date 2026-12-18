@@ -16,7 +16,10 @@ seqLogo are needed to draw the logos.
 
 Limitations: This method only works after a call to setGenome(igv, "your
 genome of interest"). It only works with DataFrameAnnotationTrack
-objects (for now)
+objects (for now). `setGenome` opens a new page without track-click
+functions: enable the popups again after it.
+`enableMotifLogoPopups(igv, FALSE)` also removes a function set with
+`setTrackClickFunction`, and igv.js shows its default popover.
 
 ## Usage
 

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@
                         <h4 data-toc-skip class="author">Paul
 Shannon</h4>
             
-            <h4 data-toc-skip class="date">2026-12-09</h4>
+            <h4 data-toc-skip class="date">2026-12-18</h4>
       
 
       <div class="d-none name"><code>v08.cram.Rmd</code></div>
@@ -79,16 +79,16 @@ Shannon</h4>
 format for storing read alignments. It is significantly smaller than
 BAM, making it ideal for large genomic datasets. <code>igvR</code>
 supports CRAM visualization via the <code>CramTrack</code> class.</p>
-<p><strong>Important Note:</strong> Unlike BAM files, which
-<code>igvR</code> can load from local file paths, CRAM files
-<strong>must be loaded via a URL</strong> (HTTP/HTTPS). This is due to
-the underlying <code>igv.js</code> library requiring HTTP Range Requests
-to efficiently stream portions of the highly compressed CRAM data, a
-feature not currently supported by <code>igvR</code>’s internal data
-server.</p>
-<p>This vignette demonstrates: 1. Loading a remote CRAM file (from the
-1000 Genomes Project). 2. The workaround for visualizing
-<strong>local</strong> CRAM files using a simple local web server.</p>
+<p><code>igv.js</code> reads CRAM data in byte ranges (HTTP Range
+requests), so a large CRAM file is never sent whole; its small index is
+fetched in one piece. A remote CRAM is read from its server; for a local
+one, igvR serves the file itself, with Range support, when
+<code>CramTrack</code> is given file paths instead of URLs.</p>
+<p>This vignette demonstrates:</p>
+<ol style="list-style-type: decimal">
+<li>Loading a remote CRAM file (from the 1000 Genomes Project).</li>
+<li>Loading a local CRAM file from its path.</li>
+</ol>
 </div>
 <div class="section level2">
 <h2 id="load-the-libraries">Load the libraries<a class="anchor" aria-label="anchor" href="#load-the-libraries"></a>
@@ -128,51 +128,29 @@ Project.</p>
 <span><span class="fu"><a href="../reference/showGenomicRegion.html">showGenomicRegion</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"chr6:29,909,000-29,915,000"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="scenario-2-visualizing-local-cram-files">Scenario 2: Visualizing Local CRAM Files<a class="anchor" aria-label="anchor" href="#scenario-2-visualizing-local-cram-files"></a>
+<h2 id="scenario-2-loading-a-local-cram-file">Scenario 2: Loading a Local CRAM File<a class="anchor" aria-label="anchor" href="#scenario-2-loading-a-local-cram-file"></a>
 </h2>
-<p>As noted above, you cannot simply pass a file path like
-<code>"/path/to/my.cram"</code> to <code>CramTrack</code>. Attempts to
-do so will result in the track loading but displaying empty alignments,
-or an error.</p>
-<p>To view local files, you must “serve” the directory containing your
-files using a lightweight local web server.</p>
-<div class="section level4">
-<h4 id="step-1-start-a-local-web-server">Step 1: Start a Local Web Server<a class="anchor" aria-label="anchor" href="#step-1-start-a-local-web-server"></a>
-</h4>
-<p>Open your terminal (outside of R) and navigate to the directory
-containing your CRAM and CRAI files. Run one of the following commands
-to start a simple server on port 8000:</p>
-<p><strong>Using Python 3:</strong></p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="bu">cd</span> /path/to/your/cram/files</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> http.server 8000</span></code></pre></div>
-<p><strong>Using Python 2:</strong></p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="bu">cd</span> /path/to/your/cram/files</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> SimpleHTTPServer 8000</span></code></pre></div>
-<p><em>Note: Ensure you have permissions to bind to this port and that
-your firewall allows local connections.</em></p>
-</div>
-<div class="section level4">
-<h4 id="step-2-load-the-track-using-localhost">Step 2: Load the Track using “localhost”<a class="anchor" aria-label="anchor" href="#step-2-load-the-track-using-localhost"></a>
-</h4>
-<p>Once the server is running, your files are accessible at
-<code>http://localhost:8000/your_file.cram</code>. You can now use this
-URL in <code>igvR</code>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Assuming you started the server in the directory containing 'my_sample.cram'</span></span>
-<span><span class="va">local.cram.url</span> <span class="op">&lt;-</span> <span class="st">"http://localhost:8000/my_sample.cram"</span></span>
-<span><span class="va">local.index.url</span> <span class="op">&lt;-</span> <span class="st">"http://localhost:8000/my_sample.cram.crai"</span></span>
-<span></span>
-<span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">CramTrack</a></span><span class="op">(</span>trackName <span class="op">=</span> <span class="st">"Local CRAM (via localhost)"</span>,</span>
-<span>                   cramUrl <span class="op">=</span> <span class="va">local.cram.url</span>,</span>
-<span>                   indexUrl <span class="op">=</span> <span class="va">local.index.url</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span></code></pre></div>
-</div>
+<p>Give <code>CramTrack</code> the paths of the <code>.cram</code> file
+and its index. igvR serves both to the browser with Range support;
+nothing else needs to run. Both must be local files, or both URLs.</p>
+<p>The example below uses a 176 kB CRAM covering SLC25A3 (hg19) from the
+igv.js test data; download <a href="https://raw.githubusercontent.com/igvteam/igv.js/master/test/data/cram/heart_slc25a3.cram" class="external-link"><code>heart_slc25a3.cram</code></a>
+and <a href="https://raw.githubusercontent.com/igvteam/igv.js/master/test/data/cram/heart_slc25a3.crai" class="external-link"><code>heart_slc25a3.crai</code></a>
+to try it, or put your own files in their place.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">track</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/igvR-track-classes.html">CramTrack</a></span><span class="op">(</span>trackName <span class="op">=</span> <span class="st">"Local CRAM"</span>,</span>
+<span>                   cramUrl <span class="op">=</span> <span class="st">"~/Downloads/heart_slc25a3.cram"</span>,</span>
+<span>                   indexUrl <span class="op">=</span> <span class="st">"~/Downloads/heart_slc25a3.crai"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/displayTrack.html">displayTrack</a></span><span class="op">(</span><span class="va">igv</span>, <span class="va">track</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/showGenomicRegion.html">showGenomicRegion</a></span><span class="op">(</span><span class="va">igv</span>, <span class="st">"chr12:98,987,500-98,989,500"</span><span class="op">)</span></span></code></pre></div>
+<p>The CRAM must be compressed against the genome shown (here hg19):
+<code>igv.js</code> decodes the reads with the reference sequence of the
+current genome.</p>
 </div>
 <div class="section level2">
 <h2 id="session-info">Session Info<a class="anchor" aria-label="anchor" href="#session-info"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

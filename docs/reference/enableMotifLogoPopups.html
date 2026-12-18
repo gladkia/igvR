@@ -12,7 +12,10 @@ displayTrack() draws those logos into png files served from the object's own
 tracks directory; this method installs the track-click function that shows
 them. The suggested packages MotifDb and seqLogo are needed to draw the logos.
 Limitations:  This method only works after a call to setGenome(igv, &quot;your genome of interest&quot;).
-              It only works with DataFrameAnnotationTrack objects (for now)"><meta property="og:description" content="Some tracks represent transcription factor binding sites, traditionally represented
+              It only works with DataFrameAnnotationTrack objects (for now).
+              setGenome opens a new page without track-click functions: enable the popups
+              again after it.  enableMotifLogoPopups(igv, FALSE) also removes a function
+              set with setTrackClickFunction, and igv.js shows its default popover."><meta property="og:description" content="Some tracks represent transcription factor binding sites, traditionally represented
 as a motif logo.  use this method to enable that capability - which depends upon
 a properly constructed tbl.regions data.frame in a DataFrameAnnotationTrack:
 in addition to the usual (and mandatory) chrom, start, and end columns.  To enable
@@ -25,7 +28,10 @@ displayTrack() draws those logos into png files served from the object's own
 tracks directory; this method installs the track-click function that shows
 them. The suggested packages MotifDb and seqLogo are needed to draw the logos.
 Limitations:  This method only works after a call to setGenome(igv, &quot;your genome of interest&quot;).
-              It only works with DataFrameAnnotationTrack objects (for now)"></head><body>
+              It only works with DataFrameAnnotationTrack objects (for now).
+              setGenome opens a new page without track-click functions: enable the popups
+              again after it.  enableMotifLogoPopups(igv, FALSE) also removes a function
+              set with setTrackClickFunction, and igv.js shows its default popover."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -33,7 +39,7 @@ Limitations:  This method only works after a call to setGenome(igv, &quot;your g
 
     <a class="navbar-brand me-2" href="../index.html">igvR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.35.29</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,7 +85,10 @@ displayTrack() draws those logos into png files served from the object's own
 tracks directory; this method installs the track-click function that shows
 them. The suggested packages MotifDb and seqLogo are needed to draw the logos.</p>
 <p>Limitations:  This method only works after a call to setGenome(igv, "your genome of interest").
-              It only works with DataFrameAnnotationTrack objects (for now)</p>
+              It only works with DataFrameAnnotationTrack objects (for now).
+              <code>setGenome</code> opens a new page without track-click functions: enable the popups
+              again after it.  <code>enableMotifLogoPopups(igv, FALSE)</code> also removes a function
+              set with <code>setTrackClickFunction</code>, and igv.js shows its default popover.</p>
     </div>
 
     <div class="section level2">
