@@ -971,15 +971,72 @@ test_that("IGVS-57: a second interrupt during rollback still restores", {
   old <- igvR:::.widgetTransport(obj)
   client <- navClient(old)
   on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  calls <- new.env(parent = emptyenv())
+  calls$service <- 0L
   intr <- function(...) {
     stop(structure(class = c("interrupt", "condition"), list(message = "")))
   }
   # Esc during the wait, and again during the rollback's pump
   local_mocked_bindings(.waitForInput = intr)
-  local_mocked_bindings(service = intr, .package = "httpuv")
+  local_mocked_bindings(service = function(...) {
+    calls$service <- calls$service + 1L
+    intr()
+  }, .package = "httpuv")
   got <- tryCatch(setGenome(obj, "hg19"),
                   interrupt = function(e) "interrupted")
   expect_identical(got, "interrupted")
+  expect_gt(calls$service, 0L) # the pump ran and was interrupted
   expect_identical(igvR:::.widgetTransport(obj), old)
   expect_false(isTRUE(old$closed))
+})
+
+test_that("IGVS-57: an error from a callback during rollback still restores", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  old <- igvR:::.widgetTransport(obj)
+  client <- navClient(old)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  local_mocked_bindings(.waitForInput = function(...) stop("timed out"))
+  local_mocked_bindings(service = function(...) stop("callback failed"),
+                        .package = "httpuv")
+  err <- tryCatch({
+    setGenome(obj, "hg19")
+    NULL
+  }, error = function(e) conditionMessage(e))
+  expect_identical(err, "timed out")
+  expect_identical(igvR:::.widgetTransport(obj), old)
+  expect_false(isTRUE(old$closed))
+})
+
+test_that("IGVS-57: rollback drops a forward frame the page never took", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  old <- igvR:::.widgetTransport(w$obj)
+  # no page: a frame sent now waits in the outbox
+  old$session$sendCustomMessage("navigate", list(url = "http://x/"))
+  old$session$sendCustomMessage("other", list(a = 1))
+  igvR:::.sendTabBack(old, old, wait = 0)
+  typeOf <- function(f) {
+    jsonlite::fromJSON(f, simplifyVector = FALSE)$type
+  }
+  types <- vapply(old$getOutbox(), typeOf, character(1))
+  expect_identical(types, "other")
+  # and the lost tab got the old URL reopened instead
+  expect_identical(w$seen$urls, c(old$url, old$url))
+})
+
+test_that("IGVS-57: a page that never connects is waited for only once", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  old <- igvR:::.widgetTransport(w$obj)
+  opts <- options(igvR.pageWait = 0.5)
+  on.exit(options(opts), add = TRUE)
+  t1 <- system.time(expect_false(igvR:::.pageConnected(old)))[["elapsed"]]
+  t2 <- system.time(expect_false(igvR:::.pageConnected(old)))[["elapsed"]]
+  expect_gte(t1, 0.4)
+  expect_lt(t2, 0.2)
 })

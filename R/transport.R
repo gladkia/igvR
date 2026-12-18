@@ -591,6 +591,16 @@
     self$getWs <- function() conn$ws
     self$everConnected <- function() isTRUE(conn$everConnected)
     self$getOutbox <- function() conn$outbox
+    # drop queued frames of one type (a navigate the page never took)
+    self$dropQueued <- function(type) {
+        typeOf <- function(f) {
+            jsonlite::fromJSON(f, simplifyVector = FALSE)$type
+        }
+        keep <- vapply(conn$outbox, function(f) !identical(typeOf(f), type),
+                       logical(1))
+        conn$outbox <- conn$outbox[keep]
+        invisible(NULL)
+    }
 
     self$server <- httpuv::startServer("127.0.0.1", self$port,
         .transportApp(conn, site, self$tracksDir, self$port, self$token))

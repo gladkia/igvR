@@ -62,9 +62,10 @@ Specify the reference genome you wish to use, via full specification of all urls
 \details{
 The genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
 remote URLs stay remote, local files are served from the object's own tracks
-directory. The widget is re-rendered (new transport opened in the viewer, old
-one closed once the new page reports igvReady; the igvR object is kept), with
-the wait bounded by \code{getOption("igvR.timeout", 30)}. Arguments igvShiny's
+directory. The widget is re-rendered as in \code{\link{setGenome}}: the
+open tab moves to a new transport, the wait is bounded by
+\code{getOption("igvR.timeout", 30)}, and a failed switch returns the tab to
+the old genome without its tracks and locus. Arguments igvShiny's
 spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
 non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
 raise an error instead of being silently ignored. igvShiny also keeps a copy

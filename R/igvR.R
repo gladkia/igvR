@@ -83,12 +83,53 @@
 # (bounded) for a page that has never connected yet; a page that came and
 # went (tab closed) is not waited for.
 .pageConnected <- function(tr, wait = getOption("igvR.pageWait", 10)) {
-  deadline <- Sys.time() + wait
-  while (is.null(tr$getWs()) && !tr$everConnected() &&
-         Sys.time() < deadline)
-    httpuv::service(50)
+  # once per transport: a viewer that never opens a page (no browser)
+  # must not add the wait to every later setGenome()
+  if (!isTRUE(tr$pageWaited)) {
+    tr$pageWaited <- TRUE
+    deadline <- Sys.time() + wait
+    while (is.null(tr$getWs()) && !tr$everConnected() &&
+           Sys.time() < deadline)
+      httpuv::service(50)
+  }
   !is.null(tr$getWs())
 } # .pageConnected
+
+#----------------------------------------------------------------------------------------------------
+# Rollback of a failed setGenome(): bring a connected tab back to the old
+# URL. The tab may be on either socket, or between the two, and may move
+# while we pump, so both sockets are checked on every turn and the back
+# frame goes once to each that shows up. A forward frame still queued for
+# a page that never took it is dropped, or a reopened old page would drain
+# it and jump to the closed new server. No socket within `wait` seconds:
+# the tab is lost, the old URL opens in the viewer again. On success the
+# loop runs `flush` seconds more so the frame leaves before the new server
+# stops. The returned page shows the old genome afresh: locus and tracks
+# of the old session are not replayed (IGVS-57, accepted).
+.sendTabBack <- function(old, tr, wait = 2, flush = 0.3) {
+  old$dropQueued("navigate")
+  back <- list(url = old$url)
+  sent <- c(new = FALSE, old = FALSE)
+  deadline <- Sys.time() + wait
+  repeat {
+    if (!sent[["new"]] && !is.null(tr$getWs())) {
+      tr$session$sendCustomMessage("navigate", back)
+      sent[["new"]] <- TRUE
+    }
+    if (!sent[["old"]] && !is.null(old$getWs())) {
+      old$session$sendCustomMessage("navigate", back)
+      sent[["old"]] <- TRUE
+    }
+    if (any(sent) && deadline > Sys.time() + flush)
+      deadline <- Sys.time() + flush
+    if (Sys.time() >= deadline)
+      break
+    httpuv::service(20)
+  }
+  if (!any(sent))
+    getOption("viewer", utils::browseURL)(old$url)
+  invisible(sent)
+} # .sendTabBack
 
 #----------------------------------------------------------------------------------------------------
 # Re-render the widget with a new genome spec. Design: start a NEW
@@ -119,27 +160,11 @@
   # roll back too
   done <- FALSE
   on.exit(if (!done) {
-    # best effort: a second Esc here must not skip the cleanup below
-    if (connected) tryCatch({
-      # send the tab back to the old URL: over the NEW transport's
-      # socket when the tab already moved there, otherwise over the old
-      # one (still open). Pump briefly so the frame reaches the browser
-      # before the new server stops.
-      # A tab that left the old page but never reached the new one has
-      # no socket on either side: open the old URL again, as a closed
-      # tab would get today.
-      back <- if (!is.null(tr$getWs())) tr else if (!is.null(old$getWs())) old
-      if (is.null(back)) {
-        try(getOption("viewer", utils::browseURL)(old$url), silent = TRUE)
-      } else {
-        try(back$session$sendCustomMessage("navigate", list(url = old$url)),
-            silent = TRUE)
-        # 0.5 s: long enough for a localhost frame to leave before
-        # tr$close() stops the server; only on the failure path
-        deadline <- Sys.time() + 0.5
-        while (Sys.time() < deadline) httpuv::service(20)
-      }
-    }, interrupt = function(e) NULL)
+    # best effort: neither a second Esc nor an error from a callback run
+    # by the pump may skip the cleanup below
+    if (connected) tryCatch(.sendTabBack(old, tr),
+                            interrupt = function(e) NULL,
+                            error = function(e) NULL)
     tr$close()
     env$transport <- old
   })
@@ -442,9 +467,14 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 #' @return An empty string, an error message if the requested genome is not yet supported
 #'
 #' @details The widget is re-rendered with the spec from
-#' \code{igvShiny::parseAndValidateGenomeSpec()} (new transport opened in the
-#' viewer, old one closed once the new page reports igvReady; the igvR object
-#' is kept). The wait is bounded by \code{getOption("igvR.timeout", 30)}.
+#' \code{igvShiny::parseAndValidateGenomeSpec()} on a new transport; the old
+#' one is closed once the new page reports igvReady, and the igvR object is
+#' kept. The wait is bounded by \code{getOption("igvR.timeout", 30)}. The open
+#' tab moves to the new page; a new tab or viewer page opens only when none is
+#' connected. Right after \code{igvR()} the first page may still be loading:
+#' it is waited for up to \code{getOption("igvR.pageWait", 10)} seconds. If
+#' the switch fails, the tab returns to the old genome, reloaded: tracks and
+#' locus shown before the call are not restored.
 #'
 #' @export
 #'
@@ -493,9 +523,10 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #'
 #' @details The genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
 #' remote URLs stay remote, local files are served from the object's own tracks
-#' directory. The widget is re-rendered (new transport opened in the viewer, old
-#' one closed once the new page reports igvReady; the igvR object is kept), with
-#' the wait bounded by \code{getOption("igvR.timeout", 30)}. Arguments igvShiny's
+#' directory. The widget is re-rendered as in \code{\link{setGenome}}: the
+#' open tab moves to a new transport, the wait is bounded by
+#' \code{getOption("igvR.timeout", 30)}, and a failed switch returns the tab to
+#' the old genome without its tracks and locus. Arguments igvShiny's
 #' spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
 #' non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
 #' raise an error instead of being silently ignored. igvShiny also keeps a copy
