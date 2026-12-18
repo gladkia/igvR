@@ -24,7 +24,9 @@ FakeWebSocket.prototype.send = function(text) { this.sent.push(text); };
 
 const sandbox = {
   WebSocket: FakeWebSocket,
-  window: { location: { href: "http://127.0.0.1:9999/tok123/" },
+  window: { location: { href: "http://127.0.0.1:9999/tok123/",
+                        replaced: [],
+                        replace: function(u) { this.replaced.push(u); } },
             listeners: {},
             addEventListener: function(type, fn) { this.listeners[type] = fn; } },
   document: { title: "orig" },
@@ -137,6 +139,18 @@ const bogusReply = JSON.parse(socket.sent[3]);
 if (bogusReply.name !== "browserResponse.b1" ||
     !/unsupported igvR command/.test(bogusReply.value))
   fail("unknown command not answered");
+
+// 9b. IGVS-57: a navigate frame moves THIS tab to the given URL via
+// window.location.replace (no new tab, no reply frame expected)
+const sentBeforeNavigate = socket.sent.length;
+socket.onmessage({ data: JSON.stringify({ type: "navigate",
+  message: { url: "http://127.0.0.1:8888/newtok/" } }) });
+if (JSON.stringify(sandbox.window.location.replaced) !==
+    '["http://127.0.0.1:8888/newtok/"]')
+  fail("navigate did not call window.location.replace with the url: " +
+       JSON.stringify(sandbox.window.location.replaced));
+if (socket.sent.length !== sentBeforeNavigate)
+  fail("navigate sent an unexpected reply frame");
 
 // 10. a delayed ping replies only after the delay (async)
 socket.onmessage({ data: JSON.stringify({ type: "igvR",

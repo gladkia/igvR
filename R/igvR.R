@@ -77,33 +77,104 @@
   tr
 } # .widgetTransportRequired
 
+#----------------------------------------------------------------------------------------------------
+# igvR() returns before its page connects, so a script that calls
+# setGenome() right away would find no page and open a second tab. Wait
+# (bounded) for a page that has never connected yet; a page that came and
+# went (tab closed) is not waited for.
+.pageConnected <- function(tr, wait = getOption("igvR.pageWait", 10)) {
+  # once per transport: a viewer that never opens a page (no browser)
+  # must not add the wait to every later setGenome()
+  if (!isTRUE(tr$pageWaited)) {
+    tr$pageWaited <- TRUE
+    deadline <- Sys.time() + wait
+    while (is.null(tr$getWs()) && !tr$everConnected() &&
+           Sys.time() < deadline)
+      httpuv::service(50)
+  }
+  !is.null(tr$getWs())
+} # .pageConnected
+
+#----------------------------------------------------------------------------------------------------
+# Rollback of a failed setGenome(): bring a connected tab back to the old
+# URL. The tab may be on either socket, or between the two, and may move
+# while we pump, so both sockets are checked on every turn and the back
+# frame goes once to each that shows up. A forward frame still queued for
+# a page that never took it is dropped, or a reopened old page would drain
+# it and jump to the closed new server. The search runs `wait` seconds,
+# cut to `flush` once the new socket got the frame; a tab on neither
+# socket at the end is lost, and the old URL opens in the viewer again.
+# The returned page shows the old genome afresh: locus and tracks of the
+# old session are not replayed (IGVS-57, accepted).
+.sendTabBack <- function(old, tr, wait = 2, flush = 0.3) {
+  old$dropQueued("navigate")
+  back <- list(url = old$url)
+  sent <- c(new = FALSE, old = FALSE)
+  deadline <- Sys.time() + wait
+  repeat {
+    if (!sent[["new"]] && !is.null(tr$getWs())) {
+      tr$session$sendCustomMessage("navigate", back)
+      sent[["new"]] <- TRUE
+    }
+    if (!sent[["old"]] && !is.null(old$getWs())) {
+      old$session$sendCustomMessage("navigate", back)
+      sent[["old"]] <- TRUE
+    }
+    # only the new socket ends the search early: a frame sent to the old
+    # one may reach a page that is already leaving for the new URL
+    if (sent[["new"]] && deadline > Sys.time() + flush)
+      deadline <- Sys.time() + flush
+    if (Sys.time() >= deadline)
+      break
+    httpuv::service(20)
+  }
+  if (!sent[["new"]] && is.null(old$getWs()))
+    getOption("viewer", utils::browseURL)(old$url)
+  invisible(sent)
+} # .sendTabBack
+
+#----------------------------------------------------------------------------------------------------
 # Re-render the widget with a new genome spec. Design: start a NEW
 # transport for the spec (igvShiny has no "change genome" message; its
-# own apps re-render the widget with new genomeOptions), open it in the
-# viewer, wait for the new page to report igvReady (bounded by
-# getOption("igvR.timeout", 30)), then close the old transport. The igvR
-# object is kept: its widgetTransport slot (an environment, shared by all
-# copies of the object) points at the new transport as soon as it exists,
-# so the page can connect while the wait runs. On any failure the old
-# transport is restored, live and untouched. Custom localFiles genome
-# files are copied into the NEW transport's own tracks directory by
-# .startTransport. Returns the new transport. The live state travels in
-# the shared widgetTransport environment slot: S4 objects are copied on
-# modification, so slot assignment here could not update the caller's
+# own apps re-render the widget with new genomeOptions), wait for the
+# new page to report igvReady (bounded by getOption("igvR.timeout", 30)),
+# then close the old transport. IGVS-57: when a page is connected to the
+# old transport, THAT tab is told to load the new URL over its websocket
+# (the shim's "navigate" handler); a new tab/viewer opens only when no
+# page is connected. The igvR object is kept: its widgetTransport slot
+# (an environment, shared by all copies of the object) points at the new
+# transport as soon as it exists, so the page can connect while the wait
+# runs. On any failure the old transport is restored, live and untouched;
+# a tab that already moved is sent back to the old URL. Custom localFiles
+# genome files are copied into the NEW transport's own tracks directory
+# by .startTransport. Returns the new transport. The live state travels
+# in the shared widgetTransport environment slot: S4 objects are copied
+# on modification, so slot assignment here could not update the caller's
 # object.
 .widgetSetGenome <- function(obj, genomeOptions) {
   old <- .widgetTransportRequired(obj)
   env <- obj@widgetTransport
   title <- if (is.null(env$title)) "igvR" else env$title
-  tr <- .startTransport(genomeOptions, id = "igvR", title = title, open = TRUE)
+  connected <- .pageConnected(old)
+  tr <- .startTransport(genomeOptions, id = "igvR", title = title,
+                        open = !connected)
   # on.exit, not tryCatch: an interrupt (Esc, Ctrl-C) during the wait must
   # roll back too
   done <- FALSE
   on.exit(if (!done) {
+    # best effort: neither a second Esc nor an error from a callback run
+    # by the pump may skip the cleanup below
+    if (connected) tryCatch(.sendTabBack(old, tr),
+                            interrupt = function(e) NULL,
+                            error = function(e) NULL)
     tr$close()
     env$transport <- old
   })
   env$transport <- tr
+  if (connected) {
+    .log("igvR: navigating the connected page to %s", tr$url)
+    old$session$sendCustomMessage("navigate", list(url = tr$url))
+  }
   .waitForInput(tr, "igvReady")
   done <- TRUE
   old$close()
@@ -398,9 +469,14 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 #' @return An empty string, an error message if the requested genome is not yet supported
 #'
 #' @details The widget is re-rendered with the spec from
-#' \code{igvShiny::parseAndValidateGenomeSpec()} (new transport opened in the
-#' viewer, old one closed once the new page reports igvReady; the igvR object
-#' is kept). The wait is bounded by \code{getOption("igvR.timeout", 30)}.
+#' \code{igvShiny::parseAndValidateGenomeSpec()} on a new transport; the old
+#' one is closed once the new page reports igvReady, and the igvR object is
+#' kept. The wait is bounded by \code{getOption("igvR.timeout", 30)}. The open
+#' tab moves to the new page; a new tab or viewer page opens only when none is
+#' connected. Right after \code{igvR()} the first page may still be loading:
+#' it is waited for up to \code{getOption("igvR.pageWait", 10)} seconds. If
+#' the switch fails after the tab has moved, the tab returns to the old genome,
+#' reloaded: tracks and locus shown before the call are not restored.
 #'
 #' @export
 #'
@@ -449,9 +525,11 @@ setMethod("setGenome", "igvR", function(obj, genomeName) {
 #'
 #' @details The genome is specified through \code{igvShiny::parseAndValidateGenomeSpec()}:
 #' remote URLs stay remote, local files are served from the object's own tracks
-#' directory. The widget is re-rendered (new transport opened in the viewer, old
-#' one closed once the new page reports igvReady; the igvR object is kept), with
-#' the wait bounded by \code{getOption("igvR.timeout", 30)}. Arguments igvShiny's
+#' directory. The widget is re-rendered as in \code{\link{setGenome}}: the
+#' open tab moves to a new transport, the wait is bounded by
+#' \code{getOption("igvR.timeout", 30)}, and a switch that fails after the tab
+#' has moved returns it to the old genome without its tracks and locus.
+#' Arguments igvShiny's
 #' spec has no place for (chromosomeAliasURL, cytobandURL, geneAnnotationName,
 #' non-default geneAnnotationTrackHeight/Color, non-default visibilityWindow)
 #' raise an error instead of being silently ignored. igvShiny also keeps a copy

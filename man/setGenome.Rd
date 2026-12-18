@@ -20,9 +20,14 @@ Specify the reference genome, currently limited to hg38, hg19, mm10, tair10.
 }
 \details{
 The widget is re-rendered with the spec from
-\code{igvShiny::parseAndValidateGenomeSpec()} (new transport opened in the
-viewer, old one closed once the new page reports igvReady; the igvR object
-is kept). The wait is bounded by \code{getOption("igvR.timeout", 30)}.
+\code{igvShiny::parseAndValidateGenomeSpec()} on a new transport; the old
+one is closed once the new page reports igvReady, and the igvR object is
+kept. The wait is bounded by \code{getOption("igvR.timeout", 30)}. The open
+tab moves to the new page; a new tab or viewer page opens only when none is
+connected. Right after \code{igvR()} the first page may still be loading:
+it is waited for up to \code{getOption("igvR.pageWait", 10)} seconds. If
+the switch fails after the tab has moved, the tab returns to the old genome,
+reloaded: tracks and locus shown before the call are not restored.
 }
 \examples{
 if (interactive()) {

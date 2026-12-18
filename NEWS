@@ -1,3 +1,13 @@
+CHANGES IN VERSION 1.35.29
+-------------------------
+
+    o setGenome() and setCustomGenome() reuse the open browser tab instead
+      of opening a new one each time; a new tab opens only when none is
+      connected; right after igvR() the loading page is waited for
+      (option igvR.pageWait, 10 s). A switch that fails after the tab has
+      moved returns it to the old genome, reloaded, without the tracks and
+      locus it showed.
+
 CHANGES IN VERSION 1.35.28
 -------------------------
 
