@@ -30,9 +30,12 @@ supported
 The widget is re-rendered with the spec from
 [`igvShiny::parseAndValidateGenomeSpec()`](https://gladkia.github.io/igvShiny/reference/parseAndValidateGenomeSpec.html)
 on a new transport; the old one is closed once the new page reports
-igvReady, and the igvR object is kept. The wait is bounded by
-`getOption("igvR.timeout", 30)`. The open tab moves to the new page; a
-new tab or viewer page opens only when none is connected. Right after
+igvReady, and the igvR object is kept. The open tab moves to the new
+page. A new tab or viewer page opens when no page is connected, or when
+the connected page has not left within `getOption("igvR.navWait", 3)`
+seconds (a viewer that keeps its page in place, such as Positron's
+webview Viewer). The new page then has `getOption("igvR.timeout", 30)`
+seconds to report igvReady. Right after
 [`igvR()`](https://gladkia.github.io/igvR/reference/igvR-class.md) the
 first page may still be loading: it is waited for up to
 `getOption("igvR.pageWait", 10)` seconds. If the switch fails after the
