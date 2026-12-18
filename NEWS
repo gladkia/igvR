@@ -1,3 +1,10 @@
+CHANGES IN VERSION 1.35.30
+-------------------------
+
+    o setGenome() and setCustomGenome() work again in the Positron Viewer:
+      a page that does not follow the switch within igvR.navWait (3 s) gets
+      the new page through the viewer, as before 1.35.29.
+
 CHANGES IN VERSION 1.35.29
 -------------------------
 
