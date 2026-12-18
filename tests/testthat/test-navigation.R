@@ -1093,3 +1093,113 @@ test_that("IGVS-57: rollback waits for a tab still on its way to the new page", 
   # the tab was found, so no extra viewer page
   expect_identical(w$seen$urls, old$url)
 })
+
+# A viewer that keeps its page in place (Positron): the page stays on the
+# old socket and ignores "navigate". The recording viewer plays the IDE: a
+# call with the new URL loads it, which then posts igvReady when ready.
+navStayingPage <- function(obj, ready = TRUE) {
+  old <- igvR:::.widgetTransport(obj)
+  client <- navClient(old)
+  page <- navPage(client)
+  st <- new.env(parent = emptyenv())
+  st$viewer <- character(0)
+  st$new <- NULL
+  opts <- options(igvR.navWait = 0.3, igvR.timeout = 2,
+                  viewer = function(url, ...) {
+    st$viewer <- c(st$viewer, url)
+    tr <- igvR:::.widgetTransport(obj)
+    if (!ready || !identical(url, tr$url))
+      return(invisible(NULL))
+    later::later(function() {
+      st$new <- tryCatch(navClient(tr), error = function(e) NULL)
+      if (!is.null(st$new))
+        st$new$send(as.character(jsonlite::toJSON(
+            list(name = "igvReady", value = "igvR"), auto_unbox = TRUE)))
+    }, 0.05)
+  })
+  err <- tryCatch({
+    setGenome(obj, "hg19")
+    NULL
+  }, error = function(e) conditionMessage(e))
+  options(opts)
+  list(old = old, page = page, st = st, err = err,
+       cleanup = function() {
+         try(client$close(), silent = TRUE)
+         if (!is.null(st$new)) try(st$new$close(), silent = TRUE)
+       })
+}
+
+test_that("IGVS-57: a page that ignores navigate gets the new URL via viewer", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  r <- navStayingPage(w$obj)
+  on.exit(r$cleanup(), add = TRUE)
+  expect_null(r$err)
+  tr <- igvR:::.widgetTransport(w$obj)
+  expect_false(identical(tr, r$old))
+  expect_identical(r$st$viewer, tr$url)
+  expect_length(navFramesOfType(r$page, "navigate"), 1L)
+  expect_true(isTRUE(r$old$closed))
+})
+
+test_that("IGVS-57: a failed switch via viewer reopens the old URL there", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  r <- navStayingPage(w$obj, ready = FALSE)
+  on.exit(r$cleanup(), add = TRUE)
+  expect_match(r$err, "timed out")
+  expect_identical(igvR:::.widgetTransport(w$obj), r$old)
+  expect_false(isTRUE(r$old$closed))
+  expect_length(r$st$viewer, 2L)
+  expect_identical(r$st$viewer[2], r$old$url)
+  # the page never left, so it gets no back frame
+  navPumpUntil(function() FALSE, seconds = 0.3)
+  expect_length(navFramesOfType(r$page, "navigate"), 1L)
+})
+
+test_that("IGVS-57: a page that leaves its socket is not reopened via viewer", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  old <- igvR:::.widgetTransport(w$obj)
+  client <- navClient(old)
+  client$onMessage(function(event) {
+    if (identical(jsonlite::fromJSON(event$data)$type, "navigate"))
+      client$close() # unload; the new page is slow and never gets ready
+  })
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  opts <- options(igvR.navWait = 0.5, igvR.timeout = 1)
+  on.exit(options(opts), add = TRUE)
+  err <- tryCatch({
+    setGenome(w$obj, "hg19")
+    NULL
+  }, error = function(e) conditionMessage(e))
+  expect_match(err, "timed out")
+  # no viewer call for the new URL; only the lost-tab reopen of the old one
+  expect_identical(w$seen$urls, c(old$url, old$url))
+})
+
+test_that("IGVS-57: an interrupt inside the fallback viewer call reopens old", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  old <- igvR:::.widgetTransport(w$obj)
+  client <- navClient(old)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  seen <- character(0)
+  opts <- options(igvR.navWait = 0.3, viewer = function(url, ...) {
+    seen <<- c(seen, url)
+    if (!identical(url, old$url))
+      stop(structure(class = c("interrupt", "condition"), list(message = "")))
+  })
+  on.exit(options(opts), add = TRUE)
+  res <- tryCatch(setGenome(w$obj, "hg19"),
+                  interrupt = function(e) "interrupted")
+  expect_identical(res, "interrupted")
+  expect_identical(igvR:::.widgetTransport(w$obj), old)
+  # the viewer showed the new page, so it gets the old one back
+  expect_length(seen, 2L)
+  expect_identical(seen[2], old$url)
+})

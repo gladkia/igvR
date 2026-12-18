@@ -96,6 +96,34 @@
 } # .pageConnected
 
 #----------------------------------------------------------------------------------------------------
+# Did the tab act on the navigate frame? A page that leaves closes its old
+# socket at once, even while the new page still loads; a page on the new
+# transport counts too. Some viewers keep the page in place (Positron's
+# Viewer ignores location.replace from inside its frame): then, after
+# `wait` seconds, the new URL is opened in the viewer as before IGVS-57.
+# Returns TRUE when the caller should open the viewer; the caller records
+# that choice BEFORE the viewer call, so a rollback during the call still
+# knows the viewer was used. A non-finite wait never falls back (the test
+# harness default).
+# ponytail: a page that receives the frame, keeps its old socket past
+# `wait` and follows later ends up as a second page on the new transport
+# (the latest socket takes commands). Not seen live; distinct URLs per
+# attempt would fix it.
+.pageStayed <- function(old, tr, wait = getOption("igvR.navWait", 3)) {
+  if (!is.finite(wait))
+    return(FALSE)
+  deadline <- Sys.time() + wait
+  while (!is.null(old$getWs()) && !tr$everConnected() &&
+         Sys.time() < deadline)
+    httpuv::service(20)
+  if (is.null(old$getWs()) || tr$everConnected())
+    return(FALSE)
+  .log("igvR: the page did not follow; opening %s in the viewer", tr$url)
+  old$dropQueued("navigate")
+  TRUE
+} # .pageStayed
+
+#----------------------------------------------------------------------------------------------------
 # Rollback of a failed setGenome(): bring a connected tab back to the old
 # URL. The tab may be on either socket, or between the two, and may move
 # while we pump, so both sockets are checked on every turn and the back
@@ -161,12 +189,17 @@
   # on.exit, not tryCatch: an interrupt (Esc, Ctrl-C) during the wait must
   # roll back too
   done <- FALSE
+  viaViewer <- FALSE
   on.exit(if (!done) {
     # best effort: neither a second Esc nor an error from a callback run
     # by the pump may skip the cleanup below
-    if (connected) tryCatch(.sendTabBack(old, tr),
-                            interrupt = function(e) NULL,
-                            error = function(e) NULL)
+    back <- function() {
+      if (viaViewer)
+        getOption("viewer", utils::browseURL)(old$url)
+      else if (connected)
+        .sendTabBack(old, tr)
+    }
+    tryCatch(back(), interrupt = function(e) NULL, error = function(e) NULL)
     tr$close()
     env$transport <- old
   })
@@ -174,6 +207,10 @@
   if (connected) {
     .log("igvR: navigating the connected page to %s", tr$url)
     old$session$sendCustomMessage("navigate", list(url = tr$url))
+    if (.pageStayed(old, tr)) {
+      viaViewer <- TRUE
+      getOption("viewer", utils::browseURL)(tr$url)
+    }
   }
   .waitForInput(tr, "igvReady")
   done <- TRUE
@@ -471,10 +508,13 @@ setMethod("ping", "igvR", function(obj, msecDelay = 0) {
 #' @details The widget is re-rendered with the spec from
 #' \code{igvShiny::parseAndValidateGenomeSpec()} on a new transport; the old
 #' one is closed once the new page reports igvReady, and the igvR object is
-#' kept. The wait is bounded by \code{getOption("igvR.timeout", 30)}. The open
-#' tab moves to the new page; a new tab or viewer page opens only when none is
-#' connected. Right after \code{igvR()} the first page may still be loading:
-#' it is waited for up to \code{getOption("igvR.pageWait", 10)} seconds. If
+#' kept. The open tab moves to the new page. A new tab or viewer page opens
+#' when no page is connected, or when the connected page has not left within
+#' \code{getOption("igvR.navWait", 3)} seconds (a viewer that keeps its page in
+#' place, such as Positron's webview Viewer). The new page then has
+#' \code{getOption("igvR.timeout", 30)} seconds to report igvReady. Right after
+#' \code{igvR()} the first page may still be loading: it is waited for up to
+#' \code{getOption("igvR.pageWait", 10)} seconds. If
 #' the switch fails after the tab has moved, the tab returns to the old genome,
 #' reloaded: tracks and locus shown before the call are not restored.
 #'
