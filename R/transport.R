@@ -387,6 +387,7 @@
                 return(invisible(NULL))
             }
             conn$ws <- ws
+            conn$everConnected <- TRUE
             for (frame in conn$outbox) ws$send(frame)
             conn$outbox <- list()
             ws$onMessage(function(binary, text) {
@@ -588,6 +589,7 @@
     # read-only accessors for the live connection state (tests use these;
     # plain fields would go stale -- the callbacks only update `conn`)
     self$getWs <- function() conn$ws
+    self$everConnected <- function() isTRUE(conn$everConnected)
     self$getOutbox <- function() conn$outbox
 
     self$server <- httpuv::startServer("127.0.0.1", self$port,

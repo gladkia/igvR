@@ -692,3 +692,273 @@ test_that("a nested request leaves the outer request's reply alone", {
   expect_length(ls(inputs), 0L)
   expect_length(ls(expected), 0L)
 })
+
+#----------------------------------------------------------------------------------------------------
+# IGVS-57: setGenome must reuse the connected tab instead of opening a
+# new one. A page on the old transport is told to navigate to the new
+# URL over the existing websocket; a new tab (viewer / browseURL) opens
+# only when no page is connected. Rollback sends the tab back to the old
+# URL. Same harness: websocket client = page, recording viewer, and a
+# mocked utils::browseURL for the no-viewer path.
+
+# browseURL call recorder (mocked binding): counts calls, opens nothing
+navBrowseRecorder <- function() {
+  env <- new.env(parent = emptyenv())
+  env$urls <- character(0)
+  list(env = env, fn = function(url, ...) {
+    env$urls <- c(env$urls, url)
+    invisible(TRUE)
+  })
+}
+
+# run setGenome(obj, "hg19") with a page (websocket client) connected to
+# the OLD transport; the client plays the tab: on a "navigate" frame it
+# records the URL and, when answerReady, reconnects to that transport
+# and posts igvReady (as the reloaded page would)
+navGenomeWithPage <- function(obj, answerReady = TRUE, timeout = 3) {
+  old <- igvR:::.widgetTransport(obj)
+  client <- navClient(old)
+  page <- navPage(client)
+  newClient <- NULL
+  tab <- new.env(parent = emptyenv())
+  tab$urls <- character(0)
+  client$onMessage(function(event) {
+    frame <- jsonlite::fromJSON(event$data)
+    if (!identical(frame$type, "navigate"))
+      return()
+    tab$urls <- c(tab$urls, frame$message$url)
+    if (!answerReady)
+      return()
+    tr <- igvR:::.widgetTransport(obj)
+    if (isTRUE(tr$closed) || !identical(frame$message$url, tr$url))
+      return()
+    later::later(function() {
+      newClient <<- tryCatch(navClient(tr), error = function(e) NULL)
+      if (is.null(newClient))
+        return()
+      newClient$send(as.character(jsonlite::toJSON(
+          list(name = "igvReady", value = "igvR"), auto_unbox = TRUE)))
+    }, 0.05)
+  })
+  opts <- options(igvR.timeout = timeout)
+  err <- tryCatch({
+    setGenome(obj, "hg19")
+    NULL
+  }, error = function(e) conditionMessage(e))
+  options(opts)
+  list(old = old, page = page, tab = tab, err = err,
+       cleanup = function() {
+         try(client$close(), silent = TRUE)
+         if (!is.null(newClient)) try(newClient$close(), silent = TRUE)
+       })
+}
+
+test_that("IGVS-57: a connected page navigates in place; browseURL unused", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  oldUrl <- igvR:::.widgetTransport(obj)$url
+  b <- navBrowseRecorder()
+  local_mocked_bindings(browseURL = b$fn, .package = "utils")
+  r <- navGenomeWithPage(obj)
+  on.exit(r$cleanup(), add = TRUE)
+  expect_null(r$err)
+  tr <- igvR:::.widgetTransport(obj)
+  # the connected page got exactly one navigate frame, to the new URL
+  frames <- navFramesOfType(r$page, "navigate")
+  expect_length(frames, 1L)
+  expect_identical(frames[[1]]$message$url, tr$url)
+  expect_identical(r$tab$urls, tr$url)
+  # no second tab: neither the recording viewer nor browseURL ran again
+  expect_identical(w$seen$urls, oldUrl)
+  expect_length(b$env$urls, 0L)
+  expect_true(isTRUE(r$old$closed))
+})
+
+test_that("IGVS-57: no connected page -> browseURL opens the new tab once", {
+  skip_if_not_installed("websocket")
+  b <- navBrowseRecorder()
+  local_mocked_bindings(browseURL = b$fn, .package = "utils")
+  # no viewer option: .startTransport falls back to utils::browseURL
+  opts <- options(viewer = NULL)
+  obj <- igvR(title = "hermes IGVS-57 no page")
+  on.exit({
+    try(closeWebSocket(obj), silent = TRUE)
+    options(opts)
+  })
+  old <- igvR:::.widgetTransport(obj)
+  oldUrl <- old$url
+  releaseReady <- function() {
+    tr <- igvR:::.widgetTransport(obj)
+    if (identical(tr, old) || isTRUE(tr$closed)) {
+      later::later(releaseReady, 0.05)
+      return()
+    }
+    client <- tryCatch(navClient(tr), error = function(e) NULL)
+    if (is.null(client)) {
+      later::later(releaseReady, 0.05)
+      return()
+    }
+    client$send(as.character(jsonlite::toJSON(
+        list(name = "igvReady", value = "igvR"), auto_unbox = TRUE)))
+    later::later(function() try(client$close(), silent = TRUE), 1)
+  }
+  later::later(releaseReady, 0.05)
+  expect_no_error(setGenome(obj, "hg19"))
+  tr <- igvR:::.widgetTransport(obj)
+  expect_false(identical(tr, old))
+  expect_true(isTRUE(old$closed))
+  # exactly one NEW tab, opened by browseURL with the new URL (the
+  # initial igvR() also opened one, with the old URL)
+  expect_identical(b$env$urls, c(oldUrl, tr$url))
+})
+
+test_that("IGVS-57: igvReady never arrives -> tab returns to the old URL", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  b <- navBrowseRecorder()
+  local_mocked_bindings(browseURL = b$fn, .package = "utils")
+  r <- navGenomeWithPage(obj, answerReady = FALSE, timeout = 1)
+  on.exit(r$cleanup(), add = TRUE)
+  expect_match(r$err, "timed out")
+  # rollback: the old transport is still the active one, live
+  expect_identical(igvR:::.widgetTransport(obj), r$old)
+  expect_false(isTRUE(r$old$closed))
+  expect_identical(navCurlStatus(r$old$url), "200")
+  # the tab went to the new URL and was sent BACK to the old one
+  expect_length(r$tab$urls, 2L)
+  expect_identical(r$tab$urls[2], r$old$url)
+  expect_false(identical(r$tab$urls[1], r$old$url))
+  expect_length(b$env$urls, 0L)
+})
+
+test_that("IGVS-57: an interrupted wait sends the connected tab back", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  old <- igvR:::.widgetTransport(obj)
+  client <- navClient(old)
+  on.exit(try(client$close(), silent = TRUE), add = TRUE)
+  page <- navPage(client)
+  # Esc / Ctrl-C during the igvReady wait: an interrupt, not an error
+  local_mocked_bindings(.waitForInput = function(tr, name, ...) {
+    stop(structure(class = c("interrupt", "condition"), list(message = "")))
+  })
+  got <- tryCatch(setGenome(obj, "hg19"),
+                  interrupt = function(e) "interrupted")
+  expect_identical(got, "interrupted")
+  expect_identical(igvR:::.widgetTransport(obj), old)
+  expect_false(isTRUE(old$closed))
+  # the tab had not moved yet: both navigate frames arrive on the OLD
+  # socket -- out to the new URL, then back to the old one
+  ok <- navPumpUntil(
+      function() length(navFramesOfType(page, "navigate")) >= 2L)
+  expect_true(ok)
+  frames <- navFramesOfType(page, "navigate")
+  expect_identical(frames[[2]]$message$url, old$url)
+  expect_false(identical(frames[[1]]$message$url, old$url))
+})
+
+# A real browser closes the old socket as soon as location.replace() runs.
+# These two cases play that: the tab leaves the old page, then either
+# reaches the new transport (but never reports igvReady) or never arrives.
+navLeavingTab <- function(obj, reachNew) {
+  old <- igvR:::.widgetTransport(obj)
+  client <- navClient(old)
+  st <- new.env(parent = emptyenv())
+  st$back <- character(0)
+  st$new <- NULL
+  client$onMessage(function(event) {
+    frame <- jsonlite::fromJSON(event$data)
+    tr <- igvR:::.widgetTransport(obj)
+    if (!identical(frame$type, "navigate") ||
+        !identical(frame$message$url, tr$url))
+      return()
+    later::later(function() {
+      try(client$close(), silent = TRUE)
+      if (!reachNew)
+        return()
+      st$new <- tryCatch(navClient(tr), error = function(e) NULL)
+      if (is.null(st$new))
+        return()
+      st$new$onMessage(function(ev) {
+        f <- jsonlite::fromJSON(ev$data)
+        if (identical(f$type, "navigate"))
+          st$back <- c(st$back, f$message$url)
+      })
+    }, 0.05)
+  })
+  opts <- options(igvR.timeout = 1)
+  err <- tryCatch({
+    setGenome(obj, "hg19")
+    NULL
+  }, error = function(e) conditionMessage(e))
+  options(opts)
+  list(old = old, st = st, err = err, cleanup = function() {
+    try(client$close(), silent = TRUE)
+    if (!is.null(st$new)) try(st$new$close(), silent = TRUE)
+  })
+}
+
+test_that("IGVS-57: a moved tab that never gets ready is sent back", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  r <- navLeavingTab(w$obj, reachNew = TRUE)
+  on.exit(r$cleanup(), add = TRUE)
+  expect_match(r$err, "timed out")
+  expect_identical(igvR:::.widgetTransport(w$obj), r$old)
+  # the old socket is gone, so the way back is the NEW transport's socket
+  navPumpUntil(function() length(r$st$back) >= 1L)
+  expect_identical(r$st$back, r$old$url)
+})
+
+test_that("IGVS-57: a tab lost between pages gets the old URL reopened", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  r <- navLeavingTab(w$obj, reachNew = FALSE)
+  on.exit(r$cleanup(), add = TRUE)
+  expect_match(r$err, "timed out")
+  expect_identical(igvR:::.widgetTransport(w$obj), r$old)
+  # no socket on either side: the viewer opens the old URL again
+  expect_identical(w$seen$urls, c(r$old$url, r$old$url))
+})
+
+test_that("IGVS-57: setGenome right after igvR() waits for the page", {
+  skip_if_not_installed("websocket")
+  w <- startNavIgvR()
+  on.exit(closeNavIgvR(w))
+  obj <- w$obj
+  old <- igvR:::.widgetTransport(obj)
+  st <- new.env(parent = emptyenv())
+  # the first page connects only 0.3 s after setGenome() starts
+  later::later(function() {
+    st$client <- navClient(old)
+    st$client$onMessage(function(event) {
+      frame <- jsonlite::fromJSON(event$data)
+      if (!identical(frame$type, "navigate"))
+        return()
+      tr <- igvR:::.widgetTransport(obj)
+      later::later(function() {
+        st$new <- navClient(tr)
+        st$new$send(as.character(jsonlite::toJSON(
+            list(name = "igvReady", value = "igvR"), auto_unbox = TRUE)))
+      }, 0.05)
+    })
+  }, 0.3)
+  opts <- options(igvR.pageWait = 5, igvR.timeout = 5)
+  on.exit({
+    options(opts)
+    if (!is.null(st$client)) try(st$client$close(), silent = TRUE)
+    if (!is.null(st$new)) try(st$new$close(), silent = TRUE)
+  }, add = TRUE)
+  expect_no_error(setGenome(obj, "hg19"))
+  # the late page was moved: the viewer opened nothing after igvR()
+  expect_identical(w$seen$urls, old$url)
+  expect_true(isTRUE(old$closed))
+})

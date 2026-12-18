@@ -90,4 +90,10 @@
       reply("unsupported igvR command on the widget transport: " + message.cmd);
     }
   });
+  // IGVS-57: move THIS tab to another transport's URL (setGenome
+  // re-render, or rollback to the previous session). replace(), not
+  // assign(): the dead page must not stay in the tab's history.
+  window.Shiny.addCustomMessageHandler("navigate", function(message) {
+    window.location.replace(message.url);
+  });
 })();

@@ -77,33 +77,76 @@
   tr
 } # .widgetTransportRequired
 
+#----------------------------------------------------------------------------------------------------
+# igvR() returns before its page connects, so a script that calls
+# setGenome() right away would find no page and open a second tab. Wait
+# (bounded) for a page that has never connected yet; a page that came and
+# went (tab closed) is not waited for.
+.pageConnected <- function(tr, wait = getOption("igvR.pageWait", 10)) {
+  deadline <- Sys.time() + wait
+  while (is.null(tr$getWs()) && !tr$everConnected() &&
+         Sys.time() < deadline)
+    httpuv::service(50)
+  !is.null(tr$getWs())
+} # .pageConnected
+
+#----------------------------------------------------------------------------------------------------
 # Re-render the widget with a new genome spec. Design: start a NEW
 # transport for the spec (igvShiny has no "change genome" message; its
-# own apps re-render the widget with new genomeOptions), open it in the
-# viewer, wait for the new page to report igvReady (bounded by
-# getOption("igvR.timeout", 30)), then close the old transport. The igvR
-# object is kept: its widgetTransport slot (an environment, shared by all
-# copies of the object) points at the new transport as soon as it exists,
-# so the page can connect while the wait runs. On any failure the old
-# transport is restored, live and untouched. Custom localFiles genome
-# files are copied into the NEW transport's own tracks directory by
-# .startTransport. Returns the new transport. The live state travels in
-# the shared widgetTransport environment slot: S4 objects are copied on
-# modification, so slot assignment here could not update the caller's
+# own apps re-render the widget with new genomeOptions), wait for the
+# new page to report igvReady (bounded by getOption("igvR.timeout", 30)),
+# then close the old transport. IGVS-57: when a page is connected to the
+# old transport, THAT tab is told to load the new URL over its websocket
+# (the shim's "navigate" handler); a new tab/viewer opens only when no
+# page is connected. The igvR object is kept: its widgetTransport slot
+# (an environment, shared by all copies of the object) points at the new
+# transport as soon as it exists, so the page can connect while the wait
+# runs. On any failure the old transport is restored, live and untouched;
+# a tab that already moved is sent back to the old URL. Custom localFiles
+# genome files are copied into the NEW transport's own tracks directory
+# by .startTransport. Returns the new transport. The live state travels
+# in the shared widgetTransport environment slot: S4 objects are copied
+# on modification, so slot assignment here could not update the caller's
 # object.
 .widgetSetGenome <- function(obj, genomeOptions) {
   old <- .widgetTransportRequired(obj)
   env <- obj@widgetTransport
   title <- if (is.null(env$title)) "igvR" else env$title
-  tr <- .startTransport(genomeOptions, id = "igvR", title = title, open = TRUE)
+  connected <- .pageConnected(old)
+  tr <- .startTransport(genomeOptions, id = "igvR", title = title,
+                        open = !connected)
   # on.exit, not tryCatch: an interrupt (Esc, Ctrl-C) during the wait must
   # roll back too
   done <- FALSE
   on.exit(if (!done) {
+    if (connected) {
+      # send the tab back to the old URL: over the NEW transport's
+      # socket when the tab already moved there, otherwise over the old
+      # one (still open). Pump briefly so the frame reaches the browser
+      # before the new server stops.
+      # A tab that left the old page but never reached the new one has
+      # no socket on either side: open the old URL again, as a closed
+      # tab would get today.
+      back <- if (!is.null(tr$getWs())) tr else if (!is.null(old$getWs())) old
+      if (is.null(back)) {
+        try(getOption("viewer", utils::browseURL)(old$url), silent = TRUE)
+      } else {
+        try(back$session$sendCustomMessage("navigate", list(url = old$url)),
+            silent = TRUE)
+        # 0.5 s: long enough for a localhost frame to leave before
+        # tr$close() stops the server; only on the failure path
+        deadline <- Sys.time() + 0.5
+        while (Sys.time() < deadline) httpuv::service(20)
+      }
+    }
     tr$close()
     env$transport <- old
   })
   env$transport <- tr
+  if (connected) {
+    .log("igvR: navigating the connected page to %s", tr$url)
+    old$session$sendCustomMessage("navigate", list(url = tr$url))
+  }
   .waitForInput(tr, "igvReady")
   done <- TRUE
   old$close()
