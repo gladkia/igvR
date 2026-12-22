@@ -110,10 +110,12 @@ jobs:
           BiocManager::install(version = "${{ matrix.config.bioc }}", ask = FALSE, force = TRUE)
         shell: Rscript {0}
 
-      # Temporary bridge: igvR needs igvShiny >= 1.11.6, which no Bioc repo
-      # serves yet (release 3.24 has 1.10.0, devel lags the git branch).
-      # Remove this step once BiocManager::repositories() serves it.
+      # igvR devel needs a newer igvShiny than Bioc release 3.24 serves, and
+      # macOS/Windows run on release. Linux runs on Bioc devel and takes
+      # igvShiny from there, as the build farm does.
+      # Remove this step once the release has igvShiny >= 1.11.19.
       - name: Install igvShiny from GitHub
+        if: runner.os != 'Linux'
         run: |
           res <- remotes::install_github("gladkia/igvShiny", dependencies = TRUE, repos = BiocManager::repositories(), upgrade = FALSE)
           # remotes returns NA (no error) when the archive download fails
